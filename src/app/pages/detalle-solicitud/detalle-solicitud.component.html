@@ -1,0 +1,284 @@
+<div class="mx-auto max-w-5xl flex-col gap-8 flex pb-12">
+  <div class="flex flex-col gap-3 border-b-2 border-slate-900 pb-4">
+    <button class="w-fit text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-900 transition-colors" [routerLink]="['/']">
+      &larr; BACK_TO_SYS
+    </button>
+  </div>
+
+  @if (solicitud(); as s) {
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex min-w-0 flex-1 flex-col gap-2">
+        <div class="flex flex-wrap items-center gap-4">
+          <h2 class="min-w-0 break-words text-3xl font-black uppercase tracking-widest text-slate-900">{{ s.titulo }}</h2>
+          <span class="inline-flex items-center border-2 border-slate-900 bg-slate-100 px-3 py-1 font-mono text-xs font-bold text-slate-900 tracking-wide uppercase shadow-[2px_2px_0_0_#1e293b]">
+            {{ s.codigoSeguimiento }}
+          </span>
+        </div>
+        <p class="text-xs font-bold text-slate-500 uppercase font-mono">> SYS.LOG_DATE: {{ s.fechaCreacion | date:'longDate' }}</p>
+      </div>
+
+      <span class="inline-flex shrink-0 items-center border-2 border-slate-900 px-4 py-2 text-xs font-black tracking-widest uppercase shadow-[4px_4px_0_0_#1e293b]"
+        [class.bg-white]="s.estado === 'PENDIENTE'"
+        [class.text-slate-900]="s.estado === 'PENDIENTE'"
+        [class.bg-blue-300]="s.estado === 'EN_REVISION'"
+        [class.text-blue-900]="s.estado === 'EN_REVISION'"
+        [class.bg-emerald-400]="s.estado === 'APROBADO'"
+        [class.text-slate-900]="s.estado === 'APROBADO'"
+        [class.bg-red-500]="s.estado === 'RECHAZADO'"
+        [class.text-white]="s.estado === 'RECHAZADO'">
+        {{ s.estado }}
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-2">
+      
+      <div class="md:col-span-2 flex flex-col gap-8">
+        <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#1e293b] flex flex-col gap-4">
+          <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
+            <div class="h-3 w-3 bg-slate-900"></div>
+            <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">DESCRIPTION_PAYLOAD</h3>
+          </div>
+          <p class="whitespace-pre-wrap text-[13px] font-mono text-slate-700 leading-relaxed">{{ s.descripcion }}</p>
+        </div>
+
+        @if (authService.currentUser()?.rol !== 'SOLICITANTE') {
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#1e293b] flex flex-col gap-4">
+              <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
+                <div class="h-3 w-3 bg-blue-600"></div>
+                <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">OVERRIDE_STATE_</h3>
+              </div>
+              
+              @if (s.estado === 'APROBADO' || s.estado === 'RECHAZADO') {
+                <div class="border-2 border-slate-200 bg-slate-50 p-4 mt-2">
+                  <p class="text-xs font-bold font-mono text-slate-500 uppercase">SYS_LOCKED: THIS NODE REACHED TERMINAL STATE.</p>
+                </div>
+              } @else {
+                <form [formGroup]="form" class="flex flex-col gap-5 pt-2">
+                  <div class="flex flex-col gap-2">
+                    <label class="text-[10px] font-black text-slate-700 uppercase tracking-widest">LOG_REMARKS</label>
+                    <textarea formControlName="comentario" rows="3" class="border-2 border-slate-900 bg-slate-50 px-4 py-2 text-xs font-mono text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all resize-none" placeholder="INSERT_OBSERVATION..."></textarea>
+                  </div>
+                  
+                  <div class="flex flex-col gap-3">
+                    @if (s.estado === 'PENDIENTE') {
+                      <button type="button" (click)="cambiarEstado('EN_REVISION')" [disabled]="form.invalid || isSubmitting" class="w-full border-2 border-slate-900 bg-blue-600 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-blue-700 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#1e293b] disabled:opacity-50 tracking-widest">
+                        EMPEZAR A REVISAR
+                      </button>
+                    } @else if (s.estado === 'EN_REVISION') {
+                      <div class="grid grid-cols-2 gap-3">
+                        <button type="button" (click)="cambiarEstado('APROBADO')" [disabled]="form.invalid || isSubmitting" class="w-full border-2 border-slate-900 bg-emerald-500 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-emerald-600 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#1e293b] disabled:opacity-50 tracking-widest">
+                          APROBAR
+                        </button>
+                        <button type="button" (click)="cambiarEstado('RECHAZADO')" [disabled]="form.invalid || isSubmitting" class="w-full border-2 border-slate-900 bg-red-500 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-red-600 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#1e293b] disabled:opacity-50 tracking-widest">
+                          RECHAZAR
+                        </button>
+                      </div>
+                    } @else if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
+                      <!-- Admin overriding power -->
+                      <p class="text-[9px] font-bold text-slate-400 uppercase">SYS_ADMIN_OVERRIDE_</p>
+                      <div class="grid grid-cols-2 gap-3">
+                        <button type="button" (click)="cambiarEstado('APROBADO')" [disabled]="form.invalid || isSubmitting" class="w-full border-2 border-slate-900 bg-emerald-500 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-emerald-600 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#1e293b] disabled:opacity-50 tracking-widest">
+                          FORCE APPROVE
+                        </button>
+                        <button type="button" (click)="cambiarEstado('RECHAZADO')" [disabled]="form.invalid || isSubmitting" class="w-full border-2 border-slate-900 bg-red-500 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-red-600 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#1e293b] disabled:opacity-50 tracking-widest">
+                          FORCE REJECT
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </form>
+              }
+            </div>
+
+            @if (authService.currentUser()?.rol === 'ADMINISTRADOR' || authService.currentUser()?.rol === 'REVISOR') {
+              <div class="flex flex-col gap-8">
+                @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
+                  <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#1e293b] flex flex-col gap-4">
+                    <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
+                      <div class="h-3 w-3 bg-violet-600"></div>
+                      <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">ASSIGN_OPERATOR_</h3>
+                    </div>
+                    <form [formGroup]="asignarForm" (ngSubmit)="asignarUsuario()" class="flex flex-col gap-4 pt-2">
+                      <input
+                        type="text"
+                        list="usuarios-asignables-list"
+                        formControlName="usuarioAsignado"
+                        class="border-2 border-slate-900 bg-slate-50 px-4 py-2 text-xs font-mono text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all"
+                        placeholder="NOMBRE O USERNAME..."
+                      >
+                      <datalist id="usuarios-asignables-list">
+                        @for (usuario of usuariosAsignables(); track usuario.id) {
+                          <option [value]="formatoUsuarioAsignable(usuario)"></option>
+                        }
+                      </datalist>
+                      @if (errorAsignacion()) {
+                        <p class="text-[10px] font-mono font-bold uppercase text-red-600">{{ errorAsignacion() }}</p>
+                      } @else {
+                        <p class="text-[10px] font-mono text-slate-500 uppercase">TIP: selecciona por nombre o escribe el username.</p>
+                      }
+                      <button type="submit" [disabled]="asignarForm.invalid || isSubmitting" class="w-full border-2 border-slate-900 bg-slate-900 px-6 py-2.5 text-[10px] font-black uppercase text-white transition-all hover:bg-slate-800 disabled:opacity-50 tracking-widest">
+                        EXECUTE_ASSIGNMENT
+                      </button>
+                    </form>
+                  </div>
+                }
+
+                <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#1e293b] flex flex-col gap-4">
+                  <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
+                    <div class="h-3 w-3 bg-amber-500"></div>
+                    <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">TRANSFER_NODE_</h3>
+                  </div>
+
+                  @if (cargandoRecomendacion()) {
+                    <div class="border-2 border-slate-200 bg-slate-50 p-3">
+                      <p class="text-[10px] font-mono font-bold uppercase text-slate-500">CALCULATING_QUEUE_RECOMMENDATION...</p>
+                    </div>
+                  } @else if (recomendacion(); as rec) {
+                    <div class="border-2 border-slate-200 bg-slate-50 p-3 flex flex-col gap-2">
+                      <p class="text-[10px] font-black uppercase tracking-widest text-slate-600">QUEUE_HINT_</p>
+                      <p class="text-[11px] font-mono font-bold text-slate-800">
+                        CURRENT: {{ rec.departamentoActual || 'N/A' }}
+                      </p>
+                      <p class="text-[11px] font-mono font-bold text-emerald-700">
+                        SUGGESTED: {{ rec.departamentoSugerido || 'SIN SUGERENCIA' }}
+                      </p>
+                      <div class="flex flex-col gap-1 mt-1">
+                        @for (item of colaPendienteEntries(); track item.departamento) {
+                          <p class="text-[10px] font-mono text-slate-600 uppercase">
+                            {{ item.departamento }}: {{ item.pendientes }} pendientes
+                          </p>
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  <form [formGroup]="reasignarForm" (ngSubmit)="solicitarConfirmacionReasignacion()" class="flex flex-col gap-3 pt-2">
+                    <select formControlName="nuevoDepartamento" class="appearance-none border-2 border-slate-900 bg-slate-50 px-4 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all">
+                      @for (departamento of departamentosCatalogo(); track departamento) {
+                        <option [value]="departamento">{{ departamento }}</option>
+                      }
+                    </select>
+                    <input type="text" formControlName="comentario" class="border-2 border-slate-900 bg-slate-50 px-4 py-2 text-xs font-mono text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all" placeholder="REASON_LOG...">
+                    @if (errorReasignacion()) {
+                      <p class="text-[10px] font-mono font-bold uppercase text-red-600">{{ errorReasignacion() }}</p>
+                    } @else {
+                      <p class="text-[10px] font-mono text-slate-500 uppercase">Se pedira confirmacion antes de ejecutar la transferencia.</p>
+                    }
+                    <button type="submit" [disabled]="reasignarForm.invalid || isSubmitting" class="w-full border-2 border-slate-900 bg-slate-900 px-6 py-2.5 text-[10px] font-black uppercase text-white transition-all hover:bg-slate-800 disabled:opacity-50 tracking-widest">
+                      EXECUTE_TRANSFER
+                    </button>
+                  </form>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Sidebar -->
+      <div class="flex flex-col gap-8">
+        <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#1e293b] flex flex-col gap-6">
+          <div>
+            <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">PRIORITY_</h4>
+            <p class="text-sm font-black font-mono text-slate-900">{{ s.prioridad }}</p>
+          </div>
+          <div>
+            <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">CURRENT_NODE_</h4>
+            <p class="text-sm font-black font-mono text-slate-900">{{ s.departamentoActual }}</p>
+          </div>
+          <div>
+            <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">INITIATOR_</h4>
+            <p class="text-sm font-black font-mono text-slate-900">{{ s.usuarioCreador }}</p>
+          </div>
+        </div>
+
+        <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#1e293b] flex flex-col gap-4">
+          <h3 class="text-xs font-black uppercase tracking-widest text-slate-900">SYS_TRACE_</h3>
+          <div class="flex flex-col gap-4 relative pt-2">
+            <div class="absolute left-[7px] top-4 bottom-2 w-0.5 bg-slate-900"></div>
+            @for (evento of s.historial; track $index) {
+              <div class="flex gap-4 relative z-10">
+                <div class="mt-1 h-4 w-4 bg-white border-2 border-slate-900 shrink-0"></div>
+                <div class="flex flex-col gap-1 w-full bg-slate-50 p-2 border-2"
+                  [class.border-amber-200]="esEventoTransferencia(evento)"
+                  [class.border-sky-200]="!esEventoTransferencia(evento)">
+                  <div class="flex justify-between items-start w-full">
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] font-black text-slate-900 tracking-wider">{{ evento.estadoNuevo }}</span>
+                      <span class="border px-1.5 py-0.5 text-[8px] font-black tracking-widest"
+                        [class.border-amber-600]="esEventoTransferencia(evento)"
+                        [class.text-amber-700]="esEventoTransferencia(evento)"
+                        [class.bg-amber-100]="esEventoTransferencia(evento)"
+                        [class.border-sky-600]="!esEventoTransferencia(evento)"
+                        [class.text-sky-700]="!esEventoTransferencia(evento)"
+                        [class.bg-sky-100]="!esEventoTransferencia(evento)">
+                        {{ etiquetaEventoHistorial(evento) }}
+                      </span>
+                    </div>
+                    <span class="text-[9px] font-mono font-bold text-slate-400">{{ evento.fecha | date:'shortTime' }}</span>
+                  </div>
+                  <span class="text-[10px] font-bold text-slate-500 font-mono">OP: {{ evento.usuarioResponsable }} [{{ evento.rolUsuario }}]</span>
+                  @if (evento.comentario) {
+                    <p class="text-[10px] font-mono text-slate-700 mt-2 border-l-2 pl-2 py-0.5"
+                      [class.border-amber-500]="esEventoTransferencia(evento)"
+                      [class.border-blue-500]="!esEventoTransferencia(evento)">
+                      {{ evento.comentario }}
+                    </p>
+                  }
+                </div>
+              </div>
+            } @empty {
+              <p class="text-xs font-mono font-bold text-slate-400 uppercase">NO_TRACE_DATA</p>
+            }
+          </div>
+        </div>
+      </div>
+      
+    </div>
+
+    @if (modalConfirmacionReasignacion()) {
+      @if (resumenReasignacion(); as resumen) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4">
+          <div class="w-full max-w-md border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#1e293b]">
+            <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
+              <div class="h-3 w-3 bg-amber-500"></div>
+              <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">CONFIRM_TRANSFER_</h3>
+            </div>
+
+            <div class="mt-4 flex flex-col gap-3 text-xs font-mono text-slate-700">
+              <p class="uppercase font-bold text-slate-500">Estas por redireccionar esta solicitud:</p>
+              <p><span class="font-bold">DE:</span> {{ resumen.desde }}</p>
+              <p><span class="font-bold">A:</span> {{ resumen.hacia }}</p>
+              @if (resumen.comentario) {
+                <p><span class="font-bold">MOTIVO:</span> {{ resumen.comentario }}</p>
+              }
+            </div>
+
+            <div class="mt-6 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                (click)="cancelarConfirmacionReasignacion()"
+                [disabled]="isSubmitting"
+                class="border-2 border-slate-900 bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-slate-900 transition-all hover:bg-slate-900 hover:text-white disabled:opacity-50">
+                CANCELAR
+              </button>
+              <button
+                type="button"
+                (click)="confirmarReasignacion()"
+                [disabled]="isSubmitting"
+                class="border-2 border-slate-900 bg-amber-500 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-slate-900 transition-all hover:bg-amber-400 disabled:opacity-50">
+                CONFIRMAR
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    }
+  } @else {
+    <div class="flex items-center justify-center h-64 text-sm font-mono font-bold text-slate-500 animate-pulse">
+      FETCHING_SYS_DATA...
+    </div>
+  }
+</div>

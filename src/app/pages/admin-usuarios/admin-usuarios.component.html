@@ -1,0 +1,172 @@
+<div class="mx-auto max-w-6xl flex-col gap-8 flex pb-12">
+  <div class="flex flex-col gap-3 border-b-2 border-slate-900 pb-4">
+    <button class="w-fit text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-900 transition-colors" [routerLink]="['/']">
+      &larr; BACK_TO_SYS
+    </button>
+    <div class="flex items-center gap-3">
+      <div class="h-4 w-4 bg-emerald-500 border-2 border-slate-900"></div>
+      <h2 class="text-2xl font-black uppercase tracking-widest text-slate-900">USERS_ADMIN_PANEL_</h2>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-8">
+    <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#1e293b]">
+      <h3 class="text-xs font-black uppercase tracking-widest text-slate-900 border-b-2 border-slate-100 pb-2">
+        @if (enModoEdicion()) {
+          EDIT_USER_
+        } @else {
+          CREATE_USER_
+        }
+      </h3>
+
+      <form [formGroup]="form" (ngSubmit)="guardarUsuario()" class="mt-4 flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
+          <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">USERNAME_</label>
+          <input
+            type="text"
+            formControlName="username"
+            [readonly]="enModoEdicion()"
+            class="border-2 border-slate-900 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all disabled:opacity-60"
+            placeholder="usuario.sistema"
+          />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">PASSWORD_</label>
+          <input
+            type="text"
+            formControlName="password"
+            class="border-2 border-slate-900 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all"
+            [placeholder]="enModoEdicion() ? 'VACIO = SIN CAMBIO' : 'clave temporal'"
+          />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">FULL_NAME_</label>
+          <input
+            type="text"
+            formControlName="nombreCompleto"
+            class="border-2 border-slate-900 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all"
+            placeholder="Nombre completo"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col gap-2">
+            <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">ROLE_</label>
+            <select
+              formControlName="rol"
+              class="appearance-none border-2 border-slate-900 bg-slate-50 px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all"
+            >
+              @for (rol of roles; track rol) {
+                <option [value]="rol">{{ rol }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">DEPT_</label>
+            <select
+              formControlName="departamento"
+              [disabled]="form.controls.rol.value === 'ADMINISTRADOR'"
+              class="appearance-none border-2 border-slate-900 bg-slate-50 px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all disabled:opacity-60"
+            >
+              @if (form.controls.rol.value === 'ADMINISTRADOR') {
+                <option value="">N/A</option>
+              } @else {
+                @for (departamento of departamentosCatalogo(); track departamento) {
+                  <option [value]="departamento">{{ departamento }}</option>
+                }
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2">
+          <button
+            type="submit"
+            [disabled]="form.invalid || isSaving()"
+            class="border-2 border-slate-900 bg-slate-900 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white transition-all hover:bg-slate-800 disabled:opacity-50"
+          >
+            @if (isSaving()) {
+              PROCESSING...
+            } @else if (enModoEdicion()) {
+              UPDATE_USER
+            } @else {
+              CREATE_USER
+            }
+          </button>
+
+          @if (enModoEdicion()) {
+            <button
+              type="button"
+              (click)="cancelarEdicion()"
+              class="border-2 border-slate-900 bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-slate-900 transition-all hover:bg-slate-900 hover:text-white"
+            >
+              CANCEL
+            </button>
+          }
+        </div>
+      </form>
+    </div>
+
+    <div class="border-2 border-slate-900 bg-white shadow-[8px_8px_0_0_#1e293b] overflow-hidden">
+      <div class="border-b-2 border-slate-900 bg-slate-900 px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-white">
+        USERS_REGISTRY_
+      </div>
+
+      @if (mensajeExito()) {
+        <div class="border-b-2 border-emerald-200 bg-emerald-50 px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+          {{ mensajeExito() }}
+        </div>
+      }
+
+      @if (mensajeError()) {
+        <div class="border-b-2 border-red-200 bg-red-50 px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-red-700">
+          {{ mensajeError() }}
+        </div>
+      }
+
+      @if (isLoading()) {
+        <div class="p-8 text-center text-xs font-mono text-slate-500 uppercase">CARGANDO_USUARIOS...</div>
+      } @else {
+        <div class="grid grid-cols-[1.2fr_1.2fr_0.8fr_0.8fr_1fr] border-b-2 border-slate-200 bg-slate-50 px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-700">
+          <div>USERNAME</div>
+          <div>NOMBRE</div>
+          <div>ROL</div>
+          <div>DEPTO</div>
+          <div class="text-right">ACCIONES</div>
+        </div>
+
+        <div class="max-h-[500px] overflow-auto">
+          @for (usuario of usuarios(); track usuario.id) {
+            <div class="grid grid-cols-[1.2fr_1.2fr_0.8fr_0.8fr_1fr] items-center border-b border-slate-200 px-4 py-3 text-xs">
+              <div class="font-mono font-bold text-slate-900">{{ usuario.username }}</div>
+              <div class="pr-3 text-slate-700">{{ usuario.nombreCompleto }}</div>
+              <div class="text-[10px] font-bold uppercase text-slate-700">{{ usuario.rol }}</div>
+              <div class="text-[10px] font-mono text-slate-600 uppercase">{{ usuario.departamento || 'N/A' }}</div>
+              <div class="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  (click)="iniciarEdicion(usuario)"
+                  class="border-2 border-slate-900 bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-900 hover:bg-slate-900 hover:text-white transition-all"
+                >
+                  EDIT
+                </button>
+                <button
+                  type="button"
+                  (click)="eliminarUsuario(usuario)"
+                  class="border-2 border-red-600 bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-red-600 hover:bg-red-600 hover:text-white transition-all"
+                >
+                  DELETE
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <div class="p-8 text-center text-xs font-mono text-slate-500 uppercase">NO_USERS_FOUND_</div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

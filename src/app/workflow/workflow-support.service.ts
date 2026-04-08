@@ -1,0 +1,48 @@
+import { HttpClient } from '@angular/common/http';
+import { Inject, Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
+import { BASE_PATH } from '../api/variables';
+
+interface ApiResponse<T> {
+  exito?: boolean;
+  mensaje?: string;
+  datos?: T;
+}
+
+export interface ReasignacionRecomendacion {
+  departamentoActual: string;
+  departamentoSugerido: string | null;
+  colaPendiente: Record<string, number>;
+  departamentosDisponibles: string[];
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class WorkflowSupportService {
+  constructor(
+    private http: HttpClient,
+    @Inject(BASE_PATH) private basePath: string
+  ) {}
+
+  obtenerCatalogoDepartamentos(): Observable<string[]> {
+    return this.http
+      .get<ApiResponse<string[]>>(`${this.basePath}/api/v1/workflows/catalogo/departamentos`)
+      .pipe(map((res) => res.datos || []));
+  }
+
+  obtenerRecomendacionReasignacion(id: string): Observable<ReasignacionRecomendacion> {
+    return this.http
+      .get<ApiResponse<ReasignacionRecomendacion>>(
+        `${this.basePath}/api/v1/workflows/${id}/recomendacion-reasignacion`
+      )
+      .pipe(
+        map((res) => {
+          if (!res.datos) {
+            throw new Error(res.mensaje || 'No se pudo obtener la recomendacion');
+          }
+          return res.datos;
+        })
+      );
+  }
+}

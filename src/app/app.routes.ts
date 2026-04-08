@@ -1,3 +1,36 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './auth/auth.guard';
+import { roleGuard } from './auth/role.guard';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  {
+    path: '',
+    canActivate: [authGuard],
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./pages/dashboard/dashboard.component').then(m => m.DashboardComponent)
+      },
+      {
+        path: 'crear',
+        canActivate: [roleGuard],
+        data: { roles: ['SOLICITANTE', 'ADMINISTRADOR'] },
+        loadComponent: () => import('./pages/crear-solicitud/crear-solicitud.component').then(m => m.CrearSolicitudComponent)
+      },
+      {
+        path: 'usuarios',
+        canActivate: [roleGuard],
+        data: { roles: ['ADMINISTRADOR'] },
+        loadComponent: () => import('./pages/admin-usuarios/admin-usuarios.component').then(m => m.AdminUsuariosComponent)
+      },
+      {
+        path: 'detalle/:id',
+        loadComponent: () => import('./pages/detalle-solicitud/detalle-solicitud.component').then(m => m.DetalleSolicitudComponent)
+      }
+    ]
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent)
+  }
+];

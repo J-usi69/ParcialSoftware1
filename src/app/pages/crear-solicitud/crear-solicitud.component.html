@@ -1,0 +1,57 @@
+<div class="mx-auto max-w-2xl flex-col gap-8 flex pb-12">
+  
+  <div class="flex flex-col gap-3 border-b-2 border-slate-900 pb-4">
+    <button class="w-fit text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-900 transition-colors" [routerLink]="['/']">
+      &larr; BACK_TO_SYS
+    </button>
+    <div class="flex items-center gap-3">
+      <div class="h-4 w-4 bg-blue-600 border-2 border-slate-900"></div>
+      <h2 class="text-2xl font-black uppercase tracking-widest text-slate-900">INIT_REQUEST_</h2>
+    </div>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-6 border-2 border-slate-900 bg-white p-8 shadow-[8px_8px_0_0_#1e293b]">
+    
+    <div class="flex flex-col gap-2 relative">
+      <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">TITLE_</label>
+      <input type="text" formControlName="titulo" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-sm text-slate-900 font-bold placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono" placeholder="INPUT TITLE_..." />
+      <div class="absolute -left-2 top-8 h-4 w-1 bg-blue-600 hidden focus-within:block transition-all"></div>
+    </div>
+
+    <div class="flex flex-col gap-2 relative">
+      <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">DESCRIPTION_PAYLOAD_</label>
+      <textarea rows="4" formControlName="descripcion" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-sm text-slate-900 font-medium placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all resize-none font-mono" placeholder="DETAILS_..."></textarea>
+    </div>
+
+    <div class="grid grid-cols-2 gap-6">
+      <div class="flex flex-col gap-2 relative">
+        <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">PRIORITY_LEVEL_</label>
+        <select formControlName="prioridad" class="appearance-none border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono">
+          <option value="BAJA">L1_BAJA</option>
+          <option value="MEDIA">L2_MEDIA</option>
+          <option value="ALTA">L3_ALTA</option>
+          <option value="URGENTE">L4_CRITICAL</option>
+        </select>
+      </div>
+      
+      <div class="flex flex-col gap-2 relative">
+        <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">TARGET_NODE_</label>
+        <select formControlName="departamentoDestino" class="appearance-none border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono">
+          @for (departamento of departamentosCatalogo; track departamento) {
+            <option [value]="departamento">{{ departamento }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    
+    <div class="mt-6 flex justify-end">
+      <button type="submit" [disabled]="form.invalid || isSubmitting" class="border-2 border-slate-900 bg-slate-900 px-6 py-3 text-xs font-bold tracking-widest text-white transition-all hover:bg-slate-800 disabled:opacity-50 disabled:pointer-events-none hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#3b82f6]">
+        @if(isSubmitting) {
+          PROCESSING...
+        } @else {
+          EXECUTE_SUBMIT
+        }
+      </button>
+    </div>
+  </form>
+</div>
