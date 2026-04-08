@@ -23,6 +23,11 @@ export interface SolicitudResponse {
     historial?: Array<EventoHistorialResponse>;
     fechaCreacion?: string;
     fechaActualizacion?: string;
+    fechaLimiteAtencion?: string;
+    fechaPrimeraAlertaSla?: string;
+    fechaEscalamientoSla?: string;
+    estadoSla?: SolicitudResponse.EstadoSlaEnum;
+    minutosRestantesSla?: number;
     totalEventos?: number;
 }
 export namespace SolicitudResponse {
@@ -40,6 +45,13 @@ export namespace SolicitudResponse {
         Rechazado: 'RECHAZADO'
     } as const;
     export type EstadoEnum = typeof EstadoEnum[keyof typeof EstadoEnum];
+    export const EstadoSlaEnum = {
+        EnTiempo: 'EN_TIEMPO',
+        PorVencer: 'POR_VENCER',
+        Vencido: 'VENCIDO',
+        Cerrado: 'CERRADO'
+    } as const;
+    export type EstadoSlaEnum = typeof EstadoSlaEnum[keyof typeof EstadoSlaEnum];
 }
 
 

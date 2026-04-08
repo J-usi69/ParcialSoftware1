@@ -16,11 +16,17 @@
       <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">TITLE_</label>
       <input type="text" formControlName="titulo" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-sm text-slate-900 font-bold placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono" placeholder="INPUT TITLE_..." />
       <div class="absolute -left-2 top-8 h-4 w-1 bg-blue-600 hidden focus-within:block transition-all"></div>
+      @if (form.controls.titulo.touched && form.controls.titulo.invalid) {
+        <p class="text-[10px] font-bold uppercase tracking-wider text-red-600">TITLE_INVALID_ (5-200)</p>
+      }
     </div>
 
     <div class="flex flex-col gap-2 relative">
       <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">DESCRIPTION_PAYLOAD_</label>
       <textarea rows="4" formControlName="descripcion" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-sm text-slate-900 font-medium placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all resize-none font-mono" placeholder="DETAILS_..."></textarea>
+      @if (form.controls.descripcion.touched && form.controls.descripcion.invalid) {
+        <p class="text-[10px] font-bold uppercase tracking-wider text-red-600">DESCRIPTION_INVALID_ (10-2000)</p>
+      }
     </div>
 
     <div class="grid grid-cols-2 gap-6">
@@ -43,13 +49,19 @@
         </select>
       </div>
     </div>
+
+    @if (submitError) {
+      <div class="border-2 border-red-600 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
+        {{ submitError }}
+      </div>
+    }
     
     <div class="mt-6 flex justify-end">
       <button type="submit" [disabled]="form.invalid || isSubmitting" class="border-2 border-slate-900 bg-slate-900 px-6 py-3 text-xs font-bold tracking-widest text-white transition-all hover:bg-slate-800 disabled:opacity-50 disabled:pointer-events-none hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#3b82f6]">
         @if(isSubmitting) {
           PROCESSING...
         } @else {
-          EXECUTE_SUBMIT
+          CREAR_SOLICITUD
         }
       </button>
     </div>

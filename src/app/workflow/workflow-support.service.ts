@@ -16,6 +16,24 @@ export interface ReasignacionRecomendacion {
   departamentosDisponibles: string[];
 }
 
+export interface PresenciaUsuario {
+  username: string;
+  nombreCompleto: string;
+  rol: 'SOLICITANTE' | 'REVISOR' | 'ADMINISTRADOR';
+  departamento: string;
+  ultimoLatido: string;
+}
+
+export interface PresenciaResumen {
+  totalOnlineSistema: number;
+  totalOnlineVisible: number;
+  totalEnDepartamento: number;
+  departamentoContexto: string;
+  usuariosOnline: PresenciaUsuario[];
+  usuariosDepartamento: PresenciaUsuario[];
+  generadoEn: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -40,6 +58,31 @@ export class WorkflowSupportService {
         map((res) => {
           if (!res.datos) {
             throw new Error(res.mensaje || 'No se pudo obtener la recomendacion');
+          }
+          return res.datos;
+        })
+      );
+  }
+
+  registrarHeartbeatPresencia(): Observable<void> {
+    return this.http
+      .post<ApiResponse<unknown>>(`${this.basePath}/api/v1/presencia/heartbeat`, {})
+      .pipe(map(() => void 0));
+  }
+
+  cerrarSesionPresencia(): Observable<void> {
+    return this.http
+      .delete<ApiResponse<unknown>>(`${this.basePath}/api/v1/presencia/heartbeat`)
+      .pipe(map(() => void 0));
+  }
+
+  obtenerResumenPresencia(): Observable<PresenciaResumen> {
+    return this.http
+      .get<ApiResponse<PresenciaResumen>>(`${this.basePath}/api/v1/presencia/resumen`)
+      .pipe(
+        map((res) => {
+          if (!res.datos) {
+            throw new Error(res.mensaje || 'No se pudo obtener el resumen de presencia');
           }
           return res.datos;
         })

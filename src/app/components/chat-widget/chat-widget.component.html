@@ -3,7 +3,14 @@
   @if (isOpen()) {
     <div class="flex h-[450px] w-80 flex-col border-2 border-slate-900 bg-white shadow-[8px_8px_0_0_#1e293b] transition-all">
       <div class="flex items-center justify-between border-b-2 border-slate-900 bg-slate-900 p-3 text-white">
-        <h3 class="text-xs font-bold uppercase tracking-wider">AI.ASSISTANT_</h3>
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider">AI.ASSISTANT_</h3>
+          @if (user()) {
+            <p class="mt-1 text-[10px] font-mono uppercase tracking-wide text-slate-300">
+              {{ user()!.rol }} / {{ user()!.departamento }}
+            </p>
+          }
+        </div>
         <button (click)="toggleChat()" class="text-slate-300 hover:text-white">&times;</button>
       </div>
 
@@ -11,13 +18,22 @@
         @for (msg of messages(); track $index) {
           <div class="flex flex-col max-w-[85%]" [class.self-end]="!msg.isAi" [class.self-start]="msg.isAi">
             <div 
-              class="border-2 border-slate-900 p-2 text-sm leading-snug"
+              class="whitespace-pre-line border-2 p-2 text-sm leading-snug"
               [class.bg-slate-900]="!msg.isAi"
               [class.text-white]="!msg.isAi"
               [class.bg-white]="msg.isAi"
-              [class.text-slate-900]="msg.isAi">
+              [class.text-slate-900]="msg.isAi"
+              [class.border-slate-900]="!msg.isAi || msg.kind !== 'error'"
+              [class.border-red-500]="msg.isAi && msg.kind === 'error'"
+              [class.bg-red-50]="msg.isAi && msg.kind === 'error'">
               {{ msg.text }}
             </div>
+
+            @if (msg.isAi && msg.intent) {
+              <span class="mt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                {{ msg.intent }}
+              </span>
+            }
           </div>
         }
         @if (isLoading()) {
@@ -28,12 +44,52 @@
       </div>
 
       <div class="border-t-2 border-slate-900 p-3 bg-white">
+        @if (pendingActionSummary()) {
+          <div class="mb-2 border-2 border-amber-500 bg-amber-50 p-2">
+            <p class="text-[10px] font-bold uppercase tracking-wide text-amber-700">Accion pendiente</p>
+            <p class="mt-1 text-xs text-amber-900">{{ pendingActionSummary() }}</p>
+            <div class="mt-2 flex gap-2">
+              <button
+                type="button"
+                (click)="confirmarAccionPendiente()"
+                [disabled]="isLoading()"
+                class="border-2 border-slate-900 bg-emerald-600 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                Confirmar
+              </button>
+              <button
+                type="button"
+                (click)="cancelarAccionPendiente()"
+                [disabled]="isLoading()"
+                class="border-2 border-slate-900 bg-rose-600 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (quickCommands().length) {
+          <div class="mb-2 flex flex-wrap gap-1">
+            @for (command of quickCommands(); track command) {
+              <button
+                type="button"
+                (click)="useQuickCommand(command)"
+                [disabled]="isLoading()"
+                class="border border-slate-300 bg-slate-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              >
+                {{ command }}
+              </button>
+            }
+          </div>
+        }
+
         <form (ngSubmit)="sendMessage()" class="flex gap-2">
           <input 
             type="text" 
             [(ngModel)]="currentMessage" 
             name="msg"
-            placeholder="TYPE_COMMAND" 
+            placeholder="Escribe consulta o accion" 
             class="flex-1 border-2 border-slate-900 bg-slate-50 p-2 text-xs font-mono text-slate-900 focus:outline-none focus:bg-white"
             autocomplete="off"
           />
