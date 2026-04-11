@@ -12,6 +12,8 @@ interface ChatMessage {
   kind?: 'normal' | 'error';
 }
 
+import { Router } from '@angular/router';
+
 @Component({
   selector: 'app-chat-widget',
   standalone: true,
@@ -21,6 +23,8 @@ interface ChatMessage {
 export class ChatWidgetComponent {
   private readonly aiService = inject(AsistenteIAService);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  
   readonly user = computed(() => this.authService.currentUser());
 
   readonly quickCommands = computed(() => this.getQuickCommands(this.user()?.rol));
@@ -39,6 +43,11 @@ export class ChatWidgetComponent {
     if (willOpen && this.messages().length === 0) {
       this.seedInitialMessage();
     }
+  }
+
+  expandirChat() {
+    this.isOpen.set(false);
+    this.router.navigate(['/asistente']);
   }
 
   sendMessage(overrideMessage?: string) {

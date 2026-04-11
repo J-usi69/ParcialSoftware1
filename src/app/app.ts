@@ -1,12 +1,13 @@
-import { Component, effect, inject, OnDestroy, signal } from '@angular/core';
+import { Component, effect, inject, OnDestroy, signal, computed } from '@angular/core';
 import { RouterOutlet, Router, RouterLink } from '@angular/router';
 import { ChatWidgetComponent } from './components/chat-widget/chat-widget.component';
+import { OnlineUsersWidgetComponent, OnlineUser } from './components/online-users-widget/online-users-widget.component';
 import { AuthService } from './auth/auth.service';
 import { WorkflowSupportService } from './workflow/workflow-support.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, ChatWidgetComponent],
+  imports: [RouterOutlet, RouterLink, ChatWidgetComponent, OnlineUsersWidgetComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -17,6 +18,22 @@ export class App implements OnDestroy {
   private presenceHeartbeatTimer: ReturnType<typeof setInterval> | null = null;
   
   protected readonly title = signal('workflow-frontend-angular');
+
+  onlineUsersForWidget = computed<OnlineUser[]>(() => {
+    const visibles = this.workflowSupportService.presenciaResumen()?.usuariosOnline ?? [];
+    return visibles.map(u => ({
+      username: u.username,
+      nombreCompleto: u.nombreCompleto,
+      rol: u.rol,
+      departamento: u.departamento,
+      avatarUrl: (u as any).avatarUrl,
+      ultimoLatido: u.ultimoLatido
+    }));
+  });
+
+  totalOnlineSistema = computed(() => {
+    return this.workflowSupportService.presenciaResumen()?.totalOnlineSistema ?? 0;
+  });
 
   constructor() {
     effect(() => {
@@ -49,9 +66,12 @@ export class App implements OnDestroy {
     }
 
     this.enviarHeartbeatPresencia();
+    this.workflowSupportService.actualizarResumenLocal();
+    
     this.presenceHeartbeatTimer = setInterval(() => {
       this.enviarHeartbeatPresencia();
-    }, 30000);
+      this.workflowSupportService.actualizarResumenLocal();
+    }, 5000);
   }
 
   private detenerHeartbeatPresencia() {

@@ -36,7 +36,7 @@ export class WorkflowDiagramService {
       nodes: [
         {
           id: 'n-pendiente',
-          position: { x: 80, y: 170 },
+          position: { x: 80, y: 180 }, // Carril 1
           type: 'workflow-state',
           data: {
             label: 'PENDIENTE',
@@ -48,7 +48,7 @@ export class WorkflowDiagramService {
         },
         {
           id: 'n-revision',
-          position: { x: 380, y: 170 },
+          position: { x: 420, y: 180 }, // Carril 2
           type: 'workflow-state',
           data: {
             label: 'EN REVISION',
@@ -60,7 +60,7 @@ export class WorkflowDiagramService {
         },
         {
           id: 'n-aprobado',
-          position: { x: 680, y: 70 },
+          position: { x: 760, y: 80 }, // Carril 3 arriba
           type: 'workflow-state',
           data: {
             label: 'APROBADO',
@@ -72,7 +72,7 @@ export class WorkflowDiagramService {
         },
         {
           id: 'n-rechazado',
-          position: { x: 680, y: 270 },
+          position: { x: 760, y: 280 }, // Carril 3 abajo
           type: 'workflow-state',
           data: {
             label: 'RECHAZADO',
@@ -90,6 +90,7 @@ export class WorkflowDiagramService {
           sourcePort: 'port-right',
           targetPort: 'port-left',
           target: 'n-revision',
+          routing: 'orthogonal',
           data: {}
         },
         {
@@ -98,6 +99,7 @@ export class WorkflowDiagramService {
           sourcePort: 'port-right',
           targetPort: 'port-left',
           target: 'n-aprobado',
+          routing: 'orthogonal',
           data: {}
         },
         {
@@ -106,6 +108,7 @@ export class WorkflowDiagramService {
           sourcePort: 'port-right',
           targetPort: 'port-left',
           target: 'n-rechazado',
+          routing: 'orthogonal',
           data: {}
         }
       ]

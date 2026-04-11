@@ -35,6 +35,8 @@ export interface PresenciaResumen {
   generadoEn: string;
 }
 
+import { signal } from '@angular/core';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -43,6 +45,15 @@ export class WorkflowSupportService {
     private http: HttpClient,
     @Inject(BASE_PATH) private basePath: string
   ) {}
+
+  readonly presenciaResumen = signal<PresenciaResumen | null>(null);
+
+  actualizarResumenLocal() {
+    this.obtenerResumenPresencia().subscribe({
+      next: (data) => this.presenciaResumen.set(data),
+      error: () => console.error('[SYS] Presence sync failed')
+    });
+  }
 
   obtenerCatalogoDepartamentos(): Observable<string[]> {
     return this.http

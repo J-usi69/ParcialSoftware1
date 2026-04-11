@@ -15,6 +15,18 @@
           </span>
         </div>
         <p class="text-xs font-bold text-slate-500 uppercase font-mono">> SYS.LOG_DATE: {{ s.fechaCreacion | date:'longDate' }}</p>
+        
+        @if (colaboradorActivo(); as col) {
+          <div class="mt-2 flex items-center gap-2 border-2 border-slate-900 bg-emerald-50 px-3 py-1.5 w-fit shadow-[2px_2px_0_0_#10b981] animate-pulse">
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+            <span class="text-[10px] font-black uppercase tracking-widest text-emerald-900">
+              <span class="opacity-75">[{{ col.role }}]</span> {{ col.name }} está en línea {{ col.action }}...
+            </span>
+          </div>
+        }
       </div>
 
       <span class="inline-flex shrink-0 items-center border-2 border-slate-900 px-4 py-2 text-xs font-black tracking-widest uppercase shadow-[4px_4px_0_0_#1e293b]"
@@ -90,9 +102,12 @@
                   
                   <div class="flex flex-col gap-3">
                     @if (s.estado === 'PENDIENTE') {
-                      <button type="button" (click)="cambiarEstado('EN_REVISION')" [disabled]="form.invalid || isSubmitting" class="w-full border-2 border-slate-900 bg-blue-600 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-blue-700 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#1e293b] disabled:opacity-50 tracking-widest">
-                        EMPEZAR A REVISAR
-                      </button>
+                      <div class="flex flex-col gap-1">
+                        <button type="button" (click)="cambiarEstado('EN_REVISION')" [disabled]="form.invalid || isSubmitting" class="w-full border-2 border-slate-900 bg-blue-600 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-blue-700 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#1e293b] disabled:opacity-50 tracking-widest">
+                          TOMAR TAREA E INICIAR REVISIÓN
+                        </button>
+                        <p class="text-[9px] font-mono font-bold text-blue-600 text-center uppercase tracking-wider mt-1">* Se te auto-asignará este caso internamente.</p>
+                      </div>
                     } @else if (s.estado === 'EN_REVISION') {
                       <div class="grid grid-cols-2 gap-3">
                         <button type="button" (click)="cambiarEstado('APROBADO')" [disabled]="form.invalid || isSubmitting" class="w-full border-2 border-slate-900 bg-emerald-500 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-emerald-600 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#1e293b] disabled:opacity-50 tracking-widest">

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, computed, OnDestroy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { WorkflowDepartamentalService } from '../../api/api/workflowDepartamental.service';
@@ -10,7 +10,8 @@ import { DatePipe } from '@angular/common';
 import { AuthService } from '../../auth/auth.service';
 import {
   ReasignacionRecomendacion,
-  WorkflowSupportService
+  WorkflowSupportService,
+  PresenciaUsuario
 } from '../../workflow/workflow-support.service';
 import { AdminUser, AdminUsersService } from '../../admin/admin-users.service';
 
@@ -32,7 +33,7 @@ interface EventoHistorialView {
   imports: [RouterLink, DatePipe, ReactiveFormsModule],
   templateUrl: './detalle-solicitud.component.html'
 })
-export class DetalleSolicitudComponent implements OnInit {
+export class DetalleSolicitudComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private workflowService = inject(WorkflowDepartamentalService);
   private workflowSupportService = inject(WorkflowSupportService);
@@ -41,6 +42,32 @@ export class DetalleSolicitudComponent implements OnInit {
   authService = inject(AuthService);
 
   solicitud = signal<SolicitudResponse | null>(null);
+
+  /** Collaborative Presence: Global Signal */
+  presenciaResumen = this.workflowSupportService.presenciaResumen;
+  private autoSyncTimer: ReturnType<typeof setInterval> | null = null;
+  
+  colaboradorActivo = computed(() => {
+    const s = this.solicitud();
+    const online = this.presenciaResumen()?.usuariosOnline || [];
+    
+    if (!s) return null;
+    
+    // Verifica si el Revisor Asignado está en línea (asegurándose que no sea el mismo usuario navegando)
+    if (s.usuarioAsignado && s.usuarioAsignado !== this.authService.currentUser()?.username) {
+      const isOnline = online.find((u: PresenciaUsuario) => u.username === s.usuarioAsignado || u.nombreCompleto === s.usuarioAsignado);
+      if (isOnline) return { name: isOnline.nombreCompleto || isOnline.username, role: isOnline.rol, action: 'evaluando operativas' };
+    }
+    
+    // Check if the creator is online
+    if (s.usuarioCreador && s.usuarioCreador !== this.authService.currentUser()?.username) {
+      const isOnline = online.find((u: PresenciaUsuario) => u.username === s.usuarioCreador || u.nombreCompleto === s.usuarioCreador);
+      if (isOnline) return { name: isOnline.nombreCompleto || isOnline.username, role: 'CREADOR', action: 'supervisando flujos' };
+    }
+    
+    return null;
+  });
+
   private readonly fallbackDepartamentos = ['Sistemas', 'Ventas', 'Recursos Humanos'];
   departamentosCatalogo = signal<string[]>(this.fallbackDepartamentos);
   recomendacion = signal<ReasignacionRecomendacion | null>(null);
@@ -69,12 +96,49 @@ export class DetalleSolicitudComponent implements OnInit {
   ngOnInit() {
     this.cargarCatalogoDepartamentos();
     this.cargarUsuariosAsignables();
+    this.iniciarAutoSync();
 
     this.route.paramMap.subscribe(params => {
       const id = params.get('id');
       if (id) {
         this.cargarDependencias(id);
         this.cargarRecomendacion(id);
+      }
+    });
+  }
+
+  ngOnDestroy() {
+    this.detenerAutoSync();
+  }
+
+  private iniciarAutoSync() {
+    if (this.autoSyncTimer) return;
+
+    this.autoSyncTimer = setInterval(() => {
+      this.syncSilencioso();
+    }, 5000);
+  }
+
+  private detenerAutoSync() {
+    if (!this.autoSyncTimer) return;
+    clearInterval(this.autoSyncTimer);
+    this.autoSyncTimer = null;
+  }
+
+  private syncSilencioso() {
+    const id = this.solicitud()?.id;
+    if (!id) return;
+    
+    this.workflowService.obtenerPorId(id).subscribe({
+      next: (res) => {
+        if (res.datos) {
+          const current = this.solicitud();
+          const incoming = res.datos as SolicitudResponse;
+          // Sólo actualiza la señal si hubo cambios de estado o historial para evitar reflows pesados innecesarios
+          if (current && (current.estado !== incoming.estado || current.historial?.length !== incoming.historial?.length || current.departamentoActual !== incoming.departamentoActual || current.usuarioAsignado !== incoming.usuarioAsignado)) {
+            this.solicitud.set(incoming);
+          }
+        }
       }
     });
   }
@@ -401,14 +465,15 @@ export class DetalleSolicitudComponent implements OnInit {
   }
 
   /** Format file size for display */
-  formatFileSize(bytes: number): string {
+  formatFileSize(bytes: number | undefined | null): string {
+    if (bytes === null || bytes === undefined) return '0 B';
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
   /** Get file type label from MIME type */
-  getFileTypeLabel(type: string): string {
+  getFileTypeLabel(type: string | undefined | null): string {
     if (!type) return 'FILE';
     if (type.includes('pdf')) return 'PDF';
     if (type.includes('image')) return 'IMG';

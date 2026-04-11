@@ -17,6 +17,9 @@
           <a routerLink="/" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#3b82f6]">
             [DASHBOARD]
           </a>
+          <a routerLink="/asistente" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#8b5cf6]">
+            [IA_CORE]
+          </a>
           @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
             <a routerLink="/usuarios" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#22c55e]">
               [USERS]
@@ -33,6 +36,8 @@
         </nav>
       </div>
     </header>
+
+
   }
 
   <!-- Futuristic Background Grid -->
@@ -43,6 +48,43 @@
   </main>
   
   @if (authService.currentUser()) {
+    <!-- Top-Right Non-Intrusive Floating Cooperative Radar -->
+    <div class="group fixed top-20 right-6 z-50 flex flex-col items-end">
+      
+      <!-- Collapsed State: Little Green Dot -->
+      <div class="flex items-center justify-center h-8 w-8 border-2 border-slate-900 bg-emerald-50 shadow-[2px_2px_0_0_#10b981] group-hover:opacity-0 group-hover:pointer-events-none group-hover:absolute transition-all">
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+        </span>
+      </div>
+
+      <!-- Expanded Stack: Only shows when hovering the invisible/expanding parent container -->
+      <div class="opacity-0 absolute top-0 right-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-hover:relative flex flex-col gap-2 max-h-[50vh] overflow-y-auto pl-4 pb-4 items-end transition-opacity duration-200">
+        @for (ou of onlineUsersForWidget(); track ou.username) {
+          @if (ou.username !== authService.currentUser()?.username) {
+            <div class="flex items-center gap-2 border-2 border-slate-900 bg-emerald-50 px-4 py-2 shadow-[4px_4px_0_0_#1e293b] w-max select-none cursor-default">
+              <span class="relative flex h-2.5 w-2.5 shrink-0">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              </span>
+              <span class="text-[10px] font-black uppercase tracking-widest text-emerald-900">
+                <span class="opacity-75">[{{ ou.rol }}]</span> {{ ou.nombreCompleto }} TRABAJANDO...
+              </span>
+            </div>
+          }
+        } @empty {
+          <div class="flex items-center gap-2 border-2 border-slate-900 bg-slate-50 px-4 py-2 shadow-[4px_4px_0_0_#1e293b] w-max select-none cursor-default">
+            <span class="h-2.5 w-2.5 shrink-0 bg-slate-300"></span>
+            <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">NADIE MÁS EN LÍNEA</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <app-online-users-widget
+      [users]="onlineUsersForWidget()"
+      [totalOnline]="totalOnlineSistema()" />
     <app-chat-widget />
   }
 </div>

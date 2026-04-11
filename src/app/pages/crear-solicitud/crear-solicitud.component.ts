@@ -7,6 +7,7 @@ import { AuthService } from '../../auth/auth.service';
 import { WorkflowSupportService } from '../../workflow/workflow-support.service';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
+import { BASE_PATH } from '../../api/variables';
 
 @Component({
   selector: 'app-crear-solicitud',
@@ -21,6 +22,7 @@ export class CrearSolicitudComponent implements OnInit {
   private authService = inject(AuthService);
   private workflowSupportService = inject(WorkflowSupportService);
   private http = inject(HttpClient);
+  private basePath = inject(BASE_PATH);
 
   private readonly fallbackDepartamentos = ['Sistemas', 'Ventas', 'Recursos Humanos'];
   departamentosCatalogo = this.fallbackDepartamentos;
@@ -63,21 +65,30 @@ export class CrearSolicitudComponent implements OnInit {
   );
 
   /** SLA preview based on selected priority */
-  slaPreview = computed(() => {
-    const prioridad = this.form.controls.prioridad.value;
-    const horas = this.SLA_HORAS[prioridad] ?? 24;
-    const ahora = new Date();
-    const limite = new Date(ahora.getTime() + horas * 60 * 60 * 1000);
-    return {
-      horas,
-      fechaLimite: limite,
-      etiqueta: this.formatearFechaRelativa(horas)
-    };
+  slaPreview = signal<{ horas: number; fechaLimite: Date; etiqueta: string }>({
+    horas: 24,
+    fechaLimite: new Date(Date.now() + 24 * 3600 * 1000),
+    etiqueta: '1 día'
   });
 
   ngOnInit() {
     this.cargarCatalogoDepartamentos();
     this.sincronizarDepartamentoPredeterminado();
+
+    // Actualizar preview de SLA reactivamente cuando cambia la prioridad
+    this.form.controls.prioridad.valueChanges.subscribe((prioridad) => {
+      const horas = this.SLA_HORAS[prioridad] ?? 24;
+      const limite = new Date(Date.now() + horas * 3600 * 1000);
+      this.slaPreview.set({
+        horas,
+        fechaLimite: limite,
+        etiqueta: this.formatearFechaRelativa(horas)
+      });
+    });
+    
+    // Disparar valor inicial
+    const valInicial = this.form.controls.prioridad.value;
+    this.form.controls.prioridad.setValue(valInicial, { emitEvent: true });
   }
 
   private cargarCatalogoDepartamentos() {
@@ -233,7 +244,8 @@ export class CrearSolicitudComponent implements OnInit {
       'X-Departamento': user.departamento
     });
 
-    this.http.post<any>('/api/v1/workflows/con-archivos', formData, { headers }).subscribe({
+    const url = `${this.basePath}/api/v1/workflows/con-archivos`;
+    this.http.post<any>(url, formData, { headers }).subscribe({
       next: (res) => {
         this.isSubmitting = false;
         if (res.datos?.id) {

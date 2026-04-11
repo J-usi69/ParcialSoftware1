@@ -43,11 +43,7 @@
       </span>
     </div>
 
-    @if (presenciaError()) {
-      <div class="border-2 border-red-600 bg-red-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-red-700">
-        {{ presenciaError() }}
-      </div>
-    }
+
 
     <!-- Diagram -->
     <app-workflow-diagram
@@ -161,8 +157,3 @@
     </div>
   </section>
 </div>
-
-<!-- Floating online users widget -->
-<app-online-users-widget
-  [users]="onlineUsersForWidget()"
-  [totalOnline]="totalOnlineSistema()" />

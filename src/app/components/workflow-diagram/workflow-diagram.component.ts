@@ -16,6 +16,20 @@ import { WorkflowDiagramService } from '../../workflow/workflow-diagram.service'
   template: `
     <div class="wf-diagram-shell">
       <div class="wf-grid-overlay"></div>
+      
+      <!-- Visual Swimlanes -->
+      <div class="wf-swimlanes">
+        <div class="swimlane">
+          <div class="swimlane-header text-slate-700 bg-slate-100 border-slate-900 border-b-2">L1: COLA INGRESO (SOLICITANTE)</div>
+        </div>
+        <div class="swimlane border-x-2 border-slate-900 border-dashed">
+          <div class="swimlane-header text-blue-900 bg-blue-100 border-slate-900 border-b-2">L2: REVISIÓN DEPARTAMENTO</div>
+        </div>
+        <div class="swimlane">
+          <div class="swimlane-header text-emerald-900 bg-emerald-100 border-slate-900 border-b-2">L3: RESOLUCIÓN FINAL</div>
+        </div>
+      </div>
+
       <ng-diagram
         [model]="diagramModel()"
         [config]="config()"
@@ -26,7 +40,7 @@ import { WorkflowDiagramService } from '../../workflow/workflow-diagram.service'
   styles: [`
     :host {
       display: flex;
-      height: 420px;
+      height: 480px;
     }
 
     .wf-diagram-shell {
@@ -37,6 +51,7 @@ import { WorkflowDiagramService } from '../../workflow/workflow-diagram.service'
       background: #ffffff;
       box-shadow: 8px 8px 0 0 #1e293b;
       overflow: hidden;
+      display: block;
     }
 
     .wf-grid-overlay {
@@ -48,7 +63,42 @@ import { WorkflowDiagramService } from '../../workflow/workflow-diagram.service'
         linear-gradient(90deg, rgba(148, 163, 184, 0.28) 1px, transparent 1px);
       background-size: 18px 18px;
       opacity: 0.4;
+      z-index: 1;
+    }
+
+    .wf-swimlanes {
+      position: absolute;
+      inset: 0;
+      display: flex;
       z-index: 0;
+      pointer-events: none;
+    }
+
+    .swimlane {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .swimlane-header {
+      width: 100%;
+      padding: 0.5rem 1rem;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-align: center;
+      font-family: monospace;
+    }
+
+    /* Poner ng-diagram por encima de las lanes para que intercepte clicks */
+    ng-diagram {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
     }
 
     /* ---- ng-diagram theme overrides ---- */

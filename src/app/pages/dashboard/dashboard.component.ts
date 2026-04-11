@@ -19,7 +19,6 @@ import {
 // Components
 import { WorkflowDiagramComponent } from '../../components/workflow-diagram/workflow-diagram.component';
 import { FlowInspectorComponent } from '../../components/flow-inspector/flow-inspector.component';
-import { OnlineUsersWidgetComponent, OnlineUser } from '../../components/online-users-widget/online-users-widget.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -29,8 +28,7 @@ import { OnlineUsersWidgetComponent, OnlineUser } from '../../components/online-
     RouterLink,
     ReactiveFormsModule,
     WorkflowDiagramComponent,
-    FlowInspectorComponent,
-    OnlineUsersWidgetComponent
+    FlowInspectorComponent
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
@@ -42,7 +40,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   private router = inject(Router);
   authService = inject(AuthService);
-  private presenciaRefreshTimer: ReturnType<typeof setInterval> | null = null;
+
+  private dataRefreshTimer: ReturnType<typeof setInterval> | null = null;
 
   solicitudesBase = signal<SolicitudResponse[]>([]);
   solicitudes = computed(() => {
@@ -55,8 +54,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   });
 
   metadata = signal<Record<string, any>>({});
-  presenciaResumen = signal<PresenciaResumen | null>(null);
-  presenciaError = signal<string | null>(null);
   private prioridadPeso: Record<string, number> = {
     URGENTE: 0,
     ALTA: 1,
@@ -137,22 +134,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     };
   });
 
-  /** Online users mapped to the widget's input interface */
-  onlineUsersForWidget = computed<OnlineUser[]>(() => {
-    const visibles = this.presenciaResumen()?.usuariosOnline ?? [];
-    return visibles.map(u => ({
-      username: u.username,
-      nombreCompleto: u.nombreCompleto,
-      rol: u.rol,
-      departamento: u.departamento,
-      avatarUrl: (u as any).avatarUrl,
-      ultimoLatido: u.ultimoLatido
-    }));
-  });
 
-  totalOnlineSistema = computed(() =>
-    this.presenciaResumen()?.totalOnlineSistema ?? 0
-  );
 
   estadoObjetivoSeleccionado = computed<EstadoWorkflow | null>(() => {
     const estado = this.estadoSeleccionadoDiagrama();
@@ -188,11 +170,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.cargarEstadisticas();
     this.cargarSolicitudes();
-    this.iniciarMonitoreoPresencia();
+
+    this.dataRefreshTimer = setInterval(() => {
+      this.cargarEstadisticas();
+      this.cargarSolicitudes();
+    }, 5000);
   }
 
   ngOnDestroy() {
-    this.detenerMonitoreoPresencia();
+    if (this.dataRefreshTimer) {
+      clearInterval(this.dataRefreshTimer);
+    }
   }
 
   cargarEstadisticas() {
@@ -202,7 +190,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.workflowService.obtenerEstadisticas().subscribe({
       next: (res) => {
         if (res.datos) {
-          this.metadata.set(res.datos);
+          const currentMetadataJSON = JSON.stringify(this.metadata());
+          const newMetadataJSON = JSON.stringify(res.datos);
+          
+          if (currentMetadataJSON !== newMetadataJSON) {
+            this.metadata.set(res.datos);
+          }
         }
       },
       error: (err) => console.error('Error fetching stats', err)
@@ -225,7 +218,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
     obs.subscribe({
       next: (res) => {
         if (res.datos) {
-          this.solicitudesBase.set(this.ordenarSolicitudes(res.datos));
+          const sorted = this.ordenarSolicitudes(res.datos);
+          const currentBaseJSON = JSON.stringify(this.solicitudesBase());
+          const newBaseJSON = JSON.stringify(sorted);
+          
+          if (currentBaseJSON !== newBaseJSON) {
+            this.solicitudesBase.set(sorted);
+          }
         }
       },
       error: (err) => console.error('Error fetching solicitudes', err)
@@ -403,34 +402,4 @@ export class DashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  private iniciarMonitoreoPresencia() {
-    const user = this.authService.currentUser();
-    if (!user) return;
-
-    this.cargarResumenPresencia();
-
-    if (this.presenciaRefreshTimer) return;
-
-    this.presenciaRefreshTimer = setInterval(() => {
-      this.cargarResumenPresencia();
-    }, 20000);
-  }
-
-  private detenerMonitoreoPresencia() {
-    if (!this.presenciaRefreshTimer) return;
-    clearInterval(this.presenciaRefreshTimer);
-    this.presenciaRefreshTimer = null;
-  }
-
-  private cargarResumenPresencia() {
-    this.workflowSupportService.obtenerResumenPresencia().subscribe({
-      next: (resumen) => {
-        this.presenciaResumen.set(resumen);
-        this.presenciaError.set(null);
-      },
-      error: () => {
-        this.presenciaError.set('No se pudo sincronizar la presencia en este momento.');
-      }
-    });
-  }
 }

@@ -26,6 +26,10 @@ export const routes: Routes = [
       {
         path: 'detalle/:id',
         loadComponent: () => import('./pages/detalle-solicitud/detalle-solicitud.component').then(m => m.DetalleSolicitudComponent)
+      },
+      {
+        path: 'asistente',
+        loadComponent: () => import('./pages/ai-assistant/ai-assistant.component').then(m => m.AiAssistantComponent)
       }
     ]
   },

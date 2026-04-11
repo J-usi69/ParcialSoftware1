@@ -1,0 +1,128 @@
+<div class="flex flex-col h-[calc(100vh-8rem)] w-full max-w-7xl mx-auto border-4 border-slate-900 bg-white shadow-[12px_12px_0_0_#1e293b] overflow-hidden lg:flex-row">
+
+  <!-- Sidebar -->
+  <div class="w-full lg:w-80 border-b-4 lg:border-b-0 lg:border-r-4 border-slate-900 flex flex-col bg-slate-50">
+    <div class="p-6 border-b-4 border-slate-900 bg-slate-100 flex items-center justify-between">
+      <h2 class="font-bold tracking-widest text-slate-900 text-sm">
+        <span class="inline-block w-3 h-3 bg-blue-600 mr-2 animate-pulse"></span>
+        AI_CORE.SYS
+      </h2>
+      <span class="text-[10px] font-mono bg-slate-900 text-white px-2 py-1">v2.0</span>
+    </div>
+
+    <div class="p-6 flex-1 overflow-y-auto">
+      <h3 class="text-xs font-bold text-slate-500 mb-4 tracking-widest">>> QUICK_COMMANDS</h3>
+      <div class="flex flex-col gap-2">
+        @for (cmd of quickCommands(); track cmd) {
+          <button (click)="useCommand(cmd)"
+                  class="text-left font-mono text-[11px] p-3 border-2 border-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#3b82f6]">
+            > {{ cmd | uppercase }}
+          </button>
+        }
+      </div>
+
+      @if (isAdminOrRevisor()) {
+        <h3 class="text-xs font-bold text-slate-500 mt-8 mb-4 tracking-widest">>> ANALYTICS</h3>
+        <div class="flex flex-col gap-2">
+          @for (cmd of bottleneckCommands; track cmd) {
+            <button (click)="useCommand(cmd)"
+                    class="text-left font-mono text-[11px] p-3 border-2 border-slate-900 bg-amber-50 hover:bg-amber-400 hover:border-slate-900 transition-all shadow-[2px_2px_0_0_#d97706]">
+              # {{ cmd | uppercase }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Main Chat Area -->
+  <div class="flex-1 flex flex-col relative bg-white">
+    <!-- Messages -->
+    <div #scrollContainer class="flex-1 overflow-y-auto p-6 space-y-8 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+CiAgPHBhdGggZD0iTTAgMjBMMjAgMjBNMjAgMEwyMCAyMCIgc3Ryb2tlPSIjZjFmNWY5IiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiIC8+Cjwvc3ZnPg==')]">
+      @for (msg of messages(); track msg) {
+        <div class="flex w-full group" [ngClass]="{'justify-end': !msg.isAi, 'justify-start': msg.isAi}">
+          <div class="max-w-[85%] lg:max-w-[70%] border-4 border-slate-900 p-5 font-mono text-sm relative transition-all duration-300 hover:-translate-y-1"
+               [ngClass]="{
+                 'bg-blue-50 shadow-[6px_6px_0_0_#1e293b]': !msg.isAi,
+                 'bg-white shadow-[6px_6px_0_0_#1e293b]': msg.isAi && msg.kind === 'normal',
+                 'bg-red-50 text-red-900 shadow-[6px_6px_0_0_#ef4444] border-red-900': msg.isAi && msg.kind === 'error',
+                 'bg-emerald-50 text-emerald-900 shadow-[6px_6px_0_0_#22c55e] border-emerald-900': msg.isAi && msg.kind === 'success',
+                 'bg-amber-50 text-amber-900 shadow-[6px_6px_0_0_#f59e0b] border-amber-900': msg.isAi && msg.kind === 'warning'
+               }">
+            @if (msg.isAi) {
+              <div class="absolute -top-4 -left-2 bg-slate-900 text-white text-[10px] px-3 py-1 tracking-widest font-bold shadow-[2px_2px_0_0_#3b82f6]">
+                <span class="inline-block w-2 h-2 rounded-full bg-blue-500 mr-1 animate-pulse"></span>
+                AI_RESPONSE_{{ msg.intent || 'GENERAL' }}
+              </div>
+            } @else {
+              <div class="absolute -top-4 -right-2 bg-blue-600 text-white text-[10px] px-3 py-1 tracking-widest font-bold shadow-[2px_2px_0_0_#0f172a]">
+                USER_INPUT
+              </div>
+            }
+            <div class="whitespace-pre-wrap pt-2 leading-relaxed" [innerHTML]="msg.safeHtml || msg.text"></div>
+            
+            <div class="opacity-0 group-hover:opacity-100 absolute -bottom-5 right-0 text-[9px] font-bold text-slate-400 bg-slate-50 px-2 border-2 border-slate-200 transition-opacity">
+              {{ msg.time | date:'HH:mm:ss' }}
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (pendingActionSummary()) {
+        <div class="w-full flex justify-center py-6">
+          <div class="border-4 border-amber-500 bg-amber-50 p-6 w-full max-w-xl shadow-[8px_8px_0_0_#f59e0b] relative">
+            <div class="absolute -top-3 -right-3 w-8 h-8 bg-amber-500 flex items-center justify-center font-bold text-white shadow-[2px_2px_0_0_#0f172a] animate-pulse">!</div>
+            <h4 class="font-black text-amber-900 text-sm tracking-widest mb-3 border-b-4 border-amber-900 pb-2 uppercase">>> ACTION_REQUIRED</h4>
+            <p class="font-mono text-sm text-slate-800 mb-6 font-bold leading-relaxed">{{ pendingActionSummary() }}</p>
+            <div class="flex flex-col sm:flex-row gap-4">
+              <button (click)="confirmarAccionPendiente()" [disabled]="isLoading()"
+                      class="flex-1 border-4 border-slate-900 bg-emerald-400 p-3 font-bold font-mono text-sm hover:bg-emerald-500 shadow-[4px_4px_0_0_#0f172a] hover:shadow-[2px_2px_0_0_#0f172a] hover:translate-y-[2px] hover:translate-x-[2px] disabled:opacity-50 transition-all text-slate-900 uppercase">
+                [ CONFIRM_EXECUTION ]
+              </button>
+              <button (click)="cancelarAccionPendiente()" [disabled]="isLoading()"
+                      class="flex-1 border-4 border-slate-900 bg-red-400 p-3 font-bold font-mono text-sm hover:bg-red-500 shadow-[4px_4px_0_0_#0f172a] hover:shadow-[2px_2px_0_0_#0f172a] hover:translate-y-[2px] hover:translate-x-[2px] disabled:opacity-50 transition-all text-white uppercase">
+                [ ABORT ]
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (isLoading() && !pendingActionSummary()) {
+        <div class="flex justify-start">
+          <div class="border-4 border-slate-900 bg-slate-900 p-4 shadow-[6px_6px_0_0_#3b82f6] text-white">
+            <span class="font-mono text-sm inline-flex items-center gap-3 font-bold">
+              <span class="flex gap-1">
+                <span class="h-3 w-1 bg-green-400 animate-bounce"></span>
+                <span class="h-3 w-1 bg-green-400 animate-bounce" style="animation-delay: 0.1s"></span>
+                <span class="h-3 w-1 bg-green-400 animate-bounce" style="animation-delay: 0.2s"></span>
+              </span>
+              GENERATING_RESPONSE_{{ pendingActionIntent() || 'OPERATIVE' }}...
+            </span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Input Box -->
+    <div class="border-t-4 border-slate-900 bg-slate-100 p-6 flex flex-col gap-2">
+      <div class="flex w-full relative">
+        <label for="ai_input" class="absolute left-6 top-1/2 -translate-y-1/2 text-blue-600 font-bold font-mono text-lg">></label>
+        <input type="text"
+               id="ai_input"
+               [ngModel]="currentMessage()"
+               (ngModelChange)="currentMessage.set($event)"
+               (keyup.enter)="sendMessage()"
+               [disabled]="isLoading() || !!pendingActionSummary()"
+               placeholder="Enter directive or query (e.g. 'estoy agotado', 'escalar urgentes')..."
+               class="w-full bg-white border-4 border-slate-900 px-8 pl-12 py-5 font-mono text-sm font-bold shadow-[4px_4px_0_0_#cbd5e1] outline-none focus:bg-blue-50 focus:border-blue-600 focus:shadow-[6px_6px_0_0_#3b82f6] transition-all disabled:opacity-50 disabled:bg-slate-200" />
+        <button
+          (click)="sendMessage()"
+          [disabled]="isLoading() || !!pendingActionSummary() || !currentMessage().trim()"
+          class="absolute right-3 top-1/2 -translate-y-1/2 bg-slate-900 text-white px-8 py-3 font-mono text-sm font-black tracking-widest shadow-[4px_4px_0_0_#3b82f6] hover:bg-blue-600 hover:shadow-[2px_2px_0_0_#0f172a] hover:translate-y-[2px] transition-all disabled:opacity-50 border-4 border-slate-900">
+          EXECUTE
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
