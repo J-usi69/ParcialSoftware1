@@ -26,6 +26,7 @@ export interface SolicitudResponse {
     fechaLimiteAtencion?: string;
     fechaPrimeraAlertaSla?: string;
     fechaEscalamientoSla?: string;
+    archivosAdjuntos?: Array<{id?: string; nombreOriginal?: string; tipoContenido?: string; tamanoBytes?: number; subidoPor?: string; fechaSubida?: string}>;
     estadoSla?: SolicitudResponse.EstadoSlaEnum;
     minutosRestantesSla?: number;
     totalEventos?: number;

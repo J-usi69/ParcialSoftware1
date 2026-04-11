@@ -21,6 +21,7 @@ export interface PresenciaUsuario {
   nombreCompleto: string;
   rol: 'SOLICITANTE' | 'REVISOR' | 'ADMINISTRADOR';
   departamento: string;
+  avatarUrl?: string;
   ultimoLatido: string;
 }
 

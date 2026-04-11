@@ -7,6 +7,7 @@ export interface UserContext {
   rol: 'SOLICITANTE' | 'REVISOR' | 'ADMINISTRADOR';
   departamento: string;
   token?: string;
+  avatarUrl?: string;
 }
 
 @Injectable({
@@ -47,7 +48,8 @@ export class AuthService {
           username: payload.username || username,
           rol: (payload.rol as UserContext['rol']) || 'SOLICITANTE',
           departamento: payload.departamento || 'Sin Departamento',
-          token: payload.token || ''
+          token: payload.token || '',
+          avatarUrl: (payload as any).avatarUrl || ''
         };
 
         return ctx;

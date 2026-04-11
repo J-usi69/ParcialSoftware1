@@ -388,4 +388,32 @@ export class DetalleSolicitudComponent implements OnInit {
 
     return null;
   }
+
+  /** Format minutes remaining into human readable */
+  formatMinutos(minutos: number): string {
+    if (minutos < 60) return `${minutos}m`;
+    const horas = Math.floor(minutos / 60);
+    const mins = minutos % 60;
+    if (horas < 24) return `${horas}h ${mins}m`;
+    const dias = Math.floor(horas / 24);
+    const horasRestantes = horas % 24;
+    return `${dias}d ${horasRestantes}h`;
+  }
+
+  /** Format file size for display */
+  formatFileSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  /** Get file type label from MIME type */
+  getFileTypeLabel(type: string): string {
+    if (!type) return 'FILE';
+    if (type.includes('pdf')) return 'PDF';
+    if (type.includes('image')) return 'IMG';
+    if (type.includes('word') || type.includes('document')) return 'DOC';
+    if (type.includes('sheet') || type.includes('excel')) return 'XLS';
+    return 'TXT';
+  }
 }

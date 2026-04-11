@@ -1,5 +1,5 @@
-import { Component, computed, inject, Injector, OnDestroy, OnInit, signal } from '@angular/core';
-import { NgDiagramComponent, SelectionGestureEndedEvent, initializeModel, provideNgDiagram } from 'ng-diagram';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { SelectionGestureEndedEvent } from 'ng-diagram';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { WorkflowDepartamentalService } from '../../api/api/workflowDepartamental.service';
 import { SolicitudResponse } from '../../api/model/solicitudResponse';
@@ -7,35 +7,43 @@ import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { PresenciaResumen, PresenciaUsuario, WorkflowSupportService } from '../../workflow/workflow-support.service';
+import { WorkflowDiagramService } from '../../workflow/workflow-diagram.service';
+import {
+  EstadoWorkflow,
+  EstadoSla,
+  TransicionFlujo,
+  DetalleEstado,
+  DetalleTransicion
+} from '../../models/workflow.models';
 
-type EstadoWorkflow = 'PENDIENTE' | 'EN_REVISION' | 'APROBADO' | 'RECHAZADO';
-type EstadoSla = 'EN_TIEMPO' | 'POR_VENCER' | 'VENCIDO' | 'CERRADO';
-
-interface TransicionFlujo {
-  id: string;
-  desde: EstadoWorkflow;
-  hacia: EstadoWorkflow;
-  titulo: string;
-  descripcion: string;
-}
+// Components
+import { WorkflowDiagramComponent } from '../../components/workflow-diagram/workflow-diagram.component';
+import { FlowInspectorComponent } from '../../components/flow-inspector/flow-inspector.component';
+import { OnlineUsersWidgetComponent, OnlineUser } from '../../components/online-users-widget/online-users-widget.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [NgDiagramComponent, DatePipe, RouterLink, ReactiveFormsModule],
-  providers: [provideNgDiagram()],
+  imports: [
+    DatePipe,
+    RouterLink,
+    ReactiveFormsModule,
+    WorkflowDiagramComponent,
+    FlowInspectorComponent,
+    OnlineUsersWidgetComponent
+  ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   private workflowService = inject(WorkflowDepartamentalService);
   private workflowSupportService = inject(WorkflowSupportService);
+  private diagramService = inject(WorkflowDiagramService);
   private fb = inject(FormBuilder);
-  private injector = inject(Injector);
   private router = inject(Router);
   authService = inject(AuthService);
   private presenciaRefreshTimer: ReturnType<typeof setInterval> | null = null;
-  
+
   solicitudesBase = signal<SolicitudResponse[]>([]);
   solicitudes = computed(() => {
     const estadoFiltrado = this.filtroEstadoTabla();
@@ -61,46 +69,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     EN_TIEMPO: 2,
     CERRADO: 3
   };
-  
+
   readonly estadosFlujo: EstadoWorkflow[] = ['PENDIENTE', 'EN_REVISION', 'APROBADO', 'RECHAZADO'];
   readonly estadosSlaVisibles: EstadoSla[] = ['VENCIDO', 'POR_VENCER', 'EN_TIEMPO'];
-  private readonly estadoPorNodoId: Record<string, EstadoWorkflow> = {
-    'n-pendiente': 'PENDIENTE',
-    'n-revision': 'EN_REVISION',
-    'n-aprobado': 'APROBADO',
-    'n-rechazado': 'RECHAZADO'
-  };
-  private readonly descripcionEstadoPorCodigo: Record<EstadoWorkflow, string> = {
-    PENDIENTE: 'Solicitud registrada, esperando asignacion inicial para analisis.',
-    EN_REVISION: 'Caso en evaluacion activa por el departamento responsable.',
-    APROBADO: 'Flujo validado y cerrado con resultado favorable.',
-    RECHAZADO: 'Flujo finalizado con observaciones y resultado no favorable.'
-  };
-  private readonly transicionesPorArista: Record<string, TransicionFlujo> = {
-    't-pendiente-revision': {
-      id: 't-pendiente-revision',
-      desde: 'PENDIENTE',
-      hacia: 'EN_REVISION',
-      titulo: 'Ingreso a revision',
-      descripcion: 'El caso deja la bandeja de espera y entra a evaluacion departamental.'
-    },
-    't-revision-aprobado': {
-      id: 't-revision-aprobado',
-      desde: 'EN_REVISION',
-      hacia: 'APROBADO',
-      titulo: 'Cierre aprobado',
-      descripcion: 'El analisis confirma cumplimiento y la solicitud se da por finalizada.'
-    },
-    't-revision-rechazado': {
-      id: 't-revision-rechazado',
-      desde: 'EN_REVISION',
-      hacia: 'RECHAZADO',
-      titulo: 'Cierre rechazado',
-      descripcion: 'La validacion detecta observaciones y se cierra con rechazo.'
-    }
-  };
 
-  diagramModel = signal<any>(initializeModel());
   diagramConfig = signal({
     nodeDraggingEnabled: false,
     viewportPanningEnabled: true,
@@ -165,12 +137,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
     };
   });
 
-  usuariosOnlineVisibles = computed<PresenciaUsuario[]>(() =>
-    this.presenciaResumen()?.usuariosOnline ?? []
-  );
+  /** Online users mapped to the widget's input interface */
+  onlineUsersForWidget = computed<OnlineUser[]>(() => {
+    const visibles = this.presenciaResumen()?.usuariosOnline ?? [];
+    return visibles.map(u => ({
+      username: u.username,
+      nombreCompleto: u.nombreCompleto,
+      rol: u.rol,
+      departamento: u.departamento,
+      avatarUrl: (u as any).avatarUrl,
+      ultimoLatido: u.ultimoLatido
+    }));
+  });
 
-  usuariosOnlineDepartamento = computed<PresenciaUsuario[]>(() =>
-    this.presenciaResumen()?.usuariosDepartamento ?? []
+  totalOnlineSistema = computed(() =>
+    this.presenciaResumen()?.totalOnlineSistema ?? 0
   );
 
   estadoObjetivoSeleccionado = computed<EstadoWorkflow | null>(() => {
@@ -189,30 +170,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.solicitudesBase().find((solicitud) => solicitud.estado === estado) ?? null;
   });
 
-  detalleEstadoSeleccionado = computed(() => {
+  /** Computed details for the inspector */
+  detalleEstadoSeleccionado = computed<DetalleEstado | null>(() => {
     const estado = this.estadoSeleccionadoDiagrama();
-    if (!estado) {
-      return null;
-    }
-    return {
-      estado,
-      etiqueta: this.etiquetaEstado(estado),
-      total: this.contadoresEstado()[estado],
-      descripcion: this.descripcionEstadoPorCodigo[estado]
-    };
+    if (!estado) return null;
+    return this.diagramService.buildDetalleEstado(estado, this.contadoresEstado());
   });
 
-  detalleTransicionSeleccionada = computed(() => {
+  detalleTransicionSeleccionada = computed<DetalleTransicion | null>(() => {
     const transicion = this.transicionSeleccionadaDiagrama();
-    if (!transicion) {
-      return null;
-    }
-    return {
-      ...transicion,
-      etiquetaDesde: this.etiquetaEstado(transicion.desde),
-      etiquetaHacia: this.etiquetaEstado(transicion.hacia),
-      totalDestino: this.contadoresEstado()[transicion.hacia]
-    };
+    if (!transicion) return null;
+    return this.diagramService.buildDetalleTransicion(transicion, this.contadoresEstado());
   });
 
   searchControl = this.fb.control('');
@@ -235,7 +203,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       next: (res) => {
         if (res.datos) {
           this.metadata.set(res.datos);
-          this.construirDiagrama(res.datos);
         }
       },
       error: (err) => console.error('Error fetching stats', err)
@@ -272,13 +239,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Try search by Title
     this.workflowService.buscarPorTitulo(query.trim()).subscribe({
       next: (res) => {
         if (res.datos && res.datos.length > 0) {
           this.solicitudesBase.set(this.ordenarSolicitudes(res.datos));
         } else {
-          // Fallback to Codigo if title misses
           this.workflowService.obtenerPorCodigo(query.trim().toUpperCase()).subscribe({
             next: (resCod) => {
               if (resCod.datos) {
@@ -298,14 +263,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   onDiagramSelectionEnded(event: SelectionGestureEndedEvent) {
     if (event.nodes.length > 0) {
       const ultimoNodoSeleccionado = event.nodes.at(-1);
-      if (!ultimoNodoSeleccionado) {
-        return;
-      }
+      if (!ultimoNodoSeleccionado) return;
 
-      const estado = this.estadoPorNodoId[ultimoNodoSeleccionado.id];
-      if (!estado) {
-        return;
-      }
+      const estado = this.diagramService.getEstadoForNode(ultimoNodoSeleccionado.id);
+      if (!estado) return;
 
       this.estadoSeleccionadoDiagrama.set(estado);
       this.transicionSeleccionadaDiagrama.set(null);
@@ -314,14 +275,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     if (event.edges.length > 0) {
       const ultimaAristaSeleccionada = event.edges.at(-1);
-      if (!ultimaAristaSeleccionada) {
-        return;
-      }
+      if (!ultimaAristaSeleccionada) return;
 
-      const transicion = this.transicionesPorArista[ultimaAristaSeleccionada.id];
-      if (!transicion) {
-        return;
-      }
+      const transicion = this.diagramService.getTransicionForEdge(ultimaAristaSeleccionada.id);
+      if (!transicion) return;
 
       this.transicionSeleccionadaDiagrama.set(transicion);
       this.estadoSeleccionadoDiagrama.set(null);
@@ -332,34 +289,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   etiquetaEstado(estado: EstadoWorkflow): string {
-    return estado.replace('_', ' ');
+    return this.diagramService.etiquetaEstado(estado);
   }
 
   etiquetaSla(estadoSla?: string): string {
-    if (!estadoSla) {
-      return 'SIN_SLA';
-    }
+    if (!estadoSla) return 'SIN_SLA';
     return estadoSla.replace('_', ' ');
-  }
-
-  etiquetaUltimoLatido(isoDate?: string): string {
-    if (!isoDate) {
-      return '-';
-    }
-
-    const diffMs = Date.now() - new Date(isoDate).getTime();
-    const diffSeg = Math.max(0, Math.floor(diffMs / 1000));
-    if (diffSeg < 60) {
-      return `hace ${diffSeg}s`;
-    }
-
-    const diffMin = Math.floor(diffSeg / 60);
-    if (diffMin < 60) {
-      return `hace ${diffMin}m`;
-    }
-
-    const diffHora = Math.floor(diffMin / 60);
-    return `hace ${diffHora}h`;
   }
 
   claseSla(estadoSla?: string): string {
@@ -383,7 +318,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   aplicarFiltroEstado(estado: EstadoWorkflow, enfocarRegistros = false) {
     this.filtroEstadoTabla.set(estado);
-
     if (enfocarRegistros) {
       this.desplazarARegistros();
     }
@@ -400,19 +334,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   entrarAlEstadoDesdeSeleccion() {
     const estadoObjetivo = this.estadoObjetivoSeleccionado();
-    if (!estadoObjetivo) {
-      return;
-    }
-
+    if (!estadoObjetivo) return;
     this.aplicarFiltroEstado(estadoObjetivo, true);
   }
 
   abrirSolicitudObjetivoSeleccionada() {
     const solicitud = this.solicitudObjetivoSeleccionada();
-    if (!solicitud?.id) {
-      return;
-    }
-
+    if (!solicitud?.id) return;
     this.router.navigate(['/detalle', solicitud.id]);
   }
 
@@ -477,15 +405,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private iniciarMonitoreoPresencia() {
     const user = this.authService.currentUser();
-    if (!user) {
-      return;
-    }
+    if (!user) return;
 
     this.cargarResumenPresencia();
 
-    if (this.presenciaRefreshTimer) {
-      return;
-    }
+    if (this.presenciaRefreshTimer) return;
 
     this.presenciaRefreshTimer = setInterval(() => {
       this.cargarResumenPresencia();
@@ -493,10 +417,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private detenerMonitoreoPresencia() {
-    if (!this.presenciaRefreshTimer) {
-      return;
-    }
-
+    if (!this.presenciaRefreshTimer) return;
     clearInterval(this.presenciaRefreshTimer);
     this.presenciaRefreshTimer = null;
   }
@@ -511,49 +432,5 @@ export class DashboardComponent implements OnInit, OnDestroy {
         this.presenciaError.set('No se pudo sincronizar la presencia en este momento.');
       }
     });
-  }
-
-  construirDiagrama(stats: any) {
-    const counts = stats?.['porEstado'] || stats || {};
-
-    const pendCount = counts['PENDIENTE'] || 0;
-    const revCount = counts['EN_REVISION'] || 0;
-    const appCount = counts['APROBADO'] || 0;
-    const rejCount = counts['RECHAZADO'] || 0;
-
-    this.diagramModel.set(initializeModel({
-      nodes: [
-        { id: 'n-pendiente', position: { x: 80, y: 170 }, data: { label: `PENDIENTE [${pendCount}]` } },
-        { id: 'n-revision', position: { x: 380, y: 170 }, data: { label: `EN REVISION [${revCount}]` } },
-        { id: 'n-aprobado', position: { x: 680, y: 70 }, data: { label: `APROBADO [${appCount}]` } },
-        { id: 'n-rechazado', position: { x: 680, y: 270 }, data: { label: `RECHAZADO [${rejCount}]` } },
-      ],
-      edges: [
-        {
-          id: 't-pendiente-revision',
-          source: 'n-pendiente',
-          sourcePort: 'port-right',
-          targetPort: 'port-left',
-          target: 'n-revision',
-          data: {},
-        },
-        {
-          id: 't-revision-aprobado',
-          source: 'n-revision',
-          sourcePort: 'port-right',
-          targetPort: 'port-left',
-          target: 'n-aprobado',
-          data: {},
-        },
-        {
-          id: 't-revision-rechazado',
-          source: 'n-revision',
-          sourcePort: 'port-right',
-          targetPort: 'port-left',
-          target: 'n-rechazado',
-          data: {},
-        },
-      ],
-    }, this.injector));
   }
 }

@@ -2,30 +2,7 @@
   display: block;
 }
 
-/* -- CONTAINERS -- */
-.wf-diagram-shell {
-  min-height: 400px;
-  border: 2px solid #0f172a;
-  background: #ffffff;
-  box-shadow: 8px 8px 0 0 #1e293b;
-}
-
-.wf-context-panel {
-  background: #ffffff;
-}
-
-/* -- ELEMENTS -- */
-.wf-grid-overlay {
-  background-image: linear-gradient(rgba(148, 163, 184, 0.28) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.28) 1px, transparent 1px);
-  background-size: 18px 18px;
-  opacity: 0.4;
-}
-
-.wf-glow-title {
-  letter-spacing: 0.22em;
-}
-
+/* -- STATE CHIPS -- */
 .wf-state-chip {
   border-width: 2px;
   border-color: #0f172a;
@@ -41,72 +18,4 @@
 
 .wf-state-chip-active {
   background: #eff6ff;
-}
-
-/* -- DIAGRAM THEME CONFIG -- */
-:host ::ng-deep .wf-diagram-canvas {
-  --ngd-node-border-radius: 0;
-  --ngd-node-border-size: 0.125rem;
-  --ngd-node-border-color: #0f172a;
-  --ngd-node-border-color-hover: #2563eb;
-  --ngd-node-background-color: #ffffff;
-  --ngd-selected-node-box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.2);
-  --ngd-default-edge-stroke: #2563eb;
-  --ngd-default-edge-stroke-hover: #1d4ed8;
-  --ngd-default-edge-stroke-selected: #1d4ed8;
-  --ngd-box-selection-border-color: #2563eb;
-  --ngd-box-selection-background: rgba(37, 99, 235, 0.12);
-  --ngd-background-dot-color: rgba(15, 23, 42, 0.35);
-  --ngd-txt-primary-default: #0f172a;
-  --ngd-node-bg-primary-default: #ffffff;
-  --ngd-node-stroke-primary-default: #0f172a;
-  --ngd-node-stroke-primary-hover: #2563eb;
-  --ngd-focus-ring-node-active: rgba(37, 99, 235, 0.2);
-}
-
-:host ::ng-deep .wf-diagram-canvas .node {
-  min-width: 11.5rem;
-  min-height: 2.7rem;
-  border: 2px solid #0f172a;
-  border-radius: 0 !important;
-  background: #ffffff;
-  box-shadow: 3px 3px 0 0 #1e293b;
-  color: #0f172a;
-  letter-spacing: 0.03em;
-  font-size: 0.7rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
-}
-
-:host ::ng-deep .wf-diagram-canvas .ng-diagram-node-wrapper:hover .node,
-:host ::ng-deep .wf-diagram-canvas .ng-diagram-node-selected .node {
-  border-color: #2563eb;
-  box-shadow: 3px 3px 0 0 #2563eb;
-}
-
-:host ::ng-deep .wf-diagram-canvas ng-diagram-base-edge path {
-  stroke-width: 2.4px;
-}
-
-:host ::ng-deep .wf-diagram-canvas ng-diagram-base-edge.selected path {
-  stroke: #1d4ed8;
-}
-
-/* -- RESPONSIVE -- */
-@media (max-width: 1279px) {
-  .wf-diagram-shell {
-    min-height: 350px;
-  }
-}
-
-@media (max-width: 640px) {
-  .wf-diagram-shell {
-    min-height: 320px;
-  }
-
-  :host ::ng-deep .wf-diagram-canvas .node {
-    min-width: 9.8rem;
-    font-size: 0.62rem;
-  }
 }
