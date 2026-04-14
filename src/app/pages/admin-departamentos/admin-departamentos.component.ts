@@ -34,7 +34,7 @@ import { AdminDepartamentosService, Departamento } from '../../admin/admin-depar
       <div class="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-8">
 
         <!-- Create/Edit Form -->
-        <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#1e293b] h-fit">
+        <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_var(--theme-border-text-color)] h-fit">
           <h3 class="text-xs font-black uppercase tracking-widest text-slate-900 border-b-2 border-slate-100 pb-2 mb-4">
             {{ editingId() ? 'EDIT_DEPT_' : 'CREATE_DEPT_' }}
           </h3>
@@ -114,7 +114,7 @@ import { AdminDepartamentosService, Departamento } from '../../admin/admin-depar
         </div>
 
         <!-- Departments Table -->
-        <div class="border-2 border-slate-900 bg-white shadow-[8px_8px_0_0_#1e293b] overflow-hidden">
+        <div class="border-2 border-slate-900 bg-white shadow-[8px_8px_0_0_var(--theme-border-text-color)] overflow-hidden">
           <div class="border-b-2 border-slate-900 bg-slate-900 px-4 py-3 flex items-center justify-between">
             <span class="text-[10px] font-bold uppercase tracking-widest text-white">DEPTS_REGISTRY_</span>
             <span class="text-[9px] font-mono text-slate-400">SOLO ADMIN PUEDE GESTIONAR</span>

@@ -34,7 +34,7 @@ export interface OnlineUser {
         <div class="flex">
           @for (user of visibleAvatars(); track user.username) {
             <div
-              class="relative -ml-3 flex h-10 w-10 items-center justify-center border-2 border-slate-900 bg-white overflow-hidden shadow-[2px_2px_0_0_#1e293b] transition-transform duration-200 hover:-translate-y-1"
+              class="relative -ml-3 flex h-10 w-10 items-center justify-center border-2 border-slate-900 bg-white overflow-hidden shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-transform duration-200 hover:-translate-y-1"
               [title]="user.nombreCompleto"
               [style.z-index]="10 - $index"
             >
@@ -49,12 +49,12 @@ export interface OnlineUser {
         </div>
         
         @if (overflowCount() > 0) {
-          <div class="border-2 border-slate-900 bg-slate-100 px-2 py-0.5 text-[10px] font-black text-slate-900 shadow-[2px_2px_0_0_#1e293b]">
+          <div class="border-2 border-slate-900 bg-slate-100 px-2 py-0.5 text-[10px] font-black text-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)]">
             +{{ overflowCount() }}
           </div>
         }
         
-        <div class="flex items-center gap-2 border-2 border-slate-900 bg-emerald-400 px-3 py-1.5 shadow-[4px_4px_0_0_#0f172a]">
+        <div class="flex items-center gap-2 border-2 border-slate-900 bg-emerald-400 px-3 py-1.5 shadow-[4px_4px_0_0_var(--theme-border-text-color)]">
           <span class="relative flex h-2 w-2">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-100 opacity-75"></span>
             <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-800"></span>
@@ -65,7 +65,7 @@ export interface OnlineUser {
 
       <!-- Expanded State: Full Panel -->
       <div 
-        class="w-64 border-4 border-slate-900 bg-white shadow-[8px_8px_0_0_#1e293b] transition-all duration-200 origin-bottom-left"
+        class="w-64 border-4 border-slate-900 bg-white shadow-[8px_8px_0_0_var(--theme-border-text-color)] transition-all duration-200 origin-bottom-left"
         [class.opacity-0]="!expanded()"
         [class.scale-95]="!expanded()"
         [class.pointer-events-none]="!expanded()"

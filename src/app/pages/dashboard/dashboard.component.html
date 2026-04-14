@@ -12,7 +12,7 @@
       </div>
       @if (authService.currentUser()?.rol === 'SOLICITANTE') {
       <button routerLink="/crear"
-        class="border-2 border-slate-900 bg-blue-600 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-[4px_4px_0_0_#1e293b] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_0_#1e293b] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none">
+        class="border-2 border-slate-900 bg-blue-600 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-[4px_4px_0_0_var(--theme-border-text-color)] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_0_var(--theme-border-text-color)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none">
         [+] NUEVA_SOLICITUD
       </button>
       }
@@ -74,7 +74,7 @@
       <div class="flex gap-2">
         <input [formControl]="searchControl" (keyup.enter)="buscarSolicitudes()" type="text"
           placeholder="SYS_SEARCH_QUERY..."
-          class="border-2 border-slate-900 bg-white px-3 py-1.5 text-[10px] font-mono text-slate-900 uppercase placeholder-slate-400 focus:outline-none focus:border-blue-600 transition-all shadow-[2px_2px_0_0_#1e293b]" />
+          class="border-2 border-slate-900 bg-white px-3 py-1.5 text-[10px] font-mono text-slate-900 uppercase placeholder-slate-400 focus:outline-none focus:border-blue-600 transition-all shadow-[2px_2px_0_0_var(--theme-border-text-color)]" />
         <button (click)="buscarSolicitudes()"
           class="border-2 border-slate-900 bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase hover:bg-slate-800 transition-all shadow-[2px_2px_0_0_#3b82f6]">
           [SEARCH]
@@ -93,9 +93,9 @@
     </div>
     }
 
-    <div class="border-2 border-slate-900 bg-white shadow-[8px_8px_0_0_#1e293b] mt-1">
+    <div class="border-2 border-slate-900 bg-white shadow-[8px_8px_0_0_var(--theme-border-text-color)] mt-1">
       <div
-        class="grid grid-cols-[1fr_2fr_1fr_1fr_1fr_1fr_1fr_1fr] border-b-2 border-slate-900 bg-slate-900 p-3 text-[10px] font-bold uppercase tracking-widest text-white">
+        class="hidden lg:grid grid-cols-[1fr_2fr_1fr_1fr_1fr_1fr_1fr_1fr] border-b-2 border-slate-900 bg-slate-900 p-3 text-[10px] font-bold uppercase tracking-widest text-white">
         <div>ID_SYS</div>
         <div>TITULO_PROCESO</div>
         <div>PRIORIDAD</div>
@@ -109,13 +109,17 @@
       <div class="flex flex-col">
         @for (solicitud of solicitudes(); track solicitud.id) {
         <div [routerLink]="['/detalle', solicitud.id]"
-          class="grid grid-cols-[1fr_2fr_1fr_1fr_1fr_1fr_1fr_1fr] items-center border-b-2 border-slate-200 p-4 text-xs last:border-0 hover:bg-slate-50 transition-colors cursor-pointer group"
+          class="flex flex-col lg:grid lg:grid-cols-[1fr_2fr_1fr_1fr_1fr_1fr_1fr_1fr] lg:items-center border-b-2 border-slate-200 p-4 gap-3 lg:gap-0 text-xs last:border-0 hover:bg-slate-50 transition-colors cursor-pointer group"
           [class.border-blue-200]="filtroEstadoTabla() === solicitud.estado"
           [class.bg-blue-50]="filtroEstadoTabla() === solicitud.estado">
-          <div class="font-mono font-bold text-slate-900 group-hover:text-blue-600 transition-colors">#{{
-            solicitud.codigoSeguimiento }}</div>
-          <div class="truncate pr-4 font-medium text-slate-700">{{ solicitud.titulo }}</div>
-          <div>
+          <div class="font-mono font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+            <span class="lg:hidden text-slate-400 mr-2 text-[10px]">ID_SYS:</span>#{{ solicitud.codigoSeguimiento }}
+          </div>
+          <div class="truncate pr-4 font-black lg:font-medium text-slate-900 lg:text-slate-700 text-sm lg:text-xs">
+            {{ solicitud.titulo }}
+          </div>
+          <div class="flex items-center">
+            <span class="lg:hidden text-slate-400 mr-2 text-[10px] font-bold">PRIO:</span>
             <span
               class="inline-flex items-center border-2 border-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
               [class.bg-red-100]="solicitud.prioridad === 'URGENTE'"
@@ -129,7 +133,8 @@
               {{ solicitud.prioridad }}
             </span>
           </div>
-          <div>
+          <div class="flex items-center">
+            <span class="lg:hidden text-slate-400 mr-2 text-[10px] font-bold">ESTADO:</span>
             <span
               class="inline-flex items-center border-2 border-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
               [class.bg-white]="solicitud.estado === 'PENDIENTE'"
@@ -143,16 +148,22 @@
               {{ solicitud.estado }}
             </span>
           </div>
-          <div>
+          <div class="flex items-center">
+            <span class="lg:hidden text-slate-400 mr-2 text-[10px] font-bold">SLA:</span>
             <span
               class="inline-flex items-center border-2 border-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
               [class]="claseSla(solicitud.estadoSla)">
               {{ etiquetaSla(solicitud.estadoSla) }}
             </span>
           </div>
-          <div class="text-slate-600 font-mono text-[10px] uppercase">{{ solicitud.departamentoActual }}</div>
-          <div class="text-slate-700 font-mono text-[10px]">{{ solicitud.totalEventos || 0 }}</div>
-          <div class="text-right text-slate-500 font-mono text-[10px]">{{ solicitud.fechaCreacion | date:'mediumDate' }}
+          <div class="text-slate-600 font-mono text-[10px] uppercase">
+            <span class="lg:hidden text-slate-400 mr-2">NODO:</span>{{ solicitud.departamentoActual }}
+          </div>
+          <div class="text-slate-700 font-mono text-[10px]">
+            <span class="lg:hidden text-slate-400 mr-2">EVT:</span>{{ solicitud.totalEventos || 0 }}
+          </div>
+          <div class="lg:text-right text-slate-500 font-mono text-[10px]">
+            <span class="lg:hidden text-slate-400 mr-2">TIMESTAMP:</span>{{ solicitud.fechaCreacion | date:'mediumDate' }}
           </div>
         </div>
         } @empty {

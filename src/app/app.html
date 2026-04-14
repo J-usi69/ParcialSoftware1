@@ -2,8 +2,8 @@
   @if (authService.currentUser(); as user) {
     <!-- Cyberpunk minimalist header -->
     <header class="sticky top-0 z-40 border-b-2 border-slate-900 bg-white">
-      <div class="mx-auto flex h-14 items-center justify-between px-6 lg:px-12">
-        <div class="flex items-center gap-4">
+      <div class="mx-auto flex flex-col lg:flex-row h-auto lg:h-14 items-start lg:items-center justify-between px-4 lg:px-12 py-3 lg:py-0 gap-4 lg:gap-0">
+        <div class="flex items-center gap-4 w-full lg:w-auto justify-between lg:justify-start">
           <div class="flex h-8 w-8 items-center justify-center border-2 border-slate-900 bg-slate-900 text-white shadow-[2px_2px_0_0_#3b82f6]">
             <span class="text-xs font-mono font-bold tracking-tighter">WF</span>
           </div>
@@ -13,7 +13,7 @@
             </h1>
           </div>
         </div>
-        <nav class="flex items-center gap-8 text-[11px] font-bold uppercase tracking-widest text-slate-600">
+        <nav class="flex items-center gap-4 lg:gap-8 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 scrollbar-hide text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-600 shrink-0 [scrollbar-width:none]">
           <a routerLink="/" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#3b82f6]">
             [DASHBOARD]
           </a>
@@ -53,9 +53,9 @@
               </div>
             </div>
           }
-          <div class="flex items-center gap-2.5 text-slate-900">
+          <div class="flex items-center gap-2.5 text-slate-900 shrink-0 ml-auto lg:ml-0 border-l-2 lg:border-l-0 border-slate-200 pl-4 lg:pl-0">
             <!-- Avatar -->
-            <div class="relative h-7 w-7 border-2 border-slate-900 bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 shadow-[1px_1px_0_0_#3b82f6]">
+            <div class="relative h-7 w-7 border-2 border-slate-900 bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 shadow-[1px_1px_0_0_var(--theme-secondary-hover-color)]">
               @if (authService.currentUser()?.avatarUrl; as avatarUrl) {
                 <img
                   [src]="avatarUrl.startsWith('http') ? avatarUrl : 'http://localhost:8080' + avatarUrl"
@@ -78,8 +78,8 @@
             </div>
           </div>
 
-          <button (click)="logout()" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#ef4444]">
-            [END_SESSION]
+          <button (click)="logout()" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#ef4444] shrink-0">
+            [END]
           </button>
         </nav>
       </div>
@@ -91,16 +91,16 @@
   <!-- Futuristic Background Grid -->
   <div class="fixed inset-0 pointer-events-none z-[-1] bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+CiAgPHBhdGggZD0iTTAgMjBMMjAgMjBNMjAgMEwyMCAyMCIgc3Ryb2tlPSIjZjFmNWY5IiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIC8+Cjwvc3ZnPg==')]"></div>
 
-  <main [class]="isFullBleedRoute() ? '' : 'mx-auto max-w-7xl px-6 lg:px-12 py-10'">
+  <main [class]="isFullBleedRoute() ? 'flex-1 flex flex-col' : 'mx-auto max-w-7xl px-4 lg:px-12 py-6 lg:py-10 flex-1 w-full'">
     <router-outlet />
   </main>
   
   @if (authService.currentUser()) {
     <!-- Top-Right Non-Intrusive Floating Cooperative Radar -->
-    <div class="group fixed top-20 right-6 z-50 flex flex-col items-end">
+    <div class="group fixed bottom-6 lg:bottom-auto lg:top-20 right-4 lg:right-6 z-50 flex flex-col items-end">
       
       <!-- Collapsed State: Little Green Dot -->
-      <div class="flex items-center justify-center h-8 w-8 border-2 border-slate-900 bg-emerald-50 shadow-[2px_2px_0_0_#10b981] group-hover:opacity-0 group-hover:pointer-events-none group-hover:absolute transition-all">
+      <div class="flex items-center justify-center h-8 w-8 border-2 border-slate-900 bg-emerald-50 shadow-[2px_2px_0_0_var(--theme-primary-color)] group-hover:opacity-0 group-hover:pointer-events-none group-hover:absolute transition-all">
         <span class="relative flex h-2.5 w-2.5">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
           <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
@@ -111,7 +111,7 @@
       <div class="opacity-0 absolute top-0 right-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-hover:relative flex flex-col gap-2 max-h-[50vh] overflow-y-auto pl-4 pb-4 items-end transition-opacity duration-200">
         @for (ou of onlineUsersForWidget(); track ou.username) {
           @if (ou.username !== authService.currentUser()?.username) {
-            <div class="flex items-center gap-2 border-2 border-slate-900 bg-emerald-50 px-4 py-2 shadow-[4px_4px_0_0_#1e293b] w-max select-none cursor-default">
+            <div class="flex items-center gap-2 border-2 border-slate-900 bg-emerald-50 px-4 py-2 shadow-[4px_4px_0_0_var(--theme-border-text-color)] w-max select-none cursor-default">
               <span class="relative flex h-2.5 w-2.5 shrink-0">
                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
@@ -122,7 +122,7 @@
             </div>
           }
         } @empty {
-          <div class="flex items-center gap-2 border-2 border-slate-900 bg-slate-50 px-4 py-2 shadow-[4px_4px_0_0_#1e293b] w-max select-none cursor-default">
+          <div class="flex items-center gap-2 border-2 border-slate-900 bg-slate-50 px-4 py-2 shadow-[4px_4px_0_0_var(--theme-border-text-color)] w-max select-none cursor-default">
             <span class="h-2.5 w-2.5 shrink-0 bg-slate-300"></span>
             <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">NADIE MÁS EN LÍNEA</span>
           </div>

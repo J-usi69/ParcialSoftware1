@@ -149,7 +149,7 @@ function createWorkflowNodeView(
   };
 }
 
-const LANE_COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444', '#06b6d4'];
+const LANE_COLORS = ['var(--theme-primary-color)', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444', '#06b6d4'];
 const PRIORIDAD_PESO: Record<string, number> = {
   URGENTE: 0,
   ALTA: 1,
@@ -194,7 +194,7 @@ interface NodeTransitionAction {
       align-items: center;
       gap: 0.5rem;
       padding: 0.5rem 1rem;
-      border-bottom: 2px solid #0f172a;
+      border-bottom: 2px solid var(--theme-border-text-color);
       background: #fff;
       z-index: 10;
       flex-shrink: 0;
@@ -239,15 +239,15 @@ interface NodeTransitionAction {
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      border-left: 2px solid #0f172a;
+      border-left: 2px solid var(--theme-border-text-color);
       background: #fff;
       min-height: 0;
     }
 
     .wf-sidebar-header {
       padding: 0.75rem 1rem;
-      border-bottom: 2px solid #0f172a;
-      background: #0f172a;
+      border-bottom: 2px solid var(--theme-border-text-color);
+      background: var(--theme-border-text-color);
       color: #34d399;
       font-size: 10px;
       font-family: monospace;
@@ -268,10 +268,10 @@ interface NodeTransitionAction {
     }
 
     .wf-kpi-card {
-      border: 2px solid #0f172a;
+      border: 2px solid var(--theme-border-text-color);
       background: #f8fafc;
       padding: 0.5rem;
-      box-shadow: 2px 2px 0 0 #1e293b;
+      box-shadow: 2px 2px 0 0 var(--theme-border-text-color);
     }
 
     .wf-kpi-label {
@@ -286,7 +286,7 @@ interface NodeTransitionAction {
     .wf-kpi-value {
       font-size: 1.25rem;
       font-weight: 900;
-      color: #0f172a;
+      color: var(--theme-border-text-color);
       margin-top: 2px;
     }
 
@@ -368,7 +368,7 @@ interface NodeTransitionAction {
       <!-- Toolbar -->
       <div class="wf-map-toolbar">
         <div class="flex items-center gap-3 mr-auto">
-          <div class="h-6 w-6 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_#1e293b]"></div>
+          <div class="h-6 w-6 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)]"></div>
           <h2 class="text-sm font-black uppercase tracking-widest text-slate-900">DIAGRAMA_CALLES</h2>
           <span class="text-[9px] font-mono font-bold bg-emerald-50 border border-emerald-500 text-emerald-700 px-2 py-0.5 uppercase">JOINT.JS CORE</span>
           @if (lastSyncLabel) {
@@ -376,24 +376,24 @@ interface NodeTransitionAction {
           }
         </div>
 
-        <button (click)="syncNow()" class="border-2 border-slate-900 bg-emerald-400 hover:bg-emerald-500 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_#1e293b] transition-colors">
+        <button (click)="syncNow()" class="border-2 border-slate-900 bg-emerald-400 hover:bg-emerald-500 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">
           SYNC
         </button>
-        <button (click)="toggleAutoSync()" class="border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_#1e293b] transition-colors"
+        <button (click)="toggleAutoSync()" class="border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors"
           [ngClass]="autoSync ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'">
           AUTO {{ autoSync ? 'ON' : 'OFF' }}
         </button>
 
-        <div class="flex items-center gap-0 border-2 border-slate-900 shadow-[2px_2px_0_0_#1e293b]">
+        <div class="flex items-center gap-0 border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)]">
           <button (click)="zoomOut()" class="px-3 py-1.5 font-mono font-black text-sm border-r-2 border-slate-900 hover:bg-slate-100 transition-colors">-</button>
           <span class="px-3 py-1.5 font-mono text-[11px] font-bold min-w-[52px] text-center">{{ zoomLevel }}%</span>
           <button (click)="zoomIn()" class="px-3 py-1.5 font-mono font-black text-sm border-l-2 border-slate-900 hover:bg-slate-100 transition-colors">+</button>
         </div>
 
-        <button (click)="resetZoom()" class="border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_#1e293b] transition-colors">
+        <button (click)="resetZoom()" class="border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">
           RESET
         </button>
-        <button (click)="fitAll()" class="border-2 border-slate-900 bg-emerald-400 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-emerald-500 shadow-[2px_2px_0_0_#1e293b] transition-colors">
+        <button (click)="fitAll()" class="border-2 border-slate-900 bg-emerald-400 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-emerald-500 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">
           FIT ALL
         </button>
         <button [routerLink]="['/']" class="border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_#ef4444] transition-colors">
@@ -458,20 +458,20 @@ interface NodeTransitionAction {
             <div class="wf-section-title" style="margin-top: 4px;">TAREA SELECCIONADA</div>
             @if (selectedNode) {
               <div class="p-3 space-y-2">
-                <div class="border-2 border-slate-900 bg-white px-2.5 py-2 shadow-[2px_2px_0_0_#1e293b]">
+                <div class="border-2 border-slate-900 bg-white px-2.5 py-2 shadow-[2px_2px_0_0_var(--theme-border-text-color)]">
                   <p class="text-[9px] font-mono font-black text-emerald-700">{{ selectedNode.codigo }}</p>
                   <p class="text-[10px] font-black text-slate-900 leading-tight mt-1">{{ selectedNode.titulo }}</p>
                   <p class="text-[9px] font-mono text-slate-500 mt-1">{{ selectedNode.departamento }} · {{ selectedNode.estado }}</p>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button (click)="abrirDetalleSeleccionado()" class="border-2 border-slate-900 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_#1e293b] transition-colors">VER DETALLE</button>
-                  <button (click)="enfocarNodoSeleccionado()" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_#1e293b] transition-colors">ENFOCAR</button>
+                  <button (click)="abrirDetalleSeleccionado()" class="border-2 border-slate-900 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">VER DETALLE</button>
+                  <button (click)="enfocarNodoSeleccionado()" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">ENFOCAR</button>
                 </div>
                 @if (puedeEjecutarAccionesNodo()) {
                   <div class="grid grid-cols-2 gap-2">
                     @for (accion of transicionesDisponibles(); track accion.estado) {
                       <button (click)="cambiarEstadoSeleccionado(accion.estado)" [disabled]="loadingOperacion"
-                        class="border-2 border-slate-900 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_#1e293b] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                        class="border-2 border-slate-900 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                         [ngClass]="accion.buttonClass">{{ accion.label }}</button>
                     } @empty {
                       <div class="col-span-2 text-[9px] font-mono uppercase text-slate-400 text-center py-1">Sin transicion directa disponible</div>
@@ -479,7 +479,7 @@ interface NodeTransitionAction {
                   </div>
                 }
                 @if (puedeRecomendarReasignacion()) {
-                  <button (click)="cargarRecomendacionSeleccionada()" class="w-full border-2 border-slate-900 bg-amber-100 hover:bg-amber-200 text-amber-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_#1e293b] transition-colors">RECOMENDACION DE COLA</button>
+                  <button (click)="cargarRecomendacionSeleccionada()" class="w-full border-2 border-slate-900 bg-amber-100 hover:bg-amber-200 text-amber-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">RECOMENDACION DE COLA</button>
                   @if (loadingRecomendacion) { <p class="text-[9px] font-mono text-emerald-700 uppercase">Calculando recomendacion...</p> }
                   @if (errorRecomendacion) { <p class="text-[9px] font-mono text-red-600">{{ errorRecomendacion }}</p> }
                   @if (recomendacionSeleccionada) {
@@ -492,7 +492,7 @@ interface NodeTransitionAction {
                       </div>
                       @if (puedeAplicarRecomendacion()) {
                         <button (click)="aplicarRecomendacionSeleccionada()" [disabled]="loadingOperacion"
-                          class="mt-2 w-full border-2 border-slate-900 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_#1e293b] transition-colors disabled:opacity-60 disabled:cursor-not-allowed">APLICAR SUGERENCIA</button>
+                          class="mt-2 w-full border-2 border-slate-900 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed">APLICAR SUGERENCIA</button>
                       }
                     </div>
                   }
@@ -1039,7 +1039,7 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
       laneRect.attr({
         body: {
           fill: '#ffffff',
-          stroke: '#0f172a',
+          stroke: 'var(--theme-border-text-color)',
           strokeWidth: 3,
           rx: 0,
           ry: 0
@@ -1054,7 +1054,7 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
       header.attr({
         body: {
           fill: laneColor,
-          stroke: '#0f172a',
+          stroke: 'var(--theme-border-text-color)',
           strokeWidth: 3,
           rx: 0,
           ry: 0

@@ -1,4 +1,63 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
 @import 'ng-diagram/styles.css';
+
+@theme {
+  /* ========================================================================
+     SISTEMA DE THEMES "PLUG & PLAY"
+     Para cambiar de tema, solo modifica los HEX de la sección :root abajo.
+     ======================================================================== */
+  --color-slate-900: var(--theme-border-text-color);
+  --color-slate-800: color-mix(in srgb, var(--theme-border-text-color) 80%, white);
+  --color-slate-700: color-mix(in srgb, var(--theme-border-text-color) 60%, white);
+  --color-slate-600: color-mix(in srgb, var(--theme-border-text-color) 40%, white);
+  
+  --color-slate-200: var(--theme-element-border-color);
+  --color-slate-100: var(--theme-surface-hover-color);
+  --color-slate-50:  var(--theme-surface-light-color);
+  
+  --color-white:     var(--theme-surface-color);
+  
+  --color-emerald-50:  var(--theme-primary-light-color);
+  --color-emerald-400: var(--theme-primary-hover-color);
+  --color-emerald-500: var(--theme-primary-color);
+  --color-emerald-600: var(--theme-primary-dark-color);
+  --color-emerald-700: var(--theme-primary-darker-color);
+  
+  --color-blue-400: var(--theme-secondary-color);
+  --color-blue-500: var(--theme-secondary-hover-color);
+  --color-blue-600: var(--theme-secondary-dark-color);
+}
+
+@layer base {
+  :root {
+    /* -------------------------------------------------------------------------- */
+    /* THEME ACTUAL: NEO-BRUTALISTA INSTITUCIONAL                                 */
+    /* Modifica estos valores para cambiar instantáneamente la vibra de toda la App */
+    /* -------------------------------------------------------------------------- */
+    
+    /* 1. Colores de la Estructura (Fondos, Textos Principales, Bordes) */
+    --theme-border-text-color: #0f172a; /* Tinta negra/azulada principal (Botones, bordes, headers) */
+    --theme-element-border-color: #e2e8f0; /* Bordes suaves de divisiones */
+    --theme-surface-color: #ffffff; /* Fichas, Modales, Tarjetas */
+    --theme-surface-hover-color: #f1f5f9; /* Efecto hover en botones grises */
+    --theme-surface-light-color: #f8fafc; /* Fondo general de la página */
+    
+    /* 2. Color Primario (Acentos, Confirmaciones, Botones Principales) */
+    --theme-primary-color: #10b981; /* Verde Esmeralda Base */
+    --theme-primary-hover-color: #34d399; /* Hover */
+    --theme-primary-light-color: #ecfdf5; /* Fondo translúcido (Alertas, Tags) */
+    --theme-primary-dark-color: #059669;
+    --theme-primary-darker-color: #047857;
+    
+    /* 3. Color Secundario (Información, Estados 'En Revisión') */
+    --theme-secondary-color: #60a5fa; 
+    --theme-secondary-hover-color: #3b82f6; 
+    --theme-secondary-dark-color: #2563eb;
+    /* -------------------------------------------------------------------------- */
+  }
+}
+
+/* Fix CSS arbitrary values inside Angular generated elements */
+body {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}

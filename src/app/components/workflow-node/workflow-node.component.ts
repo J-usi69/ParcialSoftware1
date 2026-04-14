@@ -60,9 +60,9 @@ import { WorkflowNodeData } from '../../models/workflow.models';
     .wf-node {
       position: relative;
       min-width: 13rem;
-      border: 2px solid #0f172a;
+      border: 2px solid var(--theme-border-text-color);
       background: #ffffff;
-      box-shadow: 4px 4px 0 0 #1e293b;
+      box-shadow: 4px 4px 0 0 var(--theme-border-text-color);
       transition: border-color 150ms ease, box-shadow 150ms ease, transform 100ms ease;
       overflow: hidden;
       cursor: pointer;
@@ -119,7 +119,7 @@ import { WorkflowNodeData } from '../../models/workflow.models';
       font-weight: 900;
       text-transform: uppercase;
       letter-spacing: 0.1em;
-      color: #0f172a;
+      color: var(--theme-border-text-color);
       line-height: 1.2;
     }
 

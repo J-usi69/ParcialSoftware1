@@ -38,7 +38,7 @@ const PRIORIDAD_COLORS: Record<string, string> = {
   imports: [NgClass],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="node-card w-full h-full flex flex-col border-2 bg-white shadow-[4px_4px_0_0_#1e293b] overflow-hidden select-none cursor-default"
+    <div class="node-card w-full h-full flex flex-col border-2 bg-white shadow-[4px_4px_0_0_var(--theme-border-text-color)] overflow-hidden select-none cursor-default"
          [attr.title]="tooltipText"
          (click)="onNodeClick()"
          [ngClass]="cardClass">

@@ -183,7 +183,7 @@ interface KpiCard {
 
     .bpmn-overlay-counter {
       background: #e2e8f0;
-      color: #1e293b;
+      color: var(--theme-border-text-color);
       font-family: 'Courier New', monospace;
       font-size: 11px;
       font-weight: 900;
@@ -196,7 +196,7 @@ interface KpiCard {
     }
     .bpmn-overlay-counter.has-items {
       background: #d1fae5;
-      border-color: #10b981;
+      border-color: var(--theme-primary-color);
       color: #065f46;
       box-shadow: 2px 2px 0 0 #047857;
     }
@@ -305,7 +305,7 @@ interface KpiCard {
       <!-- Toolbar -->
       <div class="flex items-center gap-2 px-4 py-2 border-b-2 border-slate-900 bg-white shrink-0 flex-wrap">
         <div class="flex items-center gap-3 mr-auto">
-          <div class="h-5 w-5 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_#1e293b]"></div>
+          <div class="h-5 w-5 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)]"></div>
           <h2 class="text-sm font-black uppercase tracking-widest text-slate-900">WORKFLOW_BPMN</h2>
           <span class="text-[9px] font-mono font-bold bg-emerald-50 border border-emerald-500 text-emerald-700 px-2 py-0.5 uppercase">BPMN-JS MODELER</span>
           @if (lastSyncLabel()) {
@@ -314,7 +314,7 @@ interface KpiCard {
         </div>
 
         <button (click)="guardarDiagrama()" [disabled]="saving()"
-          class="border-2 border-slate-900 bg-blue-400 hover:bg-blue-500 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_#1e293b] transition-colors disabled:opacity-60 flex items-center gap-1.5">
+          class="border-2 border-slate-900 bg-blue-400 hover:bg-blue-500 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors disabled:opacity-60 flex items-center gap-1.5">
           @if (saving()) {
             <span class="h-2 w-2 bg-slate-900 animate-pulse inline-block"></span>
           }
@@ -322,12 +322,12 @@ interface KpiCard {
         </button>
         <!-- Export Menu Box -->
         <div class="relative ml-auto flex items-center shrink-0">
-          <button (click)="exportMenuOpen.set(!exportMenuOpen())" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_#1e293b] transition-colors flex items-center gap-1">
+          <button (click)="exportMenuOpen.set(!exportMenuOpen())" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors flex items-center gap-1">
             EXPORTAR ▾
           </button>
           
           @if (exportMenuOpen()) {
-            <div class="absolute right-0 top-full mt-1 w-32 bg-white border-2 border-slate-900 shadow-[4px_4px_0_0_#1e293b] flex flex-col z-50">
+            <div class="absolute right-0 top-full mt-1 w-32 bg-white border-2 border-slate-900 shadow-[4px_4px_0_0_var(--theme-border-text-color)] flex flex-col z-50">
               <button (click)="exportPDF()" class="px-3 py-2 text-[10px] font-black uppercase font-mono text-left hover:bg-emerald-100 hover:text-emerald-900 border-b-2 border-slate-900 transition-colors">
                 📥 REPORTE PDF
               </button>
@@ -341,7 +341,7 @@ interface KpiCard {
           }
         </div>
 
-        <button (click)="zoomFit()" class="ml-2 border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_#1e293b] transition-colors">
+        <button (click)="zoomFit()" class="ml-2 border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">
           FIT
         </button>
         <button [routerLink]="['/']" class="border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_#ef4444] transition-colors">
@@ -399,7 +399,7 @@ interface KpiCard {
           <!-- KPI Cards -->
           <div class="p-3 grid grid-cols-2 gap-2 border-b-2 border-slate-200 shrink-0">
             @for (kpi of kpis(); track kpi.label) {
-              <div class="border-2 p-2 shadow-[2px_2px_0_0_#1e293b] cursor-pointer hover:-translate-y-px hover:shadow-[3px_3px_0_0_#1e293b] transition-all"
+              <div class="border-2 p-2 shadow-[2px_2px_0_0_var(--theme-border-text-color)] cursor-pointer hover:-translate-y-px hover:shadow-[3px_3px_0_0_var(--theme-border-text-color)] transition-all"
                    [ngClass]="[kpi.bg, activeFilter() === kpi.estado ? 'ring-2 ring-emerald-600 border-emerald-700' : 'border-slate-900']"
                    (click)="filterByEstado(kpi.estado)">
                 <p class="text-[8px] font-mono font-black uppercase tracking-wider text-slate-600">{{ kpi.label }}</p>

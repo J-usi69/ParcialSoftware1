@@ -182,9 +182,9 @@ import {
       max-width: 92vw;
       max-height: 88vh;
       overflow-y: auto;
-      border: 3px solid #0f172a;
+      border: 3px solid var(--theme-border-text-color);
       background: #ffffff;
-      box-shadow: 12px 12px 0 0 #1e293b;
+      box-shadow: 12px 12px 0 0 var(--theme-border-text-color);
       animation: panel-enter 250ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -205,7 +205,7 @@ import {
       right: 0.75rem;
       width: 1.5rem;
       height: 1.5rem;
-      border: 2px solid #0f172a;
+      border: 2px solid var(--theme-border-text-color);
       background: #ffffff;
       cursor: pointer;
       display: flex;
@@ -218,11 +218,11 @@ import {
     .inspector-close svg {
       width: 0.7rem;
       height: 0.7rem;
-      color: #0f172a;
+      color: var(--theme-border-text-color);
     }
 
     .inspector-close:hover {
-      background: #0f172a;
+      background: var(--theme-border-text-color);
     }
 
     .inspector-close:hover svg {
@@ -277,7 +277,7 @@ import {
       font-weight: 900;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #0f172a;
+      color: var(--theme-border-text-color);
       line-height: 1.3;
     }
 
@@ -362,7 +362,7 @@ import {
     }
 
     .inspector-flow-step--active .inspector-flow-step__label {
-      color: #0f172a;
+      color: var(--theme-border-text-color);
     }
 
     .inspector-flow-step__connector {
@@ -391,7 +391,7 @@ import {
       font-size: 1.1rem;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
-      color: #0f172a;
+      color: var(--theme-border-text-color);
       line-height: 1;
     }
 
@@ -413,7 +413,7 @@ import {
 
     .inspector-transition-node {
       flex: 1;
-      border: 2px solid #0f172a;
+      border: 2px solid var(--theme-border-text-color);
       padding: 0.5rem 0.65rem;
       display: flex;
       flex-direction: column;
@@ -425,7 +425,7 @@ import {
       font-weight: 900;
       text-transform: uppercase;
       letter-spacing: 0.1em;
-      color: #0f172a;
+      color: var(--theme-border-text-color);
     }
 
     .inspector-transition-node__count {
@@ -458,7 +458,7 @@ import {
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
-      border: 2px solid #0f172a;
+      border: 2px solid var(--theme-border-text-color);
       padding: 0.6rem 1rem;
       font-size: 0.6rem;
       font-weight: 900;
@@ -476,17 +476,17 @@ import {
     .inspector-btn--primary {
       background: #2563eb;
       color: #ffffff;
-      box-shadow: 4px 4px 0 0 #1e293b;
+      box-shadow: 4px 4px 0 0 var(--theme-border-text-color);
     }
 
     .inspector-btn--primary:hover {
       transform: translate(-1px, -1px);
-      box-shadow: 5px 5px 0 0 #1e293b;
+      box-shadow: 5px 5px 0 0 var(--theme-border-text-color);
     }
 
     .inspector-btn--outline {
       background: #ffffff;
-      color: #0f172a;
+      color: var(--theme-border-text-color);
     }
 
     .inspector-btn--outline:hover {

@@ -1,4 +1,4 @@
-<div class="flex flex-col h-[calc(100vh-8rem)] w-full max-w-7xl mx-auto border-4 border-slate-900 bg-white shadow-[12px_12px_0_0_#1e293b] overflow-hidden lg:flex-row">
+<div class="flex flex-col h-[calc(100vh-8rem)] w-full max-w-7xl mx-auto border-4 border-slate-900 bg-white shadow-[12px_12px_0_0_var(--theme-border-text-color)] overflow-hidden lg:flex-row">
 
   <!-- Sidebar -->
   <div class="w-full lg:w-80 border-b-4 lg:border-b-0 lg:border-r-4 border-slate-900 flex flex-col bg-slate-50">
@@ -43,8 +43,8 @@
         <div class="flex w-full group" [ngClass]="{'justify-end': !msg.isAi, 'justify-start': msg.isAi}">
           <div class="max-w-[85%] lg:max-w-[70%] border-4 border-slate-900 p-5 font-mono text-sm relative transition-all duration-300 hover:-translate-y-1"
                [ngClass]="{
-                 'bg-blue-50 shadow-[6px_6px_0_0_#1e293b]': !msg.isAi,
-                 'bg-white shadow-[6px_6px_0_0_#1e293b]': msg.isAi && msg.kind === 'normal',
+                 'bg-blue-50 shadow-[6px_6px_0_0_var(--theme-border-text-color)]': !msg.isAi,
+                 'bg-white shadow-[6px_6px_0_0_var(--theme-border-text-color)]': msg.isAi && msg.kind === 'normal',
                  'bg-red-50 text-red-900 shadow-[6px_6px_0_0_#ef4444] border-red-900': msg.isAi && msg.kind === 'error',
                  'bg-emerald-50 text-emerald-900 shadow-[6px_6px_0_0_#22c55e] border-emerald-900': msg.isAi && msg.kind === 'success',
                  'bg-amber-50 text-amber-900 shadow-[6px_6px_0_0_#f59e0b] border-amber-900': msg.isAi && msg.kind === 'warning'
@@ -55,7 +55,7 @@
                 AI_RESPONSE_{{ msg.intent || 'GENERAL' }}
               </div>
             } @else {
-              <div class="absolute -top-4 -right-2 bg-blue-600 text-white text-[10px] px-3 py-1 tracking-widest font-bold shadow-[2px_2px_0_0_#0f172a]">
+              <div class="absolute -top-4 -right-2 bg-blue-600 text-white text-[10px] px-3 py-1 tracking-widest font-bold shadow-[2px_2px_0_0_var(--theme-border-text-color)]">
                 USER_INPUT
               </div>
             }
@@ -71,16 +71,16 @@
       @if (pendingActionSummary()) {
         <div class="w-full flex justify-center py-6">
           <div class="border-4 border-amber-500 bg-amber-50 p-6 w-full max-w-xl shadow-[8px_8px_0_0_#f59e0b] relative">
-            <div class="absolute -top-3 -right-3 w-8 h-8 bg-amber-500 flex items-center justify-center font-bold text-white shadow-[2px_2px_0_0_#0f172a] animate-pulse">!</div>
+            <div class="absolute -top-3 -right-3 w-8 h-8 bg-amber-500 flex items-center justify-center font-bold text-white shadow-[2px_2px_0_0_var(--theme-border-text-color)] animate-pulse">!</div>
             <h4 class="font-black text-amber-900 text-sm tracking-widest mb-3 border-b-4 border-amber-900 pb-2 uppercase">>> ACTION_REQUIRED</h4>
             <p class="font-mono text-sm text-slate-800 mb-6 font-bold leading-relaxed">{{ pendingActionSummary() }}</p>
             <div class="flex flex-col sm:flex-row gap-4">
               <button (click)="confirmarAccionPendiente()" [disabled]="isLoading()"
-                      class="flex-1 border-4 border-slate-900 bg-emerald-400 p-3 font-bold font-mono text-sm hover:bg-emerald-500 shadow-[4px_4px_0_0_#0f172a] hover:shadow-[2px_2px_0_0_#0f172a] hover:translate-y-[2px] hover:translate-x-[2px] disabled:opacity-50 transition-all text-slate-900 uppercase">
+                      class="flex-1 border-4 border-slate-900 bg-emerald-400 p-3 font-bold font-mono text-sm hover:bg-emerald-500 shadow-[4px_4px_0_0_var(--theme-border-text-color)] hover:shadow-[2px_2px_0_0_var(--theme-border-text-color)] hover:translate-y-[2px] hover:translate-x-[2px] disabled:opacity-50 transition-all text-slate-900 uppercase">
                 [ CONFIRM_EXECUTION ]
               </button>
               <button (click)="cancelarAccionPendiente()" [disabled]="isLoading()"
-                      class="flex-1 border-4 border-slate-900 bg-red-400 p-3 font-bold font-mono text-sm hover:bg-red-500 shadow-[4px_4px_0_0_#0f172a] hover:shadow-[2px_2px_0_0_#0f172a] hover:translate-y-[2px] hover:translate-x-[2px] disabled:opacity-50 transition-all text-white uppercase">
+                      class="flex-1 border-4 border-slate-900 bg-red-400 p-3 font-bold font-mono text-sm hover:bg-red-500 shadow-[4px_4px_0_0_var(--theme-border-text-color)] hover:shadow-[2px_2px_0_0_var(--theme-border-text-color)] hover:translate-y-[2px] hover:translate-x-[2px] disabled:opacity-50 transition-all text-white uppercase">
                 [ ABORT ]
               </button>
             </div>
@@ -119,7 +119,7 @@
         <button
           (click)="sendMessage()"
           [disabled]="isLoading() || !!pendingActionSummary() || !currentMessage().trim()"
-          class="absolute right-3 top-1/2 -translate-y-1/2 bg-slate-900 text-white px-8 py-3 font-mono text-sm font-black tracking-widest shadow-[4px_4px_0_0_#3b82f6] hover:bg-blue-600 hover:shadow-[2px_2px_0_0_#0f172a] hover:translate-y-[2px] transition-all disabled:opacity-50 border-4 border-slate-900">
+          class="absolute right-3 top-1/2 -translate-y-1/2 bg-slate-900 text-white px-8 py-3 font-mono text-sm font-black tracking-widest shadow-[4px_4px_0_0_#3b82f6] hover:bg-blue-600 hover:shadow-[2px_2px_0_0_var(--theme-border-text-color)] hover:translate-y-[2px] transition-all disabled:opacity-50 border-4 border-slate-900">
           EXECUTE
         </button>
       </div>

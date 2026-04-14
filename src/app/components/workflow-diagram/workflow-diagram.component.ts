@@ -47,9 +47,9 @@ import { WorkflowDiagramService } from '../../workflow/workflow-diagram.service'
       position: relative;
       width: 100%;
       height: 100%;
-      border: 2px solid #0f172a;
+      border: 2px solid var(--theme-border-text-color);
       background: #ffffff;
-      box-shadow: 8px 8px 0 0 #1e293b;
+      box-shadow: 8px 8px 0 0 var(--theme-border-text-color);
       overflow: hidden;
       display: block;
     }

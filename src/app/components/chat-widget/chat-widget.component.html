@@ -2,7 +2,7 @@
 
   @if (isOpen()) {
   <div
-    class="flex h-[450px] w-80 flex-col border-2 border-slate-900 bg-white shadow-[8px_8px_0_0_#1e293b] transition-all">
+    class="flex h-[450px] w-80 flex-col border-2 border-slate-900 bg-white shadow-[8px_8px_0_0_var(--theme-border-text-color)] transition-all">
     <div class="flex items-center justify-between border-b-2 border-slate-900 bg-slate-900 p-3 text-white relative">
       <div>
         <h3 class="text-xs font-bold uppercase tracking-wider">AI.ASSISTANT_</h3>
@@ -90,7 +90,7 @@
   }
 
   <button (click)="toggleChat()"
-    class="flex h-12 w-12 items-center justify-center border-2 border-slate-900 bg-blue-600 text-white shadow-[4px_4px_0_0_#1e293b] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_0_#1e293b] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none">
+    class="flex h-12 w-12 items-center justify-center border-2 border-slate-900 bg-blue-600 text-white shadow-[4px_4px_0_0_var(--theme-border-text-color)] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_0_var(--theme-border-text-color)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none">
     <span class="text-xs font-bold">AI</span>
   </button>
 </div>
