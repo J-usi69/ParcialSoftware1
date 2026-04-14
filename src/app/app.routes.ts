@@ -24,12 +24,26 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/admin-usuarios/admin-usuarios.component').then(m => m.AdminUsuariosComponent)
       },
       {
+        path: 'departamentos',
+        canActivate: [roleGuard],
+        data: { roles: ['ADMINISTRADOR'] },
+        loadComponent: () => import('./pages/admin-departamentos/admin-departamentos.component').then(m => m.AdminDepartamentosComponent)
+      },
+      {
         path: 'detalle/:id',
         loadComponent: () => import('./pages/detalle-solicitud/detalle-solicitud.component').then(m => m.DetalleSolicitudComponent)
       },
       {
         path: 'asistente',
         loadComponent: () => import('./pages/ai-assistant/ai-assistant.component').then(m => m.AiAssistantComponent)
+      },
+      {
+        path: 'mapa-avanzado',
+        loadComponent: () => import('./pages/workflow-map/workflow-map.component').then(m => m.WorkflowMapComponent)
+      },
+      {
+        path: 'bpmn',
+        loadComponent: () => import('./pages/workflow-bpmn/workflow-bpmn.component').then(m => m.WorkflowBpmnComponent)
       }
     ]
   },

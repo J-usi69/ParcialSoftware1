@@ -18,6 +18,7 @@ export interface AdminUser {
   rol: RolUsuario;
   departamento?: string;
   fechaCreacion?: string;
+  avatarUrl?: string;
 }
 
 export interface CrearAdminUserRequest {
@@ -26,6 +27,7 @@ export interface CrearAdminUserRequest {
   nombreCompleto: string;
   rol: RolUsuario;
   departamento?: string;
+  avatarUrl?: string;
 }
 
 export interface ActualizarAdminUserRequest {
@@ -33,6 +35,7 @@ export interface ActualizarAdminUserRequest {
   rol: RolUsuario;
   departamento?: string;
   password?: string;
+  avatarUrl?: string;
 }
 
 @Injectable({
@@ -71,6 +74,16 @@ export class AdminUsersService {
       .delete<ApiResponse<Record<string, string>>>(`${this.endpoint}/${id}`)
       .pipe(map(() => void 0));
   }
+
+  subirAvatar(id: string, archivo: File): Observable<AdminUser> {
+    const formData = new FormData();
+    formData.append('archivo', archivo);
+    
+    return this.http
+      .post<ApiResponse<AdminUser>>(`${this.endpoint}/${id}/avatar`, formData)
+      .pipe(map((res) => this.unwrapOne(res, 'No se pudo subir el avatar')));
+  }
+
 
   private unwrapOne<T>(res: ApiResponse<T>, fallbackMessage: string): T {
     if (!res.datos) {

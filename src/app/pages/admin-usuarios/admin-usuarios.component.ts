@@ -8,6 +8,9 @@ import {
   RolUsuario
 } from '../../admin/admin-users.service';
 import { WorkflowSupportService } from '../../workflow/workflow-support.service';
+import { BASE_PATH } from '../../api/variables';
+import { AuthService } from '../../auth/auth.service';
+
 
 @Component({
   selector: 'app-admin-usuarios',
@@ -20,6 +23,9 @@ export class AdminUsuariosComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private adminUsersService = inject(AdminUsersService);
   private workflowSupportService = inject(WorkflowSupportService);
+  private authService = inject(AuthService);
+  public basePath = inject(BASE_PATH);
+
 
   readonly roles: RolUsuario[] = ['SOLICITANTE', 'REVISOR', 'ADMINISTRADOR'];
   private readonly fallbackDepartamentos = ['Sistemas', 'Ventas', 'Recursos Humanos'];
@@ -190,6 +196,37 @@ export class AdminUsuariosComponent implements OnInit {
       }
     });
   }
+
+  onFileSelected(event: any) {
+    const file: File = event.target.files[0];
+    const id = this.editingUserId();
+
+    if (file && id) {
+      this.isSaving.set(true);
+      this.adminUsersService.subirAvatar(id, file).subscribe({
+        next: (user) => {
+          this.isSaving.set(false);
+          this.mensajeExito.set('Foto de perfil actualizada');
+          // Update list
+          this.usuarios.update(list => list.map(u => u.id === id ? user : u));
+          // If admin is editing their own account, refresh the navbar avatar
+          const currentUsername = this.authService.currentUser()?.username;
+          if (user.username === currentUsername) {
+            this.authService.updateCurrentUser({
+              avatarUrl: user.avatarUrl
+                ? (user.avatarUrl.startsWith('http') ? user.avatarUrl : this.basePath + user.avatarUrl)
+                : undefined
+            });
+          }
+        },
+        error: (err) => {
+          this.isSaving.set(false);
+          this.mensajeError.set(this.extraerMensajeError(err, 'No se pudo subir la foto'));
+        }
+      });
+    }
+  }
+
 
   private configurarValidacionesDinamicas() {
     this.form.controls.rol.valueChanges

@@ -20,14 +20,62 @@
           <a routerLink="/asistente" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#8b5cf6]">
             [IA_CORE]
           </a>
+          <a routerLink="/mapa-avanzado" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#f59e0b]">
+            [SWIMLANES]
+          </a>
+          <a routerLink="/bpmn" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#8b5cf6]">
+            [BPMN]
+          </a>
           @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
-            <a routerLink="/usuarios" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#22c55e]">
-              [USERS]
-            </a>
+            <div class="relative group">
+              <button
+                class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#22c55e] flex items-center gap-1.5"
+              >
+                [ADMIN]
+                <span class="text-[8px] leading-none">▾</span>
+              </button>
+              <!-- Dropdown -->
+              <div class="absolute top-full left-0 mt-0.5 z-50 hidden group-hover:flex flex-col border-2 border-slate-900 bg-white shadow-[4px_4px_0_0_#22c55e] min-w-[160px]">
+                <a
+                  routerLink="/usuarios"
+                  class="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-900 font-mono hover:bg-slate-900 hover:text-white transition-colors border-b border-slate-200 flex items-center gap-2"
+                >
+                  <span class="h-1.5 w-1.5 bg-emerald-500 inline-block"></span>
+                  USUARIOS
+                </a>
+                <a
+                  routerLink="/departamentos"
+                  class="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-900 font-mono hover:bg-slate-900 hover:text-white transition-colors flex items-center gap-2"
+                >
+                  <span class="h-1.5 w-1.5 bg-blue-500 inline-block"></span>
+                  DEPARTAMENTOS
+                </a>
+              </div>
+            </div>
           }
-          <div class="flex items-center gap-2 text-slate-900">
-            <div class="h-1.5 w-1.5 bg-emerald-500 animate-pulse"></div>
-            <span class="font-mono">SYS_USER: {{ user.username }} [{{ user.rol }}] / {{ user.departamento }}</span>
+          <div class="flex items-center gap-2.5 text-slate-900">
+            <!-- Avatar -->
+            <div class="relative h-7 w-7 border-2 border-slate-900 bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 shadow-[1px_1px_0_0_#3b82f6]">
+              @if (authService.currentUser()?.avatarUrl; as avatarUrl) {
+                <img
+                  [src]="avatarUrl.startsWith('http') ? avatarUrl : 'http://localhost:8080' + avatarUrl"
+                  [alt]="authService.currentUser()!.username"
+                  class="h-full w-full object-cover"
+                />
+              } @else {
+                <span class="text-[9px] font-black uppercase text-slate-700 leading-none">
+                  {{ authService.currentUser()?.nombreCompleto
+                      ? (authService.currentUser()!.nombreCompleto!.split(' ')[0][0] + (authService.currentUser()!.nombreCompleto!.split(' ')[1]?.[0] ?? ''))
+                      : (authService.currentUser()?.username || '').slice(0,2).toUpperCase() }}
+                </span>
+              }
+              <span class="absolute bottom-0 right-0 h-1.5 w-1.5 bg-emerald-500"></span>
+            </div>
+            <!-- Info -->
+            <div class="flex items-center gap-1.5">
+              <div class="h-1.5 w-1.5 bg-emerald-500 animate-pulse"></div>
+              <span class="font-mono text-[10px]">{{ user.username }} <span class="text-slate-400">[{{ user.rol }}]</span></span>
+            </div>
           </div>
 
           <button (click)="logout()" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#ef4444]">
@@ -43,7 +91,7 @@
   <!-- Futuristic Background Grid -->
   <div class="fixed inset-0 pointer-events-none z-[-1] bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+CiAgPHBhdGggZD0iTTAgMjBMMjAgMjBNMjAgMEwyMCAyMCIgc3Ryb2tlPSIjZjFmNWY5IiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIC8+Cjwvc3ZnPg==')]"></div>
 
-  <main class="mx-auto max-w-7xl px-6 lg:px-12 py-10">
+  <main [class]="isFullBleedRoute() ? '' : 'mx-auto max-w-7xl px-6 lg:px-12 py-10'">
     <router-outlet />
   </main>
   

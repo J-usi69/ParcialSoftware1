@@ -1,4 +1,5 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { BASE_PATH } from '../../api/variables';
 
 export interface OnlineUser {
   username: string;
@@ -38,7 +39,7 @@ export interface OnlineUser {
               [style.z-index]="10 - $index"
             >
               @if (user.avatarUrl) {
-                <img [src]="user.avatarUrl" [alt]="user.nombreCompleto" class="h-full w-full object-cover" />
+                <img [src]="user.avatarUrl.startsWith('http') ? user.avatarUrl : basePath + user.avatarUrl" [alt]="user.nombreCompleto" class="h-full w-full object-cover" />
               } @else {
                 <span class="text-[10px] font-black uppercase text-slate-900">{{ getInitials(user.nombreCompleto) }}</span>
               }
@@ -84,7 +85,7 @@ export interface OnlineUser {
               <div class="group flex items-center gap-3 border-b-2 border-slate-200 bg-white p-3 hover:bg-slate-50 transition-colors">
                 <div class="relative flex h-8 w-8 shrink-0 items-center justify-center border-2 border-slate-900 bg-slate-100 group-hover:-translate-y-0.5 transition-transform">
                   @if (user.avatarUrl) {
-                    <img [src]="user.avatarUrl" [alt]="user.nombreCompleto" class="h-full w-full object-cover" />
+                    <img [src]="user.avatarUrl.startsWith('http') ? user.avatarUrl : basePath + user.avatarUrl" [alt]="user.nombreCompleto" class="h-full w-full object-cover" />
                   } @else {
                     <span class="text-[9px] font-black uppercase text-slate-900">{{ getInitials(user.nombreCompleto) }}</span>
                   }
@@ -107,6 +108,7 @@ export interface OnlineUser {
   `
 })
 export class OnlineUsersWidgetComponent {
+  basePath = inject(BASE_PATH);
   users = input<OnlineUser[]>([]);
   totalOnline = input<number>(0);
 

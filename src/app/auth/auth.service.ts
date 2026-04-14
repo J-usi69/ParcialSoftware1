@@ -4,6 +4,7 @@ import { map, Observable, tap } from 'rxjs';
 
 export interface UserContext {
   username: string;
+  nombreCompleto?: string;
   rol: 'SOLICITANTE' | 'REVISOR' | 'ADMINISTRADOR';
   departamento: string;
   token?: string;
@@ -46,6 +47,7 @@ export class AuthService {
         const payload = response.datos;
         const ctx: UserContext = {
           username: payload.username || username,
+          nombreCompleto: payload.nombreCompleto || '',
           rol: (payload.rol as UserContext['rol']) || 'SOLICITANTE',
           departamento: payload.departamento || 'Sin Departamento',
           token: payload.token || '',
@@ -64,6 +66,15 @@ export class AuthService {
   logout() {
     this.currentUser.set(null);
     localStorage.removeItem('WORKFLOW_SYS_USER');
+  }
+
+  /** Call this after admin updates their own avatar to keep the session in sync */
+  updateCurrentUser(patch: Partial<Pick<UserContext, 'avatarUrl' | 'nombreCompleto'>>) {
+    const current = this.currentUser();
+    if (!current) return;
+    const updated: UserContext = { ...current, ...patch };
+    this.currentUser.set(updated);
+    localStorage.setItem('WORKFLOW_SYS_USER', JSON.stringify(updated));
   }
 
   hasAnyRole(roles: Array<UserContext['rol']>): boolean {

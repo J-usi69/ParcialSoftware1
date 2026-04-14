@@ -1,5 +1,6 @@
 import { Component, effect, inject, OnDestroy, signal, computed } from '@angular/core';
-import { RouterOutlet, Router, RouterLink } from '@angular/router';
+import { RouterOutlet, Router, RouterLink, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs';
 import { ChatWidgetComponent } from './components/chat-widget/chat-widget.component';
 import { OnlineUsersWidgetComponent, OnlineUser } from './components/online-users-widget/online-users-widget.component';
 import { AuthService } from './auth/auth.service';
@@ -12,12 +13,16 @@ import { WorkflowSupportService } from './workflow/workflow-support.service';
   styleUrl: './app.css'
 })
 export class App implements OnDestroy {
+  private static readonly FULL_BLEED_ROUTES = ['/mapa-avanzado', '/bpmn'];
+
   authService = inject(AuthService);
   router = inject(Router);
   private workflowSupportService = inject(WorkflowSupportService);
   private presenceHeartbeatTimer: ReturnType<typeof setInterval> | null = null;
-  
+
   protected readonly title = signal('workflow-frontend-angular');
+  private readonly _isFullBleed = signal(false);
+  isFullBleedRoute = this._isFullBleed.asReadonly();
 
   onlineUsersForWidget = computed<OnlineUser[]>(() => {
     const visibles = this.workflowSupportService.presenciaResumen()?.usuariosOnline ?? [];
@@ -36,6 +41,15 @@ export class App implements OnDestroy {
   });
 
   constructor() {
+    // Detect full-bleed routes for layout
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd)
+    ).subscribe(e => {
+      this._isFullBleed.set(
+        App.FULL_BLEED_ROUTES.some(r => e.urlAfterRedirects.startsWith(r))
+      );
+    });
+
     effect(() => {
       const user = this.authService.currentUser();
 
