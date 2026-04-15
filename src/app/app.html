@@ -13,7 +13,7 @@
             </h1>
           </div>
         </div>
-        <nav class="flex items-center gap-4 lg:gap-8 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 scrollbar-hide text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-600 shrink-0 [scrollbar-width:none]">
+        <nav class="flex flex-wrap items-center gap-4 lg:gap-8 w-full lg:w-auto text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-600 shrink-0">
           <a routerLink="/" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#3b82f6]">
             [DASHBOARD]
           </a>
@@ -133,6 +133,9 @@
     <app-online-users-widget
       [users]="onlineUsersForWidget()"
       [totalOnline]="totalOnlineSistema()" />
-    <app-chat-widget />
+      
+    @if (router.url !== '/mapa-avanzado') {
+      <app-chat-widget />
+    }
   }
 </div>

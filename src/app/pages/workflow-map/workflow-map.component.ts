@@ -1,7 +1,8 @@
 import {
   Component, ElementRef, OnInit, OnDestroy, ViewChild, inject,
   AfterViewInit, ApplicationRef, EnvironmentInjector, createComponent,
-  ChangeDetectorRef, ViewEncapsulation
+  ChangeDetectorRef, ViewEncapsulation,
+  signal
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgClass } from '@angular/common';
@@ -18,6 +19,12 @@ import {
   WorkflowSupportService
 } from '../../workflow/workflow-support.service';
 import { WorkflowNodeComponent, NodeData } from './workflow-node.component';
+import { AsistenteIAService } from '../../api/api/asistenteIA.service';
+
+interface SideChatMessage {
+  text: string;
+  isAi: boolean;
+}
 
 // Custom Element Model with foreignObject (JointJS docs pattern)
 class WorkflowNode extends joint.dia.Element {
@@ -438,8 +445,17 @@ interface NodeTransitionAction {
             <div class="wf-kpi-card"><p class="wf-kpi-label">ONLINE</p><p class="wf-kpi-value">{{ presenciaResumen?.totalOnlineVisible || 0 }}</p></div>
           </div>
 
-          <div class="wf-sidebar-scroll">
-            <div class="wf-section-title">RESUMEN POR CALLE</div>
+          <div class="wf-sidebar-scroll flex-1 flex flex-col min-h-0 bg-white">
+            <div class="flex border-b border-slate-200 shrink-0">
+              <button (click)="activeSidebarTab.set('calles')" [class.bg-slate-100]="activeSidebarTab() === 'calles'" [class.border-b-2]="activeSidebarTab() === 'calles'" [class.border-emerald-500]="activeSidebarTab() === 'calles'" class="flex-1 py-2 text-[9px] font-black uppercase text-slate-700 tracking-widest transition-all">CALLES</button>
+              <button (click)="activeSidebarTab.set('ia')" [class.bg-slate-100]="activeSidebarTab() === 'ia'" [class.border-b-2]="activeSidebarTab() === 'ia'" [class.border-violet-500]="activeSidebarTab() === 'ia'" class="flex-1 py-2 text-[9px] font-black uppercase text-slate-700 tracking-widest transition-all text-violet-700 flex items-center justify-center gap-1">
+                <span class="h-1.5 w-1.5 bg-violet-500 animate-pulse inline-block"></span> IA CORE
+              </button>
+            </div>
+
+            @if (activeSidebarTab() === 'calles') {
+              <div class="overflow-y-auto flex-1">
+                <div class="wf-section-title">RESUMEN POR CALLE</div>
             @for (lane of laneSummary; track lane.departamento) {
               <button class="wf-lane-row" (click)="focusLane(lane.departamento)">
                 <div class="flex items-center justify-between gap-2">
@@ -517,6 +533,31 @@ interface NodeTransitionAction {
             } @empty {
               <div class="px-3 py-4 text-center text-[9px] font-mono uppercase text-slate-400">Sin colaboradores activos</div>
             }
+            </div> <!-- End Calles div inner scroll -->
+            } @else {
+              <!-- IA CORE CHAT INTERFACE -->
+              <div class="flex flex-col flex-1 h-full bg-slate-50 border-t border-slate-200">
+                <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+                  @for (msg of iaMessages(); track $index) {
+                    <div class="border-2 border-slate-900 p-3 text-[10px] whitespace-pre-line font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)]"
+                         [ngClass]="msg.isAi ? 'bg-white' : 'bg-slate-900 text-slate-100 ml-6'">
+                      <span class="font-black tracking-widest uppercase mb-1.5 block" [ngClass]="msg.isAi ? 'text-violet-600' : 'text-blue-400'">
+                        {{ msg.isAi ? 'IA >' : 'TÚ >' }}
+                      </span>
+                      {{ msg.text }}
+                    </div>
+                  }
+                  @if (isIaLoading()) {
+                    <div class="text-[9px] font-mono font-bold text-violet-600 animate-pulse uppercase text-right">Analizando...</div>
+                  }
+                </div>
+                <!-- Chat Input Box -->
+                <div class="border-t-2 border-slate-900 p-3 bg-white flex gap-2 shrink-0">
+                  <input #iaInput (keyup.enter)="sendAiMessage(iaInput.value); iaInput.value=''" [disabled]="isIaLoading()" type="text" placeholder="Orden a IA Core..." class="flex-1 border-2 border-slate-900 px-2 py-2 text-[10px] font-mono font-bold outline-none focus:bg-slate-100 placeholder-slate-400 disabled:opacity-50">
+                  <button (click)="sendAiMessage(iaInput.value); iaInput.value=''" [disabled]="isIaLoading()" class="bg-violet-600 text-white border-2 border-slate-900 px-4 font-black uppercase text-[10px] hover:bg-violet-700 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:translate-x-[2px] active:shadow-none disabled:opacity-75 disabled:shadow-none disabled:translate-x-[2px] disabled:translate-y-[2px]">ENVIAR</button>
+                </div>
+              </div>
+            }
           </div>
         </aside>
       </div>
@@ -537,6 +578,7 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly workflowApi = inject(WorkflowDepartamentalService);
   private readonly workflowSupportService = inject(WorkflowSupportService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly iaService = inject(AsistenteIAService);
 
   private refreshTimer: ReturnType<typeof setInterval> | null = null;
   private laneFocusMap: Record<string, { x: number; y: number }> = {};
@@ -552,6 +594,12 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
 
   totalDepartamentos = 0;
   totalSolicitudes = 0;
+  activeSidebarTab = signal<'calles' | 'ia'>('ia');
+
+  iaMessages = signal<SideChatMessage[]>([
+    { text: 'Sistema M-2 Operativo. ¿Qué necesitas evaluar?', isAi: true }
+  ]);
+  isIaLoading = signal(false);
 
   presenciaResumen: PresenciaResumen | null = null;
   laneSummary: LaneSummary[] = [];
@@ -574,6 +622,28 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
   private isPanning = false;
   private panStart = { x: 0, y: 0 };
   private originTranslate = { tx: 0, ty: 0 };
+
+  sendAiMessage(text: string) {
+    if (!text.trim() || this.isIaLoading()) return;
+    
+    this.iaMessages.update(m => [...m, { text: text.trim(), isAi: false }]);
+    this.isIaLoading.set(true);
+
+    const user = this.authService.currentUser()?.username || 'SYSTEM';
+
+    this.iaService.enviarMensajeUsuario({ mensaje: text.trim(), usuarioId: user }).subscribe({
+      next: (res) => {
+        this.isIaLoading.set(false);
+        const reply = res.datos?.respuesta || res.mensaje || 'Procesado.';
+        this.iaMessages.update(m => [...m, { text: reply, isAi: true }]);
+        this.syncNow(true); 
+      },
+      error: () => {
+        this.isIaLoading.set(false);
+        this.iaMessages.update(m => [...m, { text: 'Error de comunicación satelital.', isAi: true }]);
+      }
+    });
+  }
 
   ngOnInit() {
     this.graph = new joint.dia.Graph({}, { cellNamespace: { ...joint.shapes, WorkflowNode } });

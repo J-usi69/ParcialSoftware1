@@ -25,40 +25,40 @@ const WORKFLOW_BPMN_XML = `<?xml version="1.0" encoding="UTF-8"?>
 
   <bpmn2:process id="WorkflowDepartamental" name="Workflow Departamental" isExecutable="false">
 
-    <bpmn2:startEvent id="Start_1" name="Solicitud&#10;Iniciada">
+    <bpmn2:startEvent id="Start_1" name="Solicitante&#10;Inicia Trámite">
       <bpmn2:outgoing>Flow_1</bpmn2:outgoing>
     </bpmn2:startEvent>
 
-    <bpmn2:userTask id="Task_PENDIENTE" name="PENDIENTE&#10;En Cola de Revisión">
+    <bpmn2:userTask id="Task_PENDIENTE" name="PENDIENTE&#10;(En Cola General de&#10;Departamento)">
       <bpmn2:incoming>Flow_1</bpmn2:incoming>
       <bpmn2:outgoing>Flow_2</bpmn2:outgoing>
     </bpmn2:userTask>
 
-    <bpmn2:userTask id="Task_REVISION" name="EN REVISIÓN&#10;Revisor Evaluando">
+    <bpmn2:userTask id="Task_REVISION" name="EN REVISIÓN&#10;(Analizado por&#10;Revisor Asignado)">
       <bpmn2:incoming>Flow_2</bpmn2:incoming>
       <bpmn2:outgoing>Flow_3</bpmn2:outgoing>
     </bpmn2:userTask>
 
-    <bpmn2:exclusiveGateway id="Gateway_Decision" name="Decisión&#10;del Revisor">
+    <bpmn2:exclusiveGateway id="Gateway_Decision" name="Validación Final&#10;(Revisor/Admin)">
       <bpmn2:incoming>Flow_3</bpmn2:incoming>
       <bpmn2:outgoing>Flow_Aprobado</bpmn2:outgoing>
       <bpmn2:outgoing>Flow_Rechazado</bpmn2:outgoing>
     </bpmn2:exclusiveGateway>
 
-    <bpmn2:endEvent id="End_APROBADO" name="APROBADO">
+    <bpmn2:endEvent id="End_APROBADO" name="APROBADO&#10;(Flujo Terminado)">
       <bpmn2:incoming>Flow_Aprobado</bpmn2:incoming>
       <bpmn2:terminateEventDefinition id="TermEv_1"/>
     </bpmn2:endEvent>
 
-    <bpmn2:endEvent id="End_RECHAZADO" name="RECHAZADO">
+    <bpmn2:endEvent id="End_RECHAZADO" name="RECHAZADO&#10;(Flujo Descartado)">
       <bpmn2:incoming>Flow_Rechazado</bpmn2:incoming>
     </bpmn2:endEvent>
 
-    <bpmn2:sequenceFlow id="Flow_1" sourceRef="Start_1" targetRef="Task_PENDIENTE"/>
-    <bpmn2:sequenceFlow id="Flow_2" name="Asignar Revisor" sourceRef="Task_PENDIENTE" targetRef="Task_REVISION"/>
+    <bpmn2:sequenceFlow id="Flow_1" name="Notificación" sourceRef="Start_1" targetRef="Task_PENDIENTE"/>
+    <bpmn2:sequenceFlow id="Flow_2" name="Auto-Asignación&#10;o Derivación" sourceRef="Task_PENDIENTE" targetRef="Task_REVISION"/>
     <bpmn2:sequenceFlow id="Flow_3" sourceRef="Task_REVISION" targetRef="Gateway_Decision"/>
-    <bpmn2:sequenceFlow id="Flow_Aprobado" name="Aprobado" sourceRef="Gateway_Decision" targetRef="End_APROBADO"/>
-    <bpmn2:sequenceFlow id="Flow_Rechazado" name="Rechazado" sourceRef="Gateway_Decision" targetRef="End_RECHAZADO"/>
+    <bpmn2:sequenceFlow id="Flow_Aprobado" name="Cumple Requisitos" sourceRef="Gateway_Decision" targetRef="End_APROBADO"/>
+    <bpmn2:sequenceFlow id="Flow_Rechazado" name="No Cumple" sourceRef="Gateway_Decision" targetRef="End_RECHAZADO"/>
 
   </bpmn2:process>
 
@@ -96,12 +96,13 @@ const WORKFLOW_BPMN_XML = `<?xml version="1.0" encoding="UTF-8"?>
       <bpmndi:BPMNEdge id="Edge_Flow_1" bpmnElement="Flow_1">
         <di:waypoint x="198" y="310"/>
         <di:waypoint x="260" y="310"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="198" y="292" width="60" height="14"/></bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
 
       <bpmndi:BPMNEdge id="Edge_Flow_2" bpmnElement="Flow_2">
         <di:waypoint x="420" y="310"/>
         <di:waypoint x="490" y="310"/>
-        <bpmndi:BPMNLabel><dc:Bounds x="421" y="292" width="70" height="14"/></bpmndi:BPMNLabel>
+        <bpmndi:BPMNLabel><dc:Bounds x="421" y="275" width="80" height="27"/></bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
 
       <bpmndi:BPMNEdge id="Edge_Flow_3" bpmnElement="Flow_3">
@@ -113,14 +114,14 @@ const WORKFLOW_BPMN_XML = `<?xml version="1.0" encoding="UTF-8"?>
         <di:waypoint x="740" y="285"/>
         <di:waypoint x="740" y="220"/>
         <di:waypoint x="842" y="220"/>
-        <bpmndi:BPMNLabel><dc:Bounds x="745" y="245" width="46" height="14"/></bpmndi:BPMNLabel>
+        <bpmndi:BPMNLabel><dc:Bounds x="745" y="245" width="85" height="14"/></bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
 
       <bpmndi:BPMNEdge id="Edge_Flow_Rechazado" bpmnElement="Flow_Rechazado">
         <di:waypoint x="740" y="335"/>
         <di:waypoint x="740" y="400"/>
         <di:waypoint x="842" y="400"/>
-        <bpmndi:BPMNLabel><dc:Bounds x="745" y="360" width="48" height="14"/></bpmndi:BPMNLabel>
+        <bpmndi:BPMNLabel><dc:Bounds x="745" y="360" width="85" height="14"/></bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
 
     </bpmndi:BPMNPlane>
@@ -313,13 +314,15 @@ interface KpiCard {
           }
         </div>
 
-        <button (click)="guardarDiagrama()" [disabled]="saving()"
-          class="border-2 border-slate-900 bg-blue-400 hover:bg-blue-500 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors disabled:opacity-60 flex items-center gap-1.5">
-          @if (saving()) {
-            <span class="h-2 w-2 bg-slate-900 animate-pulse inline-block"></span>
-          }
-          GUARDAR (BD)
-        </button>
+        @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
+          <button (click)="guardarDiagrama()" [disabled]="saving()"
+            class="border-2 border-slate-900 bg-blue-400 hover:bg-blue-500 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors disabled:opacity-60 flex items-center gap-1.5">
+            @if (saving()) {
+              <span class="h-2 w-2 bg-slate-900 animate-pulse inline-block"></span>
+            }
+            GUARDAR (BD)
+          </button>
+        }
         <!-- Export Menu Box -->
         <div class="relative ml-auto flex items-center shrink-0">
           <button (click)="exportMenuOpen.set(!exportMenuOpen())" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors flex items-center gap-1">
@@ -445,7 +448,7 @@ export class WorkflowBpmnComponent implements AfterViewInit, OnDestroy {
   @ViewChild('bpmnContainer', { static: true }) bpmnContainer!: ElementRef;
 
   private readonly workflowApi = inject(WorkflowDepartamentalService);
-  private readonly authService = inject(AuthService);
+  public readonly authService = inject(AuthService);
   private readonly supportService = inject(WorkflowSupportService);
   private readonly exportService = inject(BpmnExportService);
 
@@ -507,9 +510,10 @@ export class WorkflowBpmnComponent implements AfterViewInit, OnDestroy {
       });
 
       this.currentUsername = this.authService.currentUser()?.username || '';
+      const isAdminOrRevisor = this.authService.currentUser()?.rol === 'ADMINISTRADOR' || this.authService.currentUser()?.rol === 'REVISOR';
 
       this.modeler.get('eventBus').on('commandStack.changed', async () => {
-        if (this.isImporting) return;
+        if (this.isImporting || !isAdminOrRevisor) return;
         try {
           const { xml } = await this.modeler.saveXML({ format: true });
           this.supportService.emitirEventoColaborativo('XML_UPDATE', { xml, username: this.currentUsername }).subscribe({error: () => {}});

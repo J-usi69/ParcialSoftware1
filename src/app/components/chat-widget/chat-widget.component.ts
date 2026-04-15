@@ -212,29 +212,26 @@ export class ChatWidgetComponent {
     switch (role) {
       case 'SOLICITANTE':
         return [
-          'resumen',
-          'mis solicitudes recientes',
-          'pendientes',
-          'estado de WF-2026-001'
+          'Resumen de mis solicitudes',
+          '¿Hay algún documento atorado?',
+          'Busca por WF-2026-001'
         ];
       case 'REVISOR':
         return [
-          'cola',
-          'siguiente a atender',
-          'recomendacion WF-2026-001',
-          'aprobar WF-2026-001',
-          'reasignar WF-2026-001 a Sistemas'
+          'Siguiente tarea urgente',
+          'Analiza el departamento',
+          'Aprueba WF-2026-001 y ciérralo',
+          'Reasigna WF-2026-001 a Sistemas'
         ];
       case 'ADMINISTRADOR':
         return [
-          'resumen global',
-          'cuello de botella',
-          'backlog prioritario',
-          'aprobar WF-2026-001',
-          'asignar WF-2026-001 a maria.revisora'
+          'Analiza toda la cola',
+          '¿Dónde están los cuellos de botella?',
+          'Asigna WF-2026-001 a maria',
+          'Activa protocolo masivo en RRHH'
         ];
       default:
-        return ['resumen'];
+        return ['Estadísticas generales'];
     }
   }
 
