@@ -11,6 +11,6 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor])),
-    { provide: BASE_PATH, useValue: 'http://localhost:8080' }
+    { provide: BASE_PATH, useValue: 'https://workflow-backend-391536979105.us-central1.run.app' }
   ]
 };
