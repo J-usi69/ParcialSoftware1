@@ -10,15 +10,15 @@
 import { HttpHeaders, HttpParams, HttpParameterCodec } from '@angular/common/http';
 import { CustomHttpParameterCodec } from './encoder';
 import { Configuration } from './configuration';
-import { OpenApiHttpParams, QueryParamStyle, concatHttpParamsObject} from './query.params';
+import { OpenApiHttpParams, QueryParamStyle, concatHttpParamsObject } from './query.params';
 
 export class BaseService {
-    protected basePath = 'http://localhost:8080';
+    protected basePath = 'https://workflow-backend-391536979105.us-central1.run.app';
     public defaultHeaders = new HttpHeaders();
     public configuration: Configuration;
     public encoder: HttpParameterCodec;
 
-    constructor(basePath?: string|string[], configuration?: Configuration) {
+    constructor(basePath?: string | string[], configuration?: Configuration) {
         this.configuration = configuration || new Configuration();
         if (typeof this.configuration.basePath !== 'string') {
             const firstBasePath = Array.isArray(basePath) ? basePath[0] : undefined;
@@ -65,12 +65,12 @@ export class BaseService {
             } else if (Array.isArray(value)) {
                 // Otherwise, if it's an array, add each element.
                 if (paramStyle === QueryParamStyle.Form) {
-                    return httpParams.set(key, value, {explode: explode, delimiter: ','});
+                    return httpParams.set(key, value, { explode: explode, delimiter: ',' });
                 } else if (paramStyle === QueryParamStyle.SpaceDelimited) {
-                    return httpParams.set(key, value, {explode: explode, delimiter: ' '});
+                    return httpParams.set(key, value, { explode: explode, delimiter: ' ' });
                 } else {
                     // PipeDelimited
-                    return httpParams.set(key, value, {explode: explode, delimiter: '|'});
+                    return httpParams.set(key, value, { explode: explode, delimiter: '|' });
                 }
             } else {
                 // Otherwise, if it's an object, add each field.
