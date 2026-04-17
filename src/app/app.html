@@ -58,7 +58,7 @@
             <div class="relative h-7 w-7 border-2 border-slate-900 bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 shadow-[1px_1px_0_0_var(--theme-secondary-hover-color)]">
               @if (authService.currentUser()?.avatarUrl; as avatarUrl) {
                 <img
-                  [src]="(avatarUrl.startsWith('http') ? avatarUrl : 'http://localhost:8080' + avatarUrl) + '?t=' + cacheBuster"
+                  [src]="(avatarUrl.startsWith('http') ? avatarUrl : basePath + avatarUrl) + '?t=' + cacheBuster"
                   [alt]="authService.currentUser()!.username"
                   class="h-full w-full object-cover"
                 />

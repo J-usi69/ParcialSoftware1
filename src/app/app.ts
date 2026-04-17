@@ -5,6 +5,7 @@ import { ChatWidgetComponent } from './components/chat-widget/chat-widget.compon
 import { OnlineUsersWidgetComponent, OnlineUser } from './components/online-users-widget/online-users-widget.component';
 import { AuthService } from './auth/auth.service';
 import { WorkflowSupportService } from './workflow/workflow-support.service';
+import { BASE_PATH } from './api/variables';
 
 @Component({
   selector: 'app-root',
@@ -17,6 +18,7 @@ export class App implements OnDestroy {
 
   authService = inject(AuthService);
   router = inject(Router);
+  basePath = inject(BASE_PATH);
   private workflowSupportService = inject(WorkflowSupportService);
   private presenceHeartbeatTimer: ReturnType<typeof setInterval> | null = null;
 
