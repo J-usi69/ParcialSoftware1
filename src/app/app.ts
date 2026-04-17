@@ -24,6 +24,9 @@ export class App implements OnDestroy {
   private readonly _isFullBleed = signal(false);
   isFullBleedRoute = this._isFullBleed.asReadonly();
 
+  // Cache buster estático cargado en el inicio de la app para forzar recarga de avatares modificados sin causar loops de detección
+  public readonly cacheBuster = new Date().getTime();
+
   onlineUsersForWidget = computed<OnlineUser[]>(() => {
     const visibles = this.workflowSupportService.presenciaResumen()?.usuariosOnline ?? [];
     return visibles.map(u => ({
