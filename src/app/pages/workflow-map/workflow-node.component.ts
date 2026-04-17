@@ -38,25 +38,25 @@ const PRIORIDAD_COLORS: Record<string, string> = {
   imports: [NgClass],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="node-card w-full h-full flex flex-col border-2 bg-white shadow-[4px_4px_0_0_var(--theme-border-text-color)] overflow-hidden select-none cursor-default"
+    <div class="group node-card w-full h-full flex flex-col border-2 bg-white shadow-[4px_4px_0_0_var(--theme-border-text-color)] overflow-hidden select-none cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0_0_var(--theme-border-text-color)]"
          [attr.title]="tooltipText"
          (click)="onNodeClick()"
          [ngClass]="cardClass">
       <!-- Header -->
-      <div class="px-3 py-1.5 border-b-2 border-slate-900 bg-slate-900 flex items-center justify-between gap-2">
+      <div class="px-3 py-1.5 border-b-2 border-slate-900 bg-slate-900 flex items-center justify-between gap-2 group-hover:bg-slate-800 transition-colors">
         <span class="font-mono text-[9px] font-black text-emerald-400 tracking-widest truncate">{{ data.codigo }}</span>
-        <span class="text-[8px] font-black px-1.5 py-0.5 uppercase tracking-wider shrink-0"
+        <span class="text-[8px] font-black px-1.5 py-0.5 uppercase tracking-wider shrink-0 transition-transform hover:scale-105"
               [ngClass]="prioridadClass">{{ data.prioridad }}</span>
       </div>
       <!-- Body -->
       <div class="flex-1 px-3 py-2 flex flex-col gap-1.5 overflow-hidden">
-        <p class="text-[11px] font-black uppercase tracking-wide text-slate-900 leading-tight line-clamp-2">
+        <p class="text-[11px] font-black uppercase tracking-wide text-slate-900 leading-tight line-clamp-2 group-hover:text-emerald-700 transition-colors">
           {{ data.titulo }}
         </p>
         <div class="mt-auto flex items-center justify-between">
           <span class="text-[8px] font-mono font-bold uppercase tracking-widest px-1.5 py-0.5 border"
                 [ngClass]="estadoClass">{{ data.estado }}</span>
-          <span class="text-[8px] font-mono text-slate-500 truncate ml-2">{{ data.usuarioAsignado || data.usuarioCreador }}</span>
+          <span class="text-[8px] font-mono text-slate-500 truncate ml-2" [attr.title]="data.usuarioAsignado || data.usuarioCreador">{{ data.usuarioAsignado || data.usuarioCreador }}</span>
         </div>
       </div>
     </div>

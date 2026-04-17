@@ -193,6 +193,7 @@ interface NodeTransitionAction {
       flex-direction: column;
       height: calc(100vh - 3.5rem);
       overflow: hidden;
+      background-color: #f8fafc;
     }
 
     /* ── Toolbar ── */
@@ -206,6 +207,7 @@ interface NodeTransitionAction {
       z-index: 10;
       flex-shrink: 0;
       flex-wrap: wrap;
+      justify-content: space-between;
     }
 
     /* ── Legend ── */
@@ -222,33 +224,54 @@ interface NodeTransitionAction {
       text-transform: uppercase;
       letter-spacing: 0.05em;
       flex-shrink: 0;
+      overflow-x: auto;
+      white-space: nowrap;
     }
 
-    /* ── Body: canvas + sidebar side by side ── */
+    /* ── Body: canvas + sidebar side by side or stacked ── */
     .wf-map-body {
       display: flex;
+      flex-direction: column;
       flex: 1;
       min-height: 0;
       overflow: hidden;
     }
 
-    /* ── Canvas fills remaining width ── */
+    @media (min-width: 768px) {
+      .wf-map-body {
+        flex-direction: row;
+      }
+    }
+
+    /* ── Canvas fills remaining width/height ── */
     .wf-map-canvas {
       flex: 1;
       position: relative;
       overflow: hidden;
       background: #f8fafc;
+      min-height: 50vh; /* Ensure canvas is usable on mobile */
     }
 
-    /* ── Sidebar: fixed 320px, flex column, no overflow on container ── */
+    /* ── Sidebar: bottom sheet on mobile, fixed width on desktop ── */
     .wf-map-sidebar {
-      width: 320px;
+      width: 100%;
+      height: 35vh; /* Take bottom portion on mobile */
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      border-left: 2px solid var(--theme-border-text-color);
+      border-top: 2px solid var(--theme-border-text-color);
       background: #fff;
       min-height: 0;
+      z-index: 20;
+    }
+
+    @media (min-width: 768px) {
+      .wf-map-sidebar {
+        width: 320px;
+        height: auto;
+        border-top: none;
+        border-left: 2px solid var(--theme-border-text-color);
+      }
     }
 
     .wf-sidebar-header {
@@ -262,39 +285,6 @@ interface NodeTransitionAction {
       text-transform: uppercase;
       letter-spacing: 0.1em;
       flex-shrink: 0;
-    }
-
-    /* ── KPI cards grid ── */
-    .wf-sidebar-kpis {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.5rem;
-      padding: 0.75rem;
-      border-bottom: 2px solid #e2e8f0;
-      flex-shrink: 0;
-    }
-
-    .wf-kpi-card {
-      border: 2px solid var(--theme-border-text-color);
-      background: #f8fafc;
-      padding: 0.5rem;
-      box-shadow: 2px 2px 0 0 var(--theme-border-text-color);
-    }
-
-    .wf-kpi-label {
-      font-size: 8px;
-      font-family: monospace;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #475569;
-    }
-
-    .wf-kpi-value {
-      font-size: 1.25rem;
-      font-weight: 900;
-      color: var(--theme-border-text-color);
-      margin-top: 2px;
     }
 
     /* ── Scrollable sidebar content ── */
@@ -374,38 +364,40 @@ interface NodeTransitionAction {
 
       <!-- Toolbar -->
       <div class="wf-map-toolbar">
-        <div class="flex items-center gap-3 mr-auto">
-          <div class="h-6 w-6 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)]"></div>
-          <h2 class="text-sm font-black uppercase tracking-widest text-slate-900">DIAGRAMA_CALLES</h2>
-          <span class="text-[9px] font-mono font-bold bg-emerald-50 border border-emerald-500 text-emerald-700 px-2 py-0.5 uppercase">JOINT.JS CORE</span>
+        <div class="flex items-center gap-3 mr-auto flex-wrap">
+          <div class="h-5 w-5 md:h-6 md:w-6 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transform transition-transform hover:rotate-12"></div>
+          <h2 class="text-xs md:text-sm font-black uppercase tracking-widest text-slate-900">DIAGRAMA_CALLES</h2>
+          <span class="hidden md:inline-block text-[9px] font-mono font-bold bg-emerald-50 border border-emerald-500 text-emerald-700 px-2 py-0.5 uppercase rounded-sm">JOINT.JS CORE</span>
           @if (lastSyncLabel) {
-            <span class="text-[9px] font-mono font-bold text-slate-500 uppercase">Sync {{ lastSyncLabel }}</span>
+            <span class="text-[8px] md:text-[9px] font-mono font-bold text-slate-500 uppercase bg-white border border-slate-200 px-1.5 py-0.5 shadow-sm">Sync {{ lastSyncLabel }}</span>
           }
         </div>
 
-        <button (click)="syncNow()" class="border-2 border-slate-900 bg-emerald-400 hover:bg-emerald-500 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">
-          SYNC
-        </button>
-        <button (click)="toggleAutoSync()" class="border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors"
-          [ngClass]="autoSync ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'">
-          AUTO {{ autoSync ? 'ON' : 'OFF' }}
-        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button (click)="syncNow()" class="border-2 border-slate-900 bg-emerald-400 hover:bg-emerald-500 px-2 md:px-3 py-1 md:py-1.5 text-[9px] md:text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none hover:-translate-y-0.5">
+            SYNC
+          </button>
+          <button (click)="toggleAutoSync()" class="border-2 border-slate-900 px-2 md:px-3 py-1 md:py-1.5 text-[9px] md:text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none hover:-translate-y-0.5"
+            [ngClass]="autoSync ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'">
+            AUTO {{ autoSync ? 'ON' : 'OFF' }}
+          </button>
 
-        <div class="flex items-center gap-0 border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)]">
-          <button (click)="zoomOut()" class="px-3 py-1.5 font-mono font-black text-sm border-r-2 border-slate-900 hover:bg-slate-100 transition-colors">-</button>
-          <span class="px-3 py-1.5 font-mono text-[11px] font-bold min-w-[52px] text-center">{{ zoomLevel }}%</span>
-          <button (click)="zoomIn()" class="px-3 py-1.5 font-mono font-black text-sm border-l-2 border-slate-900 hover:bg-slate-100 transition-colors">+</button>
+          <div class="hidden sm:flex items-center border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)] bg-white ml-2">
+            <button (click)="zoomOut()" class="px-3 py-1.5 font-mono font-black text-sm border-r-2 border-slate-900 hover:bg-slate-100 transition-colors active:bg-slate-200">-</button>
+            <span class="px-3 py-1.5 font-mono text-[11px] font-bold min-w-[52px] text-center select-none">{{ zoomLevel }}%</span>
+            <button (click)="zoomIn()" class="px-3 py-1.5 font-mono font-black text-sm border-l-2 border-slate-900 hover:bg-slate-100 transition-colors active:bg-slate-200">+</button>
+          </div>
+
+          <button (click)="resetZoom()" class="hidden sm:block border-2 border-slate-900 px-2 md:px-3 py-1 md:py-1.5 text-[9px] md:text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none ml-2">
+            RESET
+          </button>
+          <button (click)="fitAll()" class="border-2 border-slate-900 bg-emerald-400 px-2 md:px-3 py-1 md:py-1.5 text-[9px] md:text-[10px] font-black uppercase font-mono hover:bg-emerald-500 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none hover:-translate-y-0.5">
+            FIT ALL
+          </button>
+          <button [routerLink]="['/']" class="border-2 border-slate-900 px-2 md:px-3 py-1 md:py-1.5 text-[9px] md:text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_#ef4444] transition-all active:translate-y-[2px] active:shadow-none ml-2 text-red-600 hover:text-red-700">
+            VOLVER
+          </button>
         </div>
-
-        <button (click)="resetZoom()" class="border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">
-          RESET
-        </button>
-        <button (click)="fitAll()" class="border-2 border-slate-900 bg-emerald-400 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-emerald-500 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">
-          FIT ALL
-        </button>
-        <button [routerLink]="['/']" class="border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_#ef4444] transition-colors">
-          VOLVER
-        </button>
       </div>
 
       <!-- Legend bar -->
@@ -439,13 +431,13 @@ interface NodeTransitionAction {
         <aside class="wf-map-sidebar">
           <div class="wf-sidebar-header">COLABORACION Y CALLES</div>
 
-          <div class="wf-sidebar-kpis">
-            <div class="wf-kpi-card"><p class="wf-kpi-label">DEPTOS</p><p class="wf-kpi-value">{{ totalDepartamentos }}</p></div>
-            <div class="wf-kpi-card"><p class="wf-kpi-label">TAREAS</p><p class="wf-kpi-value">{{ totalSolicitudes }}</p></div>
-            <div class="wf-kpi-card"><p class="wf-kpi-label">ONLINE</p><p class="wf-kpi-value">{{ presenciaResumen?.totalOnlineVisible || 0 }}</p></div>
-          </div>
+            <div class="wf-sidebar-kpis grid grid-cols-3 gap-2 px-3 py-3 border-b-2 border-slate-200 shrink-0">
+              <div class="wf-kpi-card flex flex-col items-center justify-center p-2 rounded-sm border-2 border-slate-900 bg-white shadow-[2px_2px_0_0_var(--theme-border-text-color)] transform transition-transform hover:-translate-y-0.5"><p class="text-[8px] font-mono font-black uppercase text-slate-500 mb-0.5">DEPTOS</p><p class="text-xl font-black text-slate-900 leading-none">{{ totalDepartamentos }}</p></div>
+              <div class="wf-kpi-card flex flex-col items-center justify-center p-2 rounded-sm border-2 border-slate-900 bg-white shadow-[2px_2px_0_0_var(--theme-border-text-color)] transform transition-transform hover:-translate-y-0.5"><p class="text-[8px] font-mono font-black uppercase text-slate-500 mb-0.5">TAREAS</p><p class="text-xl font-black text-slate-900 leading-none">{{ totalSolicitudes }}</p></div>
+              <div class="wf-kpi-card flex flex-col items-center justify-center p-2 rounded-sm border-2 border-slate-900 bg-emerald-50 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transform transition-transform hover:-translate-y-0.5"><p class="text-[8px] font-mono font-black uppercase text-slate-500 mb-0.5">ONLINE</p><p class="text-xl font-black text-emerald-600 leading-none flex items-center gap-1"><span class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse border border-emerald-700"></span>{{ presenciaResumen?.totalOnlineVisible || 0 }}</p></div>
+            </div>
 
-          <div class="wf-sidebar-scroll flex-1 flex flex-col min-h-0 bg-white">
+            <div class="wf-sidebar-scroll flex-1 flex flex-col min-h-0 bg-white shadow-inner">
             <div class="flex border-b border-slate-200 shrink-0">
               <button (click)="activeSidebarTab.set('calles')" [class.bg-slate-100]="activeSidebarTab() === 'calles'" [class.border-b-2]="activeSidebarTab() === 'calles'" [class.border-emerald-500]="activeSidebarTab() === 'calles'" class="flex-1 py-2 text-[9px] font-black uppercase text-slate-700 tracking-widest transition-all">CALLES</button>
               <button (click)="activeSidebarTab.set('ia')" [class.bg-slate-100]="activeSidebarTab() === 'ia'" [class.border-b-2]="activeSidebarTab() === 'ia'" [class.border-violet-500]="activeSidebarTab() === 'ia'" class="flex-1 py-2 text-[9px] font-black uppercase text-slate-700 tracking-widest transition-all text-violet-700 flex items-center justify-center gap-1">
@@ -480,35 +472,37 @@ interface NodeTransitionAction {
                   <p class="text-[9px] font-mono text-slate-500 mt-1">{{ selectedNode.departamento }} · {{ selectedNode.estado }}</p>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button (click)="abrirDetalleSeleccionado()" class="border-2 border-slate-900 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">VER DETALLE</button>
-                  <button (click)="enfocarNodoSeleccionado()" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">ENFOCAR</button>
+                  <button (click)="abrirDetalleSeleccionado()" class="border-2 border-slate-900 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none items-center justify-center flex">VER DETALLE</button>
+                  <button (click)="enfocarNodoSeleccionado()" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none items-center justify-center flex">ENFOCAR</button>
                 </div>
                 @if (puedeEjecutarAccionesNodo()) {
                   <div class="grid grid-cols-2 gap-2">
                     @for (accion of transicionesDisponibles(); track accion.estado) {
                       <button (click)="cambiarEstadoSeleccionado(accion.estado)" [disabled]="loadingOperacion"
-                        class="border-2 border-slate-900 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                        class="border-2 border-slate-900 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-[2px_2px_0_0_var(--theme-border-text-color)] flex items-center justify-center text-center"
                         [ngClass]="accion.buttonClass">{{ accion.label }}</button>
                     } @empty {
-                      <div class="col-span-2 text-[9px] font-mono uppercase text-slate-400 text-center py-1">Sin transicion directa disponible</div>
+                      <div class="col-span-2 text-[9px] font-mono uppercase text-slate-400 text-center py-2 bg-slate-50 border border-dashed border-slate-200">Sin transicion directa disponible</div>
                     }
                   </div>
                 }
                 @if (puedeRecomendarReasignacion()) {
-                  <button (click)="cargarRecomendacionSeleccionada()" class="w-full border-2 border-slate-900 bg-amber-100 hover:bg-amber-200 text-amber-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">RECOMENDACION DE COLA</button>
-                  @if (loadingRecomendacion) { <p class="text-[9px] font-mono text-emerald-700 uppercase">Calculando recomendacion...</p> }
-                  @if (errorRecomendacion) { <p class="text-[9px] font-mono text-red-600">{{ errorRecomendacion }}</p> }
+                  <button (click)="cargarRecomendacionSeleccionada()" class="w-full border-2 border-slate-900 bg-amber-100 hover:bg-amber-200 text-amber-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none items-center justify-center flex text-center">RECOMENDACION DE COLA</button>
+                  @if (loadingRecomendacion) { <p class="text-[9px] font-mono text-emerald-700 uppercase animate-pulse">Calculando recomendacion...</p> }
+                  @if (errorRecomendacion) { <p class="text-[9px] font-mono text-red-600 bg-red-50 p-2 border border-red-200">{{ errorRecomendacion }}</p> }
                   @if (recomendacionSeleccionada) {
-                    <div class="border border-slate-200 bg-slate-50 px-2 py-2 text-[9px] font-mono">
-                      <p class="uppercase text-slate-500">Sugerido: <span class="font-black text-emerald-700">{{ recomendacionSeleccionada.departamentoSugerido || 'SIN CAMBIO' }}</span></p>
-                      <div class="mt-1.5 space-y-0.5">
+                    <div class="border border-slate-200 bg-slate-50 px-2 py-2 text-[9px] font-mono shadow-inner rounded-sm">
+                      <p class="uppercase text-slate-500">Sugerido: <span class="font-black text-emerald-700 bg-emerald-50 px-1 py-0.5">{{ recomendacionSeleccionada.departamentoSugerido || 'SIN CAMBIO' }}</span></p>
+                      <div class="mt-1.5 space-y-0.5 bg-white border border-slate-100 p-1.5 min-h-[40px]">
                         @for (item of colaPendienteResumen(); track item.departamento) {
-                          <p class="text-slate-600 uppercase">{{ item.departamento }}: <span class="font-black">{{ item.cantidad }}</span></p>
+                          <p class="text-slate-600 uppercase flex justify-between"><span>{{ item.departamento }}:</span> <span class="font-black text-slate-900">{{ item.cantidad }}</span></p>
+                        } @empty {
+                          <span class="text-slate-400">Cola vacía</span>
                         }
                       </div>
                       @if (puedeAplicarRecomendacion()) {
                         <button (click)="aplicarRecomendacionSeleccionada()" [disabled]="loadingOperacion"
-                          class="mt-2 w-full border-2 border-slate-900 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed">APLICAR SUGERENCIA</button>
+                          class="mt-2 w-full border-2 border-slate-900 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-[2px_2px_0_0_var(--theme-border-text-color)] flex items-center justify-center text-center">APLICAR SUGERENCIA</button>
                       }
                     </div>
                   }

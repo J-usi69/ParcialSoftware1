@@ -11,6 +11,6 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor])),
-    { provide: BASE_PATH, useValue: '' }
+    { provide: BASE_PATH, useValue: 'http://localhost:8080' }
   ]
 };
