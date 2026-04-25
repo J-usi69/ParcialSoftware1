@@ -44,6 +44,10 @@ export const routes: Routes = [
       {
         path: 'bpmn',
         loadComponent: () => import('./pages/workflow-bpmn/workflow-bpmn.component').then(m => m.WorkflowBpmnComponent)
+      },
+            {
+        path: 'workflow',
+        loadComponent: () => import('./pages/workflow-board/workflow-board.component').then(m => m.WorkflowBoardComponent)
       }
     ]
   },

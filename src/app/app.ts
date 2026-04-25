@@ -1,28 +1,29 @@
-import { Component, effect, inject, OnDestroy, signal, computed } from '@angular/core';
+import { Component, effect, inject, signal, computed } from '@angular/core';
 import { RouterOutlet, Router, RouterLink, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
 import { ChatWidgetComponent } from './components/chat-widget/chat-widget.component';
 import { OnlineUsersWidgetComponent, OnlineUser } from './components/online-users-widget/online-users-widget.component';
+import { PwaInstallBannerComponent } from './components/pwa-install-banner/pwa-install-banner.component';
 import { AuthService } from './auth/auth.service';
 import { WorkflowSupportService } from './workflow/workflow-support.service';
 import { BASE_PATH } from './api/variables';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, ChatWidgetComponent, OnlineUsersWidgetComponent],
+  imports: [RouterOutlet, RouterLink, ChatWidgetComponent, OnlineUsersWidgetComponent, PwaInstallBannerComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App implements OnDestroy {
+export class App {
   private static readonly FULL_BLEED_ROUTES = ['/mapa-avanzado', '/bpmn'];
 
   authService = inject(AuthService);
   router = inject(Router);
   basePath = inject(BASE_PATH);
   private workflowSupportService = inject(WorkflowSupportService);
-  private presenceHeartbeatTimer: ReturnType<typeof setInterval> | null = null;
 
   protected readonly title = signal('workflow-frontend-angular');
+  mobileMenuOpen = signal(false);
   private readonly _isFullBleed = signal(false);
   isFullBleedRoute = this._isFullBleed.asReadonly();
 
@@ -55,51 +56,28 @@ export class App implements OnDestroy {
       );
     });
 
-    effect(() => {
+    effect((onCleanup) => {
       const user = this.authService.currentUser();
 
       if (user) {
-        this.iniciarHeartbeatPresencia();
-      } else {
-        this.detenerHeartbeatPresencia();
+        this.enviarHeartbeatPresencia();
+        this.workflowSupportService.actualizarResumenLocal();
+        
+        const timerId = setInterval(() => {
+          this.enviarHeartbeatPresencia();
+          this.workflowSupportService.actualizarResumenLocal();
+        }, 5000);
+        
+        onCleanup(() => clearInterval(timerId));
       }
     });
   }
 
   logout() {
-    this.detenerHeartbeatPresencia();
-
     this.workflowSupportService.cerrarSesionPresencia().subscribe({
       next: () => this.finalizarLogout(),
       error: () => this.finalizarLogout()
     });
-  }
-
-  ngOnDestroy() {
-    this.detenerHeartbeatPresencia();
-  }
-
-  private iniciarHeartbeatPresencia() {
-    if (this.presenceHeartbeatTimer) {
-      return;
-    }
-
-    this.enviarHeartbeatPresencia();
-    this.workflowSupportService.actualizarResumenLocal();
-    
-    this.presenceHeartbeatTimer = setInterval(() => {
-      this.enviarHeartbeatPresencia();
-      this.workflowSupportService.actualizarResumenLocal();
-    }, 5000);
-  }
-
-  private detenerHeartbeatPresencia() {
-    if (!this.presenceHeartbeatTimer) {
-      return;
-    }
-
-    clearInterval(this.presenceHeartbeatTimer);
-    this.presenceHeartbeatTimer = null;
   }
 
   private enviarHeartbeatPresencia() {

@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormField, form, submit, required, minLength, maxLength } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { WorkflowDepartamentalService } from '../../api/api/workflowDepartamental.service';
 import { CrearSolicitudRequest } from '../../api/model/crearSolicitudRequest';
@@ -12,11 +13,10 @@ import { BASE_PATH } from '../../api/variables';
 @Component({
   selector: 'app-crear-solicitud',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, DatePipe],
+  imports: [FormField, RouterLink, DatePipe],
   templateUrl: './crear-solicitud.component.html'
 })
 export class CrearSolicitudComponent implements OnInit {
-  private fb = inject(FormBuilder);
   private workflowService = inject(WorkflowDepartamentalService);
   private router = inject(Router);
   private authService = inject(AuthService);
@@ -36,11 +36,24 @@ export class CrearSolicitudComponent implements OnInit {
     BAJA: 72
   };
 
-  form = this.fb.nonNullable.group({
-    titulo: this.fb.nonNullable.control('', [Validators.required, Validators.minLength(5), Validators.maxLength(200)]),
-    descripcion: this.fb.nonNullable.control('', [Validators.required, Validators.minLength(10), Validators.maxLength(2000)]),
-    prioridad: this.fb.nonNullable.control('MEDIA' as CrearSolicitudRequest.PrioridadEnum, Validators.required),
-    departamentoDestino: this.fb.nonNullable.control('Sistemas', Validators.required)
+  model = signal({
+    titulo: '',
+    descripcion: '',
+    prioridad: 'MEDIA' as CrearSolicitudRequest.PrioridadEnum,
+    departamentoDestino: 'Sistemas'
+  });
+
+  solicitudForm = form(this.model, (s) => {
+    required(s.titulo);
+    minLength(s.titulo, 5);
+    maxLength(s.titulo, 200);
+
+    required(s.descripcion);
+    minLength(s.descripcion, 10);
+    maxLength(s.descripcion, 2000);
+
+    required(s.prioridad);
+    required(s.departamentoDestino);
   });
 
   isSubmitting = false;
@@ -65,30 +78,20 @@ export class CrearSolicitudComponent implements OnInit {
   );
 
   /** SLA preview based on selected priority */
-  slaPreview = signal<{ horas: number; fechaLimite: Date; etiqueta: string }>({
-    horas: 24,
-    fechaLimite: new Date(Date.now() + 24 * 3600 * 1000),
-    etiqueta: '1 día'
+  slaPreview = computed(() => {
+    const prioridad = this.model().prioridad ?? 'MEDIA';
+    const horas = this.SLA_HORAS[prioridad] ?? 24;
+    const limite = new Date(Date.now() + horas * 3600 * 1000);
+    return {
+      horas,
+      fechaLimite: limite,
+      etiqueta: this.formatearFechaRelativa(horas)
+    };
   });
 
   ngOnInit() {
     this.cargarCatalogoDepartamentos();
     this.sincronizarDepartamentoPredeterminado();
-
-    // Actualizar preview de SLA reactivamente cuando cambia la prioridad
-    this.form.controls.prioridad.valueChanges.subscribe((prioridad) => {
-      const horas = this.SLA_HORAS[prioridad] ?? 24;
-      const limite = new Date(Date.now() + horas * 3600 * 1000);
-      this.slaPreview.set({
-        horas,
-        fechaLimite: limite,
-        etiqueta: this.formatearFechaRelativa(horas)
-      });
-    });
-    
-    // Disparar valor inicial
-    const valInicial = this.form.controls.prioridad.value;
-    this.form.controls.prioridad.setValue(valInicial, { emitEvent: true });
   }
 
   private cargarCatalogoDepartamentos() {
@@ -114,7 +117,7 @@ export class CrearSolicitudComponent implements OnInit {
       ? user.departamento
       : catalogo[0];
 
-    this.form.patchValue({ departamentoDestino: sugerido || 'Sistemas' });
+    this.model.update(m => ({ ...m, departamentoDestino: sugerido || 'Sistemas' }));
   }
 
   /** Handle file input change */
@@ -174,24 +177,21 @@ export class CrearSolicitudComponent implements OnInit {
   }
 
   onSubmit() {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
+    submit(this.solicitudForm, async () => {
+      this.submitError = '';
+      this.isSubmitting = true;
+      const raw = this.model();
 
-    this.submitError = '';
-    this.isSubmitting = true;
-    const raw = this.form.getRawValue();
+      const archivos = this.archivosSeleccionados();
 
-    const archivos = this.archivosSeleccionados();
-
-    if (archivos.length > 0) {
-      // Use multipart endpoint
-      this.enviarConArchivos(raw, archivos);
-    } else {
-      // Use JSON endpoint
-      this.enviarSinArchivos(raw);
-    }
+      if (archivos.length > 0) {
+        // Use multipart endpoint
+        this.enviarConArchivos(raw, archivos);
+      } else {
+        // Use JSON endpoint
+        this.enviarSinArchivos(raw);
+      }
+    });
   }
 
   private enviarSinArchivos(raw: { titulo: string; descripcion: string; prioridad: CrearSolicitudRequest.PrioridadEnum; departamentoDestino: string }) {

@@ -1,0 +1,231 @@
+<!-- ═══════════════════════════════════════════════════════════════════════
+     AI COPILOT PANEL — Template
+     Proactive intelligence panel for the Workflow Map sidebar.
+     ═══════════════════════════════════════════════════════════════════════ -->
+
+<div class="copilot-root" [class.copilot-expanded]="isExpanded()">
+
+  <!-- ── HEADER ── -->
+  <div class="copilot-header">
+    <div class="copilot-header-left">
+      <div class="copilot-neural-icon">
+        <div class="neural-ring"></div>
+        <div class="neural-ring neural-ring-2"></div>
+        <div class="neural-core" [class.neural-active]="isThinking()"></div>
+      </div>
+      <div>
+        <h3 class="copilot-title">AI COPILOT</h3>
+        <p class="copilot-subtitle">NEURAL_ENGINE v3.0</p>
+      </div>
+    </div>
+    <div class="copilot-header-right">
+      <span class="copilot-status-dot" [class.dot-active]="!isThinking()" [class.dot-thinking]="isThinking()"></span>
+      <button class="copilot-tab-btn" (click)="cycleView()" [title]="'Cambiar vista'">
+        {{ activeView() === 'pulse' ? '[ P ]' : activeView() === 'insights' ? '[ I ]' : activeView() === 'actions' ? '[ A ]' : '[ C ]' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── NAVIGATION TABS ── -->
+  <div class="copilot-tabs">
+    <button class="copilot-tab" [class.tab-active]="activeView() === 'pulse'" (click)="activeView.set('pulse')">
+      <span class="tab-icon">[ P ]</span> PULSE
+    </button>
+    <button class="copilot-tab" [class.tab-active]="activeView() === 'insights'" (click)="activeView.set('insights')">
+      <span class="tab-icon">[ I ]</span> INSIGHTS
+      @if (activeInsightsCount() > 0) {
+        <span class="tab-badge" [class.badge-critical]="hasCriticalInsights()">{{ activeInsightsCount() }}</span>
+      }
+    </button>
+    <button class="copilot-tab" [class.tab-active]="activeView() === 'actions'" (click)="activeView.set('actions')">
+      <span class="tab-icon">[ A ]</span> ACCIONES
+    </button>
+    <button class="copilot-tab" [class.tab-active]="activeView() === 'chat'" (click)="activeView.set('chat')">
+      <span class="tab-icon">[ C ]</span> CHAT
+    </button>
+  </div>
+
+  <!-- ── CONTENT AREA ── -->
+  <div class="copilot-content">
+
+    <!-- ═══ PULSE VIEW ═══ -->
+    @if (activeView() === 'pulse') {
+      <div class="pulse-view">
+        <!-- Overall Score Ring -->
+        <div class="pulse-score-container">
+          <div class="pulse-ring-wrapper">
+            <svg class="pulse-ring-svg" viewBox="0 0 120 120">
+              <circle class="pulse-ring-bg" cx="60" cy="60" r="52" />
+              <circle class="pulse-ring-fill"
+                      cx="60" cy="60" r="52"
+                      [attr.stroke-dasharray]="ringDashArray()"
+                      [attr.stroke-dashoffset]="ringDashOffset()"
+                      [class.ring-critical]="systemPulse().overallScore < 50"
+                      [class.ring-warning]="systemPulse().overallScore >= 50 && systemPulse().overallScore < 75"
+                      [class.ring-good]="systemPulse().overallScore >= 75" />
+            </svg>
+            <div class="pulse-ring-label">
+              <span class="pulse-score-value">{{ systemPulse().overallScore }}</span>
+              <span class="pulse-score-unit">HEALTH</span>
+            </div>
+          </div>
+          <div class="pulse-trend">
+            <span class="trend-icon" [class.trend-up]="systemPulse().trend === 'improving'" [class.trend-down]="systemPulse().trend === 'degrading'">
+              {{ systemPulse().trend === 'improving' ? '[+]' : systemPulse().trend === 'degrading' ? '[-]' : '[=]' }}
+            </span>
+            <span class="trend-label">{{ systemPulse().trend === 'improving' ? 'MEJORANDO' : systemPulse().trend === 'degrading' ? 'DEGRADANDO' : 'ESTABLE' }}</span>
+          </div>
+        </div>
+
+        <!-- Metric Grid -->
+        <div class="pulse-metrics">
+          <div class="pulse-metric" [class.metric-danger]="systemPulse().overdueCount > 0">
+            <span class="metric-value">{{ systemPulse().slaCompliance }}%</span>
+            <span class="metric-label">SLA OK</span>
+          </div>
+          <div class="pulse-metric">
+            <span class="metric-value">{{ systemPulse().activeLoad }}</span>
+            <span class="metric-label">ACTIVAS</span>
+          </div>
+          <div class="pulse-metric" [class.metric-danger]="systemPulse().urgentCount > 0">
+            <span class="metric-value">{{ systemPulse().urgentCount }}</span>
+            <span class="metric-label">URGENTES</span>
+          </div>
+          <div class="pulse-metric" [class.metric-danger]="systemPulse().overdueCount > 0">
+            <span class="metric-value">{{ systemPulse().overdueCount }}</span>
+            <span class="metric-label">VENCIDOS</span>
+          </div>
+          <div class="pulse-metric" [class.metric-warn]="systemPulse().atRiskCount > 0">
+            <span class="metric-value">{{ systemPulse().atRiskCount }}</span>
+            <span class="metric-label">EN RIESGO</span>
+          </div>
+          <div class="pulse-metric">
+            <span class="metric-value">{{ systemPulse().onlineCollaborators }}</span>
+            <span class="metric-label">ONLINE</span>
+          </div>
+        </div>
+
+        <!-- Bottleneck Bar -->
+        <div class="pulse-bottleneck">
+          <div class="bottleneck-header">
+            <span class="bottleneck-label">RIESGO CUELLO BOTELLA</span>
+            <span class="bottleneck-value">{{ systemPulse().bottleneckRisk }}%</span>
+          </div>
+          <div class="bottleneck-bar">
+            <div class="bottleneck-fill"
+                 [style.width.%]="systemPulse().bottleneckRisk"
+                 [class.fill-low]="systemPulse().bottleneckRisk < 30"
+                 [class.fill-medium]="systemPulse().bottleneckRisk >= 30 && systemPulse().bottleneckRisk < 60"
+                 [class.fill-high]="systemPulse().bottleneckRisk >= 60"></div>
+          </div>
+        </div>
+
+        <!-- Department Mini-bars -->
+        <div class="pulse-departments">
+          <span class="dept-section-title">CARGA POR DEPARTAMENTO</span>
+          @for (lane of laneStats(); track lane.departamento) {
+            <button class="dept-bar-row" (click)="onFocusLane(lane.departamento)">
+              <span class="dept-name">{{ lane.departamento }}</span>
+              <div class="dept-bar-container">
+                <div class="dept-bar-segment dept-bar-pending" [style.flex]="lane.pendientes"></div>
+                <div class="dept-bar-segment dept-bar-review" [style.flex]="lane.enRevision"></div>
+                <div class="dept-bar-segment dept-bar-approved" [style.flex]="lane.aprobados"></div>
+                <div class="dept-bar-segment dept-bar-rejected" [style.flex]="lane.rechazados"></div>
+              </div>
+              <span class="dept-total">{{ lane.total }}</span>
+            </button>
+          } @empty {
+            <div class="empty-state">Sin departamentos activos</div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ═══ INSIGHTS VIEW ═══ -->
+    @if (activeView() === 'insights') {
+      <div class="insights-view">
+        @for (insight of visibleInsights(); track insight.id) {
+          <div class="insight-card" [class]="'insight-' + insight.severity"
+               [class.insight-entering]="!insight.dismissed">
+            <div class="insight-header">
+              <span class="insight-severity-dot"></span>
+              <span class="insight-category">{{ formatCategory(insight.category) }}</span>
+              @if (insight.metric) {
+                <span class="insight-metric">{{ insight.metric }}</span>
+              }
+            </div>
+            <h4 class="insight-title">{{ insight.title }}</h4>
+            <p class="insight-description">{{ insight.description }}</p>
+            @if (insight.actionLabel && insight.actionCommand) {
+              <button class="insight-action-btn" (click)="executeInsightAction(insight)">
+                [ RUN ] {{ insight.actionLabel }}
+              </button>
+            }
+          </div>
+        } @empty {
+          <div class="empty-state">
+            <span class="empty-icon">[ OK ]</span>
+            <p>Sin alertas activas</p>
+            <p class="empty-sub">El sistema opera normalmente</p>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ═══ ACTIONS VIEW ═══ -->
+    @if (activeView() === 'actions') {
+      <div class="actions-view">
+        <p class="actions-hint">Comandos de un click. La IA ejecuta la acción directamente.</p>
+        @for (action of quickActions(); track action.id) {
+          <button class="action-card" [class]="'action-' + action.color"
+                  (click)="executeQuickAction(action)" [disabled]="isThinking()">
+            <div class="action-icon-box">{{ action.icon }}</div>
+            <div class="action-info">
+              <span class="action-label">{{ action.label }}</span>
+              <span class="action-desc">{{ action.description }}</span>
+            </div>
+            <span class="action-arrow">>></span>
+          </button>
+        }
+      </div>
+    }
+
+    <!-- ═══ CHAT VIEW ═══ -->
+    @if (activeView() === 'chat') {
+      <div class="chat-view">
+        <div class="chat-messages" #chatScroll>
+          @for (msg of chatMessages(); track msg.id) {
+            <div class="chat-msg" [class.chat-msg-ai]="msg.isAi" [class.chat-msg-user]="!msg.isAi"
+                 [class.chat-msg-error]="msg.kind === 'error'" [class.chat-msg-success]="msg.kind === 'success'">
+              <span class="chat-msg-label">{{ msg.isAi ? 'COPILOT >' : 'TÚ >' }}</span>
+              <div class="chat-msg-text">{{ msg.text }}</div>
+            </div>
+          }
+          @if (isThinking()) {
+            <div class="chat-thinking">
+              <div class="thinking-dots">
+                <span class="thinking-dot"></span>
+                <span class="thinking-dot"></span>
+                <span class="thinking-dot"></span>
+              </div>
+              <span class="thinking-label">Procesando...</span>
+            </div>
+          }
+        </div>
+        <div class="chat-input-bar">
+          <input #chatInput
+                 (keyup.enter)="sendChat(chatInput.value); chatInput.value=''"
+                 [disabled]="isThinking()"
+                 type="text"
+                 placeholder="Instrucción al Copilot..."
+                 class="chat-input" />
+          <button class="chat-send-btn"
+                  (click)="sendChat(chatInput.value); chatInput.value=''"
+                  [disabled]="isThinking()">
+            [ SEND ]
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

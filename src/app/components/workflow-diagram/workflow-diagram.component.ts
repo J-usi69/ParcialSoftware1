@@ -156,11 +156,17 @@ export class WorkflowDiagramComponent {
     ['workflow-state', WorkflowNodeComponent]
   ]);
 
+  private lastStatsJson = '';
+
   constructor() {
     effect(() => {
       const s = this.stats();
       if (s && Object.keys(s).length > 0) {
+        const currentJson = JSON.stringify(s);
+        if (currentJson === this.lastStatsJson) return;
+
         untracked(() => {
+          this.lastStatsJson = currentJson;
           this.diagramModel.set(
             this.diagramService.buildModel(s, this.injector)
           );

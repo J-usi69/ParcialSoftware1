@@ -10,31 +10,31 @@
     </div>
   </div>
 
-  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-6 border-2 border-slate-900 bg-white p-8 shadow-[8px_8px_0_0_var(--theme-border-text-color)]">
+  <form (submit)="onSubmit(); $event.preventDefault()" class="flex flex-col gap-6 border-2 border-slate-900 bg-white p-8 shadow-[8px_8px_0_0_var(--theme-border-text-color)]">
     
     <!-- Title -->
     <div class="flex flex-col gap-2 relative">
-      <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">TITLE_</label>
-      <input type="text" formControlName="titulo" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-sm text-slate-900 font-bold placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono" placeholder="INPUT TITLE_..." />
-      @if (form.controls.titulo.touched && form.controls.titulo.invalid) {
-        <p class="text-[10px] font-bold uppercase tracking-wider text-red-600">TITLE_INVALID_ (5-200)</p>
+      <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">TITLE_</label>
+      <input type="text" [formField]="solicitudForm.titulo" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-sm text-slate-900 font-bold placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono" placeholder="INPUT TITLE_..." />
+      @if (solicitudForm.titulo().touched() && solicitudForm.titulo().invalid()) {
+        <p class="text-[12px] font-bold uppercase tracking-wider text-red-600">TITLE_INVALID_ (5-200)</p>
       }
     </div>
 
     <!-- Description -->
     <div class="flex flex-col gap-2 relative">
-      <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">DESCRIPTION_PAYLOAD_</label>
-      <textarea rows="4" formControlName="descripcion" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-sm text-slate-900 font-medium placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all resize-none font-mono" placeholder="DETAILS_..."></textarea>
-      @if (form.controls.descripcion.touched && form.controls.descripcion.invalid) {
-        <p class="text-[10px] font-bold uppercase tracking-wider text-red-600">DESCRIPTION_INVALID_ (10-2000)</p>
+      <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">DESCRIPTION_PAYLOAD_</label>
+      <textarea rows="4" [formField]="solicitudForm.descripcion" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-sm text-slate-900 font-medium placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all resize-none font-mono" placeholder="DETAILS_..."></textarea>
+      @if (solicitudForm.descripcion().touched() && solicitudForm.descripcion().invalid()) {
+        <p class="text-[12px] font-bold uppercase tracking-wider text-red-600">DESCRIPTION_INVALID_ (10-2000)</p>
       }
     </div>
 
     <!-- Priority + Department Row -->
     <div class="grid grid-cols-2 gap-6">
       <div class="flex flex-col gap-2 relative">
-        <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">PRIORITY_LEVEL_</label>
-        <select formControlName="prioridad" class="appearance-none border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono">
+        <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">PRIORITY_LEVEL_</label>
+        <select [formField]="solicitudForm.prioridad" class="appearance-none border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono">
           <option value="BAJA">L1_BAJA</option>
           <option value="MEDIA">L2_MEDIA</option>
           <option value="ALTA">L3_ALTA</option>
@@ -43,8 +43,8 @@
       </div>
       
       <div class="flex flex-col gap-2 relative">
-        <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">TARGET_NODE_</label>
-        <select formControlName="departamentoDestino" class="appearance-none border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono">
+        <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">TARGET_NODE_</label>
+        <select [formField]="solicitudForm.departamentoDestino" class="appearance-none border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono">
           @for (departamento of departamentosCatalogo; track departamento) {
             <option [value]="departamento">{{ departamento }}</option>
           }
@@ -55,8 +55,8 @@
     <!-- SLA Time Preview -->
     <div class="border-2 border-slate-900 bg-slate-50 p-4">
       <div class="flex items-center justify-between mb-2">
-        <span class="text-[10px] font-bold uppercase tracking-widest text-slate-500">SLA_TIME_ESTIMATE_</span>
-        <span class="text-[10px] font-bold uppercase tracking-widest text-blue-600">TIEMPO_LIMITE</span>
+        <span class="text-[12px] font-bold uppercase tracking-widest text-slate-500">SLA_TIME_ESTIMATE_</span>
+        <span class="text-[12px] font-bold uppercase tracking-widest text-blue-600">TIEMPO_LIMITE</span>
       </div>
       <div class="flex items-center gap-4">
         <div class="flex items-center gap-2">
@@ -68,12 +68,12 @@
         </div>
         <div class="h-6 w-px bg-slate-300"></div>
         <div class="flex flex-col">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">PLAZO_</span>
+          <span class="text-[12px] font-bold uppercase tracking-wider text-slate-500">PLAZO_</span>
           <span class="text-xs font-bold text-slate-700">{{ slaPreview().etiqueta }}</span>
         </div>
         <div class="h-6 w-px bg-slate-300"></div>
         <div class="flex flex-col">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">VENCE_APROX_</span>
+          <span class="text-[12px] font-bold uppercase tracking-wider text-slate-500">VENCE_APROX_</span>
           <span class="text-xs font-bold text-slate-700 tabular-nums">{{ slaPreview().fechaLimite | date:'dd/MM HH:mm' }}</span>
         </div>
       </div>
@@ -92,7 +92,7 @@
 
     <!-- File Upload Area -->
     <div class="flex flex-col gap-3">
-      <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">ARCHIVOS_ADJUNTOS_ (OPCIONAL)</label>
+      <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">ARCHIVOS_ADJUNTOS_ (OPCIONAL)</label>
       
       <!-- Dropzone -->
       <div class="border-2 border-dashed border-slate-400 hover:border-blue-600 hover:bg-blue-50/30 transition-all p-6 text-center cursor-pointer relative">
@@ -109,13 +109,13 @@
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
           <span class="text-xs font-bold uppercase tracking-wider text-slate-500">CLICK O ARRASTRA ARCHIVOS AQUI</span>
-          <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400">PDF, IMG, WORD, EXCEL, TXT — MAX 10MB</span>
+          <span class="text-[13px] font-bold uppercase tracking-wider text-slate-400">PDF, IMG, WORD, EXCEL, TXT — MAX 10MB</span>
         </div>
       </div>
 
       <!-- Error -->
       @if (errorArchivo()) {
-        <div class="border-2 border-red-600 bg-red-50 px-3 py-2 text-[10px] font-bold text-red-700 uppercase tracking-wider">
+        <div class="border-2 border-red-600 bg-red-50 px-3 py-2 text-[12px] font-bold text-red-700 uppercase tracking-wider">
           {{ errorArchivo() }}
         </div>
       }
@@ -126,11 +126,11 @@
           @for (archivo of archivosSeleccionados(); track $index) {
             <div class="flex items-center gap-3 border-2 border-slate-900 bg-white p-2.5">
               <div class="border-2 border-slate-900 bg-slate-100 px-2 py-1">
-                <span class="text-[9px] font-black text-slate-700">{{ getFileTypeLabel(archivo.type) }}</span>
+                <span class="text-[13px] font-black text-slate-700">{{ getFileTypeLabel(archivo.type) }}</span>
               </div>
               <div class="flex flex-col flex-1 min-w-0">
                 <span class="text-xs font-bold text-slate-900 truncate">{{ archivo.name }}</span>
-                <span class="text-[9px] font-bold text-slate-500 uppercase">{{ formatFileSize(archivo.size) }}</span>
+                <span class="text-[13px] font-bold text-slate-500 uppercase">{{ formatFileSize(archivo.size) }}</span>
               </div>
               <button type="button" (click)="removeFile($index)" class="border-2 border-slate-900 bg-white hover:bg-red-50 hover:border-red-600 p-1 transition-all">
                 <svg class="w-3 h-3 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -139,7 +139,7 @@
               </button>
             </div>
           }
-          <div class="text-[9px] font-bold text-slate-500 uppercase tracking-wider text-right">
+          <div class="text-[13px] font-bold text-slate-500 uppercase tracking-wider text-right">
             TOTAL: {{ archivosSeleccionados().length }} archivo(s) — {{ formatFileSize(totalSize()) }}
           </div>
         </div>
@@ -155,7 +155,7 @@
     
     <!-- Submit button -->
     <div class="mt-6 flex justify-end">
-      <button type="submit" [disabled]="form.invalid || isSubmitting" class="border-2 border-slate-900 bg-slate-900 px-6 py-3 text-xs font-bold tracking-widest text-white transition-all hover:bg-slate-800 disabled:opacity-50 disabled:pointer-events-none hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#3b82f6]">
+      <button type="submit" [disabled]="solicitudForm().invalid() || isSubmitting" class="border-2 border-slate-900 bg-slate-900 px-6 py-3 text-xs font-bold tracking-widest text-white transition-all hover:bg-slate-800 disabled:opacity-50 disabled:pointer-events-none hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#3b82f6]">
         @if(isSubmitting) {
           PROCESSING...
         } @else {

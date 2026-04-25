@@ -1,6 +1,9 @@
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, effect } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { SelectionGestureEndedEvent } from 'ng-diagram';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { of } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
+import { FormsModule } from '@angular/forms';
 import { WorkflowDepartamentalService } from '../../api/api/workflowDepartamental.service';
 import { SolicitudResponse } from '../../api/model/solicitudResponse';
 import { DatePipe } from '@angular/common';
@@ -26,24 +29,78 @@ import { FlowInspectorComponent } from '../../components/flow-inspector/flow-ins
   imports: [
     DatePipe,
     RouterLink,
-    ReactiveFormsModule,
+    FormsModule,
     WorkflowDiagramComponent,
     FlowInspectorComponent
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
-export class DashboardComponent implements OnInit, OnDestroy {
+export class DashboardComponent implements OnInit {
   private workflowService = inject(WorkflowDepartamentalService);
   private workflowSupportService = inject(WorkflowSupportService);
   private diagramService = inject(WorkflowDiagramService);
-  private fb = inject(FormBuilder);
   private router = inject(Router);
   authService = inject(AuthService);
 
-  private dataRefreshTimer: ReturnType<typeof setInterval> | null = null;
+  // Reactivity states
+  private pollTick = signal(0);
+  searchQuery = signal<string>('');
+  searchInputValue = signal<string>('');
 
-  solicitudesBase = signal<SolicitudResponse[]>([]);
+  estadisticasResource = rxResource({
+    params: () => {
+      const user = this.authService.currentUser();
+      const tick = this.pollTick();
+      return { user, tick };
+    },
+    stream: ({params}) => {
+      if (!params.user) return of({ datos: {} } as any);
+      return this.workflowService.obtenerEstadisticas();
+    }
+  });
+
+  metadata = computed(() => (this.estadisticasResource.value() as any)?.datos || {});
+
+  solicitudesResource = rxResource({
+    params: () => {
+      const user = this.authService.currentUser();
+      const tick = this.pollTick();
+      const query = this.searchQuery();
+      return { user, tick, query };
+    },
+    stream: ({params}) => {
+      const { user, query } = params;
+      if (!user) return of({ datos: [] } as any);
+
+      if (query && query.trim() !== '') {
+        const q = query.trim();
+        return this.workflowService.buscarPorTitulo(q).pipe(
+          switchMap(res => {
+            if (res.datos && res.datos.length > 0) return of(res);
+            return this.workflowService.obtenerPorCodigo(q.toUpperCase()).pipe(
+              map(resCod => ({ datos: resCod.datos ? [resCod.datos] : [] }))
+            );
+          }),
+          catchError(() => of({ datos: [] }))
+        );
+      }
+
+      if (user.rol === 'SOLICITANTE') {
+        return this.workflowService.listarPorUsuario(user.username);
+      } else if (user.rol === 'REVISOR') {
+        return this.workflowService.listarPorDepartamento(user.departamento);
+      } else {
+        return this.workflowService.listarTodas();
+      }
+    }
+  });
+
+  solicitudesBase = computed(() => {
+    const raw = (this.solicitudesResource.value() as any)?.datos || [];
+    return this.ordenarSolicitudes(raw);
+  });
+
   solicitudes = computed(() => {
     const estadoFiltrado = this.filtroEstadoTabla();
     const base = this.solicitudesBase();
@@ -53,7 +110,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return base.filter((solicitud) => solicitud.estado === estadoFiltrado);
   });
 
-  metadata = signal<Record<string, any>>({});
   private prioridadPeso: Record<string, number> = {
     URGENTE: 0,
     ALTA: 1,
@@ -165,98 +221,23 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.diagramService.buildDetalleTransicion(transicion, this.contadoresEstado());
   });
 
-  searchControl = this.fb.control('');
+  
+
+  constructor() {
+    effect((onCleanup) => {
+      const timerId = setInterval(() => {
+        this.pollTick.update(t => t + 1);
+      }, 30000); // Polling cada 30 segundos en lugar de 5 para evitar parpadeos excesivos
+
+      onCleanup(() => clearInterval(timerId));
+    });
+  }
 
   ngOnInit() {
-    this.cargarEstadisticas();
-    this.cargarSolicitudes();
-
-    this.dataRefreshTimer = setInterval(() => {
-      this.cargarEstadisticas();
-      this.cargarSolicitudes();
-    }, 5000);
-  }
-
-  ngOnDestroy() {
-    if (this.dataRefreshTimer) {
-      clearInterval(this.dataRefreshTimer);
-    }
-  }
-
-  cargarEstadisticas() {
-    const user = this.authService.currentUser();
-    if (!user) return;
-
-    this.workflowService.obtenerEstadisticas().subscribe({
-      next: (res) => {
-        if (res.datos) {
-          const currentMetadataJSON = JSON.stringify(this.metadata());
-          const newMetadataJSON = JSON.stringify(res.datos);
-          
-          if (currentMetadataJSON !== newMetadataJSON) {
-            this.metadata.set(res.datos);
-          }
-        }
-      },
-      error: (err) => console.error('Error fetching stats', err)
-    });
-  }
-
-  cargarSolicitudes() {
-    const user = this.authService.currentUser();
-    if (!user) return;
-
-    let obs;
-    if (user.rol === 'SOLICITANTE') {
-      obs = this.workflowService.listarPorUsuario(user.username);
-    } else if (user.rol === 'REVISOR') {
-      obs = this.workflowService.listarPorDepartamento(user.departamento);
-    } else {
-      obs = this.workflowService.listarTodas();
-    }
-
-    obs.subscribe({
-      next: (res) => {
-        if (res.datos) {
-          const sorted = this.ordenarSolicitudes(res.datos);
-          const currentBaseJSON = JSON.stringify(this.solicitudesBase());
-          const newBaseJSON = JSON.stringify(sorted);
-          
-          if (currentBaseJSON !== newBaseJSON) {
-            this.solicitudesBase.set(sorted);
-          }
-        }
-      },
-      error: (err) => console.error('Error fetching solicitudes', err)
-    });
   }
 
   buscarSolicitudes() {
-    const query = this.searchControl.value;
-    if (!query || query.trim() === '') {
-      this.cargarSolicitudes();
-      return;
-    }
-
-    this.workflowService.buscarPorTitulo(query.trim()).subscribe({
-      next: (res) => {
-        if (res.datos && res.datos.length > 0) {
-          this.solicitudesBase.set(this.ordenarSolicitudes(res.datos));
-        } else {
-          this.workflowService.obtenerPorCodigo(query.trim().toUpperCase()).subscribe({
-            next: (resCod) => {
-              if (resCod.datos) {
-                this.solicitudesBase.set([resCod.datos as SolicitudResponse]);
-              } else {
-                this.solicitudesBase.set([]);
-              }
-            },
-            error: () => this.solicitudesBase.set([])
-          });
-        }
-      },
-      error: (err) => console.error('Error searching', err)
-    });
+    this.searchQuery.set(this.searchInputValue() || '');
   }
 
   onDiagramSelectionEnded(event: SelectionGestureEndedEvent) {

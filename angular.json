@@ -29,7 +29,9 @@
               "src/styles.css",
               "node_modules/diagram-js/assets/diagram-js.css",
               "node_modules/bpmn-js/dist/assets/bpmn-js.css",
-              "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css"
+              "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css",
+              "node_modules/diagram-js-minimap/assets/diagram-js-minimap.css",
+              "node_modules/@foblex/flow/styles/default.scss"
             ]
           },
           "configurations": {
@@ -42,16 +44,33 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "30kB",
+                  "maximumError": "60kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "serviceWorker": "ngsw-config.json",
+              "styles": [
+                "src/styles.css",
+                "node_modules/diagram-js/assets/diagram-js.css",
+                "node_modules/bpmn-js/dist/assets/bpmn-js.css",
+                "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css",
+                "node_modules/diagram-js-minimap/assets/diagram-js-minimap.css",
+                "node_modules/@foblex/flow/styles/default.scss"
+              ]
             },
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "styles": [
+                "src/styles.css",
+                "node_modules/diagram-js/assets/diagram-js.css",
+                "node_modules/bpmn-js/dist/assets/bpmn-js.css",
+                "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css",
+                "node_modules/diagram-js-minimap/assets/diagram-js-minimap.css",
+                "node_modules/@foblex/flow/styles/default.scss"
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -69,7 +88,17 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "styles": [
+              "src/styles.css",
+              "node_modules/diagram-js/assets/diagram-js.css",
+              "node_modules/bpmn-js/dist/assets/bpmn-js.css",
+              "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css",
+              "node_modules/diagram-js-minimap/assets/diagram-js-minimap.css",
+              "node_modules/@foblex/flow/styles/default.scss"
+            ]
+          }
         }
       }
     }

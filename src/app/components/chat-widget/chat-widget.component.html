@@ -1,96 +1,51 @@
-<div class="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
+<!-- Floating Container -->
+<div class="fixed bottom-[88px] right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end gap-2">
 
   @if (isOpen()) {
-  <div
-    class="flex h-[450px] w-80 flex-col border-2 border-slate-900 bg-white shadow-[8px_8px_0_0_var(--theme-border-text-color)] transition-all">
-    <div class="flex items-center justify-between border-b-2 border-slate-900 bg-slate-900 p-3 text-white relative">
-      <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider">AI.ASSISTANT_</h3>
-        @if (user()) {
-        <p class="mt-1 text-[10px] font-mono uppercase tracking-wide text-slate-300">
-          {{ user()!.rol }} / {{ user()!.departamento }}
-        </p>
-        }
-      </div>
-      <div class="flex items-center gap-2">
-        <button (click)="expandirChat()" class="text-xs border-slate-500 px-2 hover:text-white transition-colors"
-          title="Abrir en pantalla completa">
-          [ &#x2922; ]
-        </button>
-        <button (click)="toggleChat()" class="text-slate-300 hover:text-white text-lg font-bold px-1">&times;</button>
-      </div>
-    </div>
-
-    <div
-      class="flex-1 overflow-y-auto p-4 flex flex-col gap-3 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIi8+CjxyZWN0IHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNlMmU4ZjAiLz4KPC9zdmc+')]">
-      @for (msg of messages(); track $index) {
-      <div class="flex flex-col max-w-[85%]" [class.self-end]="!msg.isAi" [class.self-start]="msg.isAi">
-        <div class="whitespace-pre-line border-2 p-2 text-sm leading-snug" [class.bg-slate-900]="!msg.isAi"
-          [class.text-white]="!msg.isAi" [class.bg-white]="msg.isAi" [class.text-slate-900]="msg.isAi"
-          [class.border-slate-900]="!msg.isAi || msg.kind !== 'error'"
-          [class.border-red-500]="msg.isAi && msg.kind === 'error'"
-          [class.bg-red-50]="msg.isAi && msg.kind === 'error'">
-          {{ msg.text }}
+    <div class="relative flex flex-col w-[calc(100vw-32px)] sm:w-[420px] h-[60vh] sm:h-[75vh] max-h-[800px] min-h-[350px] sm:min-h-[400px] border-2 border-slate-900 bg-white shadow-[4px_4px_0_0_var(--theme-border-text-color)] sm:shadow-[8px_8px_0_0_var(--theme-border-text-color)] transition-all overflow-hidden">
+      
+      <!-- Top Window Title Bar -->
+      <div class="flex items-center justify-between p-2 pl-3 bg-white border-b-2 border-slate-900 shrink-0">
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-emerald-500 border border-slate-900"></div>
+          <span class="text-[10px] font-black tracking-widest text-slate-900 uppercase">SYS.LINK ACTIVE</span>
         </div>
-
-        @if (msg.isAi && msg.intent) {
-        <span class="mt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-          {{ msg.intent }}
-        </span>
-        }
-      </div>
-      }
-      @if (isLoading()) {
-      <div class="self-start border-2 border-slate-900 bg-white p-2 text-xs font-mono text-slate-500">
-        procesando...
-      </div>
-      }
-    </div>
-
-    <div class="border-t-2 border-slate-900 p-3 bg-white">
-      @if (pendingActionSummary()) {
-      <div class="mb-2 border-2 border-amber-500 bg-amber-50 p-2">
-        <p class="text-[10px] font-bold uppercase tracking-wide text-amber-700">Accion pendiente</p>
-        <p class="mt-1 text-xs text-amber-900">{{ pendingActionSummary() }}</p>
-        <div class="mt-2 flex gap-2">
-          <button type="button" (click)="confirmarAccionPendiente()" [disabled]="isLoading()"
-            class="border-2 border-slate-900 bg-emerald-600 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white hover:bg-emerald-700 disabled:opacity-50">
-            Confirmar
+        <div class="flex items-center gap-2">
+          <button (click)="expandirChat()" class="text-[10px] uppercase font-bold text-slate-500 hover:text-slate-900 transition-colors" title="Abrir en pantalla completa">
+            [ MAX ]
           </button>
-          <button type="button" (click)="cancelarAccionPendiente()" [disabled]="isLoading()"
-            class="border-2 border-slate-900 bg-rose-600 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white hover:bg-rose-700 disabled:opacity-50">
-            Cancelar
-          </button>
+          <button (click)="toggleChat()" class="text-slate-500 hover:text-slate-900 text-lg font-bold px-2 flex items-center justify-center leading-none">&times;</button>
         </div>
       </div>
-      }
 
-      @if (quickCommands().length) {
-      <div class="mb-2 flex flex-wrap gap-1">
-        @for (command of quickCommands(); track command) {
-        <button type="button" (click)="useQuickCommand(command)" [disabled]="isLoading()"
-          class="border border-slate-300 bg-slate-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-700 hover:bg-slate-100 disabled:opacity-50">
-          {{ command }}
-        </button>
-        }
+      <!-- The Core AI Copilot nested component -->
+      <div class="flex-1 min-h-0 bg-slate-50 relative flex flex-col">
+        <app-ai-copilot 
+          class="flex-1 flex flex-col overflow-hidden"
+          [callesData]="callesData()" 
+          [presencia]="presencia()"
+          (copilotEvent)="onCopilotEvent($event)">
+        </app-ai-copilot>
       </div>
-      }
 
-      <form (ngSubmit)="sendMessage()" class="flex gap-2">
-        <input type="text" [(ngModel)]="currentMessage" name="msg" placeholder="Escribe consulta o accion"
-          class="flex-1 border-2 border-slate-900 bg-slate-50 p-2 text-xs font-mono text-slate-900 focus:outline-none focus:bg-white"
-          autocomplete="off" />
-        <button type="submit" [disabled]="isLoading() || !currentMessage().trim()"
-          class="border-2 border-slate-900 bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">
-          [SEND]
-        </button>
-      </form>
     </div>
-  </div>
   }
 
-  <button (click)="toggleChat()"
-    class="flex h-12 w-12 items-center justify-center border-2 border-slate-900 bg-blue-600 text-white shadow-[4px_4px_0_0_var(--theme-border-text-color)] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_0_var(--theme-border-text-color)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none">
-    <span class="text-xs font-bold">AI</span>
+  <!-- Floating Toggle Button -->
+  <button 
+    (click)="toggleChat()"
+    class="relative flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center border-2 border-slate-900 bg-slate-900 text-white shadow-[3px_3px_0_0_#7c3aed] sm:shadow-[4px_4px_0_0_#7c3aed] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_0_#7c3aed] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none group">
+    
+    <!-- Neural glow behind the icon -->
+    <div class="absolute inset-0 bg-[#7c3aed] blur-[8px] opacity-0 group-hover:opacity-40 transition-opacity"></div>
+    
+    <span class="text-xs sm:text-[14px] font-black tracking-widest relative z-10 transition-transform group-hover:scale-110">AI</span>
+    
+    @if (!isOpen()) {
+      <span class="absolute -top-1 -right-1 flex h-3 w-3">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border border-slate-900"></span>
+      </span>
+    }
   </button>
 </div>

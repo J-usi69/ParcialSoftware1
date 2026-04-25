@@ -1,86 +1,86 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { form, FormField, submit, required, minLength, maxLength } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { AdminDepartamentosService, Departamento } from '../../admin/admin-departamentos.service';
 
 @Component({
   selector: 'app-admin-departamentos',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, FormField],
   template: `
-    <div class="mx-auto max-w-5xl flex flex-col gap-8 pb-12">
+    <div class="mx-auto flex max-w-5xl flex-col gap-6 pb-10 sm:gap-8 sm:pb-12">
 
       <!-- Page Header -->
       <div class="flex flex-col gap-3 border-b-2 border-slate-900 pb-4">
-        <button class="w-fit text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-900 transition-colors" [routerLink]="['/']">
+        <button class="w-fit text-[11px] font-bold uppercase tracking-wider text-slate-500 transition-colors hover:text-slate-900 sm:text-xs" [routerLink]="['/']">
           ← BACK_TO_SYS
         </button>
-        <div class="flex items-center justify-between">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex items-center gap-3">
-            <div class="h-4 w-4 bg-blue-500 border-2 border-slate-900"></div>
-            <h2 class="text-2xl font-black uppercase tracking-widest text-slate-900">DEPT_ADMIN_PANEL_</h2>
+            <div class="h-3.5 w-3.5 border-2 border-slate-900 bg-blue-500 sm:h-4 sm:w-4"></div>
+            <h2 class="text-lg font-black uppercase tracking-[0.14em] text-slate-900 sm:text-2xl sm:tracking-widest">DEPT_ADMIN_PANEL_</h2>
           </div>
-          <div class="flex items-center gap-3">
-            <span class="text-[10px] font-mono border border-emerald-400 bg-emerald-50 px-3 py-1 text-emerald-700">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span class="border border-emerald-400 bg-emerald-50 px-2.5 py-1 text-[11px] font-mono text-emerald-700 sm:px-3 sm:text-[12px]">
               ACTIVOS: {{ activos() }}
             </span>
-            <span class="text-[10px] font-mono border border-amber-400 bg-amber-50 px-3 py-1 text-amber-700">
+            <span class="border border-amber-400 bg-amber-50 px-2.5 py-1 text-[11px] font-mono text-amber-700 sm:px-3 sm:text-[12px]">
               INACTIVOS: {{ inactivos() }}
             </span>
           </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-8">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(300px,340px)_1fr] lg:gap-8">
 
         <!-- Create/Edit Form -->
-        <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_var(--theme-border-text-color)] h-fit">
+        <div class="h-fit border-2 border-slate-900 bg-white p-4 shadow-[6px_6px_0_0_var(--theme-border-text-color)] sm:p-6 sm:shadow-[8px_8px_0_0_var(--theme-border-text-color)]">
           <h3 class="text-xs font-black uppercase tracking-widest text-slate-900 border-b-2 border-slate-100 pb-2 mb-4">
             {{ editingId() ? 'EDIT_DEPT_' : 'CREATE_DEPT_' }}
           </h3>
 
-          <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
+          <form (submit)="onSubmit(); $event.preventDefault()" class="flex flex-col gap-4">
             <div class="flex flex-col gap-2">
-              <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">NOMBRE_</label>
+              <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">NOMBRE_</label>
               <input
                 type="text"
-                formControlName="nombre"
-                class="border-2 border-slate-900 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all"
+                [formField]="deptForm.nombre"
+                class="border-2 border-slate-900 bg-slate-50 px-3 py-2 text-[12px] font-mono text-slate-900 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
                 placeholder="Ej: Recursos Humanos"
               />
-              @if (form.controls.nombre.invalid && form.controls.nombre.touched) {
-                <span class="text-[9px] text-red-600 font-mono">Nombre requerido (mín. 2 chars)</span>
+              @if (deptForm.nombre().invalid() && deptForm.nombre().touched()) {
+                <span class="text-[13px] text-red-600 font-mono">Nombre requerido (mín. 2 chars)</span>
               }
             </div>
 
             <div class="flex flex-col gap-2">
-              <label class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">
+              <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">
                 DESCRIPCION_ <span class="text-slate-400 font-normal normal-case">(opcional)</span>
               </label>
               <textarea
-                formControlName="descripcion"
+                [formField]="deptForm.descripcion"
                 rows="3"
-                class="border-2 border-slate-900 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all resize-none"
+                class="resize-none border-2 border-slate-900 bg-slate-50 px-3 py-2 text-[12px] font-mono text-slate-900 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
                 placeholder="Descripcion del departamento..."
               ></textarea>
             </div>
 
             @if (mensajeError()) {
-              <div class="border-l-4 border-red-500 bg-red-50 px-3 py-2 text-[10px] font-mono font-bold text-red-700">
+              <div class="border-l-4 border-red-500 bg-red-50 px-3 py-2 text-[12px] font-mono font-bold text-red-700">
                 {{ mensajeError() }}
               </div>
             }
             @if (mensajeExito()) {
-              <div class="border-l-4 border-emerald-500 bg-emerald-50 px-3 py-2 text-[10px] font-mono font-bold text-emerald-700">
+              <div class="border-l-4 border-emerald-500 bg-emerald-50 px-3 py-2 text-[12px] font-mono font-bold text-emerald-700">
                 {{ mensajeExito() }}
               </div>
             }
 
-            <div class="flex gap-2">
+            <div class="flex flex-col gap-2 sm:flex-row">
               <button
                 type="submit"
-                [disabled]="form.invalid || isSaving()"
-                class="flex-1 border-2 border-slate-900 bg-slate-900 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-white transition-all hover:bg-md-blue hover:border-md-blue disabled:opacity-50 flex items-center justify-center gap-2"
+                [disabled]="deptForm().invalid() || isSaving()"
+                class="flex-1 border-2 border-slate-900 bg-slate-900 px-4 py-2.5 text-[12px] font-black uppercase tracking-widest text-white transition-all hover:bg-md-blue hover:border-md-blue disabled:opacity-50 flex items-center justify-center gap-2"
                 [style.--md-blue]="editingId() ? '#3b82f6' : '#22c55e'"
               >
                 @if (isSaving()) {
@@ -95,7 +95,7 @@ import { AdminDepartamentosService, Departamento } from '../../admin/admin-depar
                 <button
                   type="button"
                   (click)="cancelarEdicion()"
-                  class="border-2 border-slate-300 bg-white px-3 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-50 transition-all"
+                  class="border-2 border-slate-300 bg-white px-3 py-2.5 text-[12px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-50 transition-all"
                 >
                   X
                 </button>
@@ -105,7 +105,7 @@ import { AdminDepartamentosService, Departamento } from '../../admin/admin-depar
 
           <!-- Info box -->
           <div class="mt-6 border border-amber-300 bg-amber-50 p-3">
-            <p class="text-[9px] font-mono text-amber-800 leading-relaxed">
+            <p class="text-[12px] font-mono leading-relaxed text-amber-800 sm:text-[13px]">
               <span class="font-black">SMART DELETE:</span> Si un departamento tiene tareas en el sistema, se
               <span class="font-black">desactiva</span> (ya no aparece en nuevas solicitudes pero sus datos se conservan).
               Si no tiene tareas, se elimina permanentemente.
@@ -114,27 +114,31 @@ import { AdminDepartamentosService, Departamento } from '../../admin/admin-depar
         </div>
 
         <!-- Departments Table -->
-        <div class="border-2 border-slate-900 bg-white shadow-[8px_8px_0_0_var(--theme-border-text-color)] overflow-hidden">
-          <div class="border-b-2 border-slate-900 bg-slate-900 px-4 py-3 flex items-center justify-between">
-            <span class="text-[10px] font-bold uppercase tracking-widest text-white">DEPTS_REGISTRY_</span>
-            <span class="text-[9px] font-mono text-slate-400">SOLO ADMIN PUEDE GESTIONAR</span>
+        <div class="overflow-hidden border-2 border-slate-900 bg-white shadow-[6px_6px_0_0_var(--theme-border-text-color)] sm:shadow-[8px_8px_0_0_var(--theme-border-text-color)]">
+          <div class="flex items-center justify-between border-b-2 border-slate-900 bg-slate-900 px-3 py-2.5 sm:px-4 sm:py-3">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-white sm:text-[12px]">DEPTS_REGISTRY_</span>
+            <span class="hidden text-[13px] font-mono text-slate-400 sm:inline">SOLO ADMIN PUEDE GESTIONAR</span>
           </div>
 
           <!-- Action feedback banner -->
           @if (actionMessage()) {
             <div
-              class="border-b-2 px-4 py-3 text-[10px] font-mono font-bold leading-relaxed"
+              class="border-b-2 px-3 py-3 text-[11px] font-mono font-bold leading-relaxed sm:px-4 sm:text-[12px]"
               [class]="actionMessage()!.tipo === 'DESACTIVADO'
                 ? 'border-amber-300 bg-amber-50 text-amber-800'
                 : actionMessage()!.tipo === 'ELIMINADO'
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                   : 'border-blue-300 bg-blue-50 text-blue-800'"
             >
-              <div class="flex items-start gap-2">
-                <span class="text-base leading-none">
-                  @if (actionMessage()!.tipo === 'DESACTIVADO') { ⚠️ }
-                  @else if (actionMessage()!.tipo === 'ELIMINADO') { ✅ }
-                  @else { 🔄 }
+              <div class="flex items-start gap-2 sm:gap-3">
+                <span class="inline-flex border px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider"
+                  [class]="actionMessage()!.tipo === 'DESACTIVADO'
+                    ? 'border-amber-500 bg-amber-100 text-amber-800'
+                    : actionMessage()!.tipo === 'ELIMINADO'
+                      ? 'border-emerald-500 bg-emerald-100 text-emerald-800'
+                      : 'border-blue-500 bg-blue-100 text-blue-800'"
+                >
+                  {{ actionMessage()!.tipo }}
                 </span>
                 <span>{{ actionMessage()!.texto }}</span>
               </div>
@@ -145,7 +149,7 @@ import { AdminDepartamentosService, Departamento } from '../../admin/admin-depar
             <div class="p-8 text-center text-xs font-mono text-slate-500 uppercase">CARGANDO_DEPARTAMENTOS...</div>
           } @else {
             <!-- Header -->
-            <div class="grid grid-cols-[auto_1fr_1.2fr_0.7fr_120px] border-b-2 border-slate-200 bg-slate-50 px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-700">
+            <div class="hidden lg:grid grid-cols-[auto_1fr_1.2fr_0.7fr_120px] border-b-2 border-slate-200 bg-slate-50 px-4 py-3 text-[12px] font-bold uppercase tracking-widest text-slate-700">
               <div class="w-2 mr-3"></div>
               <div>NOMBRE</div>
               <div>DESCRIPCION</div>
@@ -153,43 +157,53 @@ import { AdminDepartamentosService, Departamento } from '../../admin/admin-depar
               <div class="text-right">ACCIONES</div>
             </div>
 
-            <div class="max-h-[520px] overflow-auto divide-y divide-slate-100">
+            <div class="max-h-[70vh] divide-y divide-slate-100 overflow-auto">
               @for (dept of departamentos(); track dept.id) {
                 <div
-                  class="grid grid-cols-[auto_1fr_1.2fr_0.7fr_120px] items-center px-4 py-3 transition-colors"
+                  class="flex flex-col gap-2 px-3 py-3 transition-colors sm:px-4 sm:py-3 sm:gap-3 lg:grid lg:grid-cols-[auto_1fr_1.2fr_0.7fr_120px] lg:items-center lg:gap-0"
                   [class]="dept.activo ? 'hover:bg-slate-50' : 'bg-amber-50/60 opacity-75'"
                 >
                   <!-- Status dot -->
-                  <div class="w-2 mr-3">
+                  <div class="mr-3 flex w-auto items-center gap-2 lg:w-2 lg:block">
                     <span
                       class="inline-block h-2 w-2 border"
                       [class]="dept.activo ? 'bg-emerald-500 border-emerald-600' : 'bg-amber-400 border-amber-500'"
                       [title]="dept.activo ? 'Activo' : 'Desactivado (tiene tareas)'"
                     ></span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 lg:hidden">
+                      {{ dept.activo ? 'ACTIVO' : 'DESACTIVADO' }}
+                    </span>
                   </div>
 
                   <!-- Name -->
                   <div>
                     <div class="font-mono font-black text-sm" [class]="dept.activo ? 'text-slate-900' : 'text-slate-500'">
+                      <span class="mr-1 text-[10px] font-black tracking-wider text-slate-400 lg:hidden">NOMBRE:</span>
                       {{ dept.nombre }}
                     </div>
                     @if (!dept.activo) {
-                      <div class="text-[9px] font-mono font-bold text-amber-600 uppercase tracking-wider">DESACTIVADO · tiene tareas</div>
+                      <div class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-600 sm:text-[13px]">DESACTIVADO · tiene tareas</div>
                     }
                   </div>
 
                   <!-- Description -->
-                  <div class="text-xs text-slate-500 pr-2 truncate">{{ dept.descripcion || '—' }}</div>
+                  <div class="pr-2 text-[12px] text-slate-500 lg:truncate">
+                    <span class="mr-1 text-[10px] font-black tracking-wider text-slate-400 lg:hidden">DESCRIPCION:</span>
+                    {{ dept.descripcion || '—' }}
+                  </div>
 
                   <!-- Creator -->
-                  <div class="text-[10px] font-mono text-slate-600">{{ dept.creadoPor || 'system' }}</div>
+                  <div class="text-[12px] font-mono text-slate-600">
+                    <span class="mr-1 text-[10px] font-black tracking-wider text-slate-400 lg:hidden">CREADO POR:</span>
+                    {{ dept.creadoPor || 'system' }}
+                  </div>
 
                   <!-- Actions -->
-                  <div class="flex justify-end gap-1.5">
+                  <div class="flex gap-1.5 pt-1 lg:justify-end lg:pt-0">
                     <button
                       type="button"
                       (click)="iniciarEdicion(dept)"
-                      class="border-2 border-slate-900 bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-900 hover:bg-slate-900 hover:text-white transition-all"
+                      class="border-2 border-slate-900 bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-900 transition-all hover:bg-slate-900 hover:text-white sm:text-[12px]"
                       [disabled]="!dept.activo"
                     >
                       EDIT
@@ -199,7 +213,7 @@ import { AdminDepartamentosService, Departamento } from '../../admin/admin-depar
                       <button
                         type="button"
                         (click)="eliminarDepartamento(dept)"
-                        class="border-2 border-red-600 bg-white px-2 py-1 text-[9px] font-black uppercase tracking-wider text-red-600 hover:bg-red-600 hover:text-white transition-all"
+                        class="border-2 border-red-600 bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-red-600 transition-all hover:bg-red-600 hover:text-white sm:text-[12px]"
                       >
                         DEL
                       </button>
@@ -207,7 +221,7 @@ import { AdminDepartamentosService, Departamento } from '../../admin/admin-depar
                       <button
                         type="button"
                         (click)="reactivarDepartamento(dept)"
-                        class="border-2 border-emerald-600 bg-white px-2 py-1 text-[9px] font-black uppercase tracking-wider text-emerald-600 hover:bg-emerald-600 hover:text-white transition-all"
+                        class="border-2 border-emerald-600 bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-600 transition-all hover:bg-emerald-600 hover:text-white sm:text-[12px]"
                       >
                         ON
                       </button>
@@ -225,7 +239,6 @@ import { AdminDepartamentosService, Departamento } from '../../admin/admin-depar
   `
 })
 export class AdminDepartamentosComponent implements OnInit {
-  private fb = inject(FormBuilder);
   private svc = inject(AdminDepartamentosService);
 
   departamentos = signal<Departamento[]>([]);
@@ -236,13 +249,20 @@ export class AdminDepartamentosComponent implements OnInit {
   mensajeError = signal<string | null>(null);
   actionMessage = signal<{ tipo: 'DESACTIVADO' | 'ELIMINADO' | 'REACTIVADO' | 'ACTUALIZADO'; texto: string } | null>(null);
 
-  // Counters derived from list
-  activos = () => this.departamentos().filter(d => d.activo).length;
-  inactivos = () => this.departamentos().filter(d => !d.activo).length;
+  // Counters derived from list (cached with computed)
+  activos = computed(() => this.departamentos().filter(d => d.activo).length);
+  inactivos = computed(() => this.departamentos().filter(d => !d.activo).length);
 
-  form = this.fb.group({
-    nombre: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(60)]],
-    descripcion: ['', Validators.maxLength(200)]
+  deptModel = signal({
+    nombre: '',
+    descripcion: ''
+  });
+
+  deptForm = form(this.deptModel, (s) => {
+    required(s.nombre);
+    minLength(s.nombre, 2);
+    maxLength(s.nombre, 60);
+    maxLength(s.descripcion, 200);
   });
 
   ngOnInit() {
@@ -259,7 +279,7 @@ export class AdminDepartamentosComponent implements OnInit {
 
   iniciarEdicion(dept: Departamento) {
     this.editingId.set(dept.id);
-    this.form.patchValue({
+    this.deptModel.set({
       nombre: dept.nombre,
       descripcion: dept.descripcion || ''
     });
@@ -269,17 +289,18 @@ export class AdminDepartamentosComponent implements OnInit {
 
   cancelarEdicion() {
     this.editingId.set(null);
-    this.form.reset();
+    this.deptModel.set({ nombre: '', descripcion: '' });
+    this.deptForm().reset();
   }
 
   onSubmit() {
-    if (this.form.invalid || this.isSaving()) return;
-    this.limpiarMensajes();
-    this.isSaving.set(true);
+    submit(this.deptForm, async () => {
+      this.limpiarMensajes();
+      this.isSaving.set(true);
 
-    const nombre = (this.form.controls.nombre.value || '').trim();
-    const descripcion = (this.form.controls.descripcion.value || '').trim() || undefined;
-    const request = { nombre, descripcion };
+      const nombre = (this.deptModel().nombre || '').trim();
+      const descripcion = (this.deptModel().descripcion || '').trim() || undefined;
+      const request = { nombre, descripcion };
 
     const obs = this.editingId()
       ? this.svc.actualizarDepartamento(this.editingId()!, request)
@@ -290,7 +311,8 @@ export class AdminDepartamentosComponent implements OnInit {
         this.isSaving.set(false);
         const msg = this.editingId() ? `"${res.nombre}" actualizado` : `"${res.nombre}" creado`;
         this.actionMessage.set({ tipo: 'ACTUALIZADO', texto: msg });
-        this.form.reset();
+        this.deptModel.set({ nombre: '', descripcion: '' });
+        this.deptForm().reset();
         this.editingId.set(null);
         this.cargarDepartamentos();
         setTimeout(() => this.actionMessage.set(null), 5000);
@@ -299,6 +321,7 @@ export class AdminDepartamentosComponent implements OnInit {
         this.isSaving.set(false);
         this.mensajeError.set(this.extraerError(err));
       }
+    });
     });
   }
 

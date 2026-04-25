@@ -143,16 +143,27 @@ interface KpiCard {
   encapsulation: ViewEncapsulation.None,
   imports: [RouterLink, NgClass],
   styles: [`
-    :host { display: block; width: 100%; height: 100%; }
+    app-workflow-bpmn {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      width: 100%;
+    }
 
+    /* ── Dot-grid Canvas Background ── */
     .bpmn-canvas-host {
       width: 100%;
       height: 100%;
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      background-color: #f8fafc;
+      background-image:
+        radial-gradient(circle, #cbd5e1 0.8px, transparent 0.8px);
+      background-size: 20px 20px;
     }
 
+    /* ── Collaborator Live Cursors ── */
     .collaborator-cursor {
       position: absolute;
       pointer-events: none;
@@ -169,6 +180,7 @@ interface KpiCard {
       stroke: white;
       stroke-width: 1.5px;
       transform: rotate(-25deg);
+      filter: drop-shadow(1px 1px 1px rgba(0,0,0,.3));
     }
     .collaborator-cursor .cursor-label {
       background: #0f766e;
@@ -177,68 +189,181 @@ interface KpiCard {
       font-weight: 900;
       font-family: monospace;
       padding: 2px 6px;
-      border: 1px solid white;
+      border: 2px solid #0a5c56;
       white-space: nowrap;
       margin-left: 8px;
+      box-shadow: 2px 2px 0 0 #0a5c56;
     }
 
+    /* ── Overlay Badges (on BPMN Elements) ── */
     .bpmn-overlay-counter {
-      background: #e2e8f0;
-      color: var(--theme-border-text-color);
       font-family: 'Courier New', monospace;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 900;
-      padding: 3px 8px;
+      padding: 2px 7px;
       border: 2px solid #475569;
       box-shadow: 2px 2px 0 0 #334155;
       white-space: nowrap;
       pointer-events: none;
-      letter-spacing: 1px;
+      letter-spacing: 0.5px;
+      background: #e2e8f0;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .bpmn-overlay-counter .ov-dot {
+      width: 6px;
+      height: 6px;
+      border: 1px solid currentColor;
+      flex-shrink: 0;
     }
     .bpmn-overlay-counter.has-items {
-      background: #d1fae5;
-      border-color: var(--theme-primary-color);
-      color: #065f46;
-      box-shadow: 2px 2px 0 0 #047857;
+      animation: overlay-pop 0.3s ease-out;
+    }
+    @keyframes overlay-pop {
+      0% { transform: scale(0.7); opacity: 0; }
+      60% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
     }
     .bpmn-overlay-counter.estado-pendiente.has-items {
       background: #fef3c7;
-      border-color: #f59e0b;
+      border-color: #d97706;
       color: #92400e;
       box-shadow: 2px 2px 0 0 #b45309;
     }
+    .bpmn-overlay-counter.estado-pendiente.has-items .ov-dot { background: #f59e0b; }
     .bpmn-overlay-counter.estado-en-revision.has-items {
       background: #dbeafe;
-      border-color: #3b82f6;
+      border-color: #2563eb;
       color: #1e3a8a;
       box-shadow: 2px 2px 0 0 #1d4ed8;
     }
+    .bpmn-overlay-counter.estado-en-revision.has-items .ov-dot { background: #3b82f6; }
     .bpmn-overlay-counter.estado-rechazado.has-items {
       background: #fee2e2;
-      border-color: #ef4444;
-      box-shadow: 2px 2px 0 0 #b91c1c;
+      border-color: #dc2626;
       color: #7f1d1d;
+      box-shadow: 2px 2px 0 0 #b91c1c;
     }
+    .bpmn-overlay-counter.estado-rechazado.has-items .ov-dot { background: #ef4444; }
     .bpmn-overlay-counter.estado-aprobado.has-items {
       background: #dcfce7;
-      border-color: #22c55e;
+      border-color: #16a34a;
       color: #166534;
       box-shadow: 2px 2px 0 0 #15803d;
     }
+    .bpmn-overlay-counter.estado-aprobado.has-items .ov-dot { background: #22c55e; }
 
+    /* ── Canvas Element Theming ── */
     .bpmn-canvas-host .djs-parent {
       --element-hover-outline-fill-color: #0f766e;
       --element-selected-outline-stroke-color: #0f766e;
       --element-selected-outline-secondary-stroke-color: #0f766e;
     }
 
-    /* bpmn-js hover/selection tuning: avoid thick black outlines on nodes/flows */
+    /* ── Neo-brutalist BPMN Palette (Left Toolkit) ── */
+    .djs-palette {
+      border: 2px solid #0f172a !important;
+      border-radius: 0 !important;
+      box-shadow: 4px 4px 0 0 #0f172a !important;
+      background: #ffffff !important;
+      left: 16px !important;
+      top: 16px !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+
+      /* Override CSS variables for consistent theming */
+      --palette-entry-color: #334155 !important;
+      --palette-entry-hover-color: #0f766e !important;
+      --palette-entry-selected-color: #0f766e !important;
+      --palette-separator-color: #0f172a !important;
+      --palette-toggle-hover-background-color: #ecfdf5 !important;
+    }
+
+    /* Palette toggle (collapse/expand button) */
+    .djs-palette .djs-palette-toggle {
+      border-radius: 0 !important;
+      background: #0f172a !important;
+      color: #34d399 !important;
+      border-bottom: 2px solid #0f172a !important;
+      font-size: 22px !important;
+      padding: 6px !important;
+      transition: background 0.15s, color 0.15s !important;
+    }
+    .djs-palette .djs-palette-toggle:hover {
+      background: #1e293b !important;
+      color: #6ee7b7 !important;
+    }
+
+    /* All entries: square, clean, monospace feel */
+    .djs-palette .entry,
+    .djs-palette .group {
+      border-radius: 0 !important;
+    }
+    .djs-palette .entry {
+      transition: all 0.12s ease !important;
+      position: relative !important;
+    }
+    .djs-palette .entry:hover {
+      background-color: #ecfdf5 !important;
+      color: #0f766e !important;
+    }
+    .djs-palette .entry:active {
+      background-color: #d1fae5 !important;
+      color: #065f46 !important;
+      transform: scale(0.92) !important;
+    }
+    .djs-palette .highlighted-entry {
+      background-color: #d1fae5 !important;
+      color: #0f766e !important;
+      box-shadow: inset 3px 0 0 0 #0f766e !important;
+    }
+
+    /* Separator lines between groups */
+    .djs-palette .separator {
+      border-bottom: 2px solid #e2e8f0 !important;
+      margin: 2px 6px !important;
+      padding-top: 2px !important;
+    }
+
+    /* Two-column open mode */
+    .djs-palette.two-column.open {
+      width: auto !important;
+    }
+
+    /* Collapsed (closed) state */
+    .djs-palette:not(.open) {
+      overflow: hidden !important;
+    }
+
+    /* ── Context Pad Neo-Brutal ── */
+    .djs-context-pad {
+      background: transparent !important;
+    }
+    .djs-context-pad .entry {
+      border-radius: 0 !important;
+      border: 2px solid #0f172a !important;
+      background: #fff !important;
+      box-shadow: 2px 2px 0 0 #0f172a !important;
+      margin: 2px !important;
+    }
+    .djs-context-pad .entry:hover {
+      background: #ecfdf5 !important;
+    }
+
+
+
+    .bjs-powered-by {
+      display: none !important;
+    }
+
+    /* ── Selection / Hover Tuning ── */
     .djs-element .djs-outline,
     .djs-label .djs-outline {
       stroke: transparent !important;
       fill: none !important;
     }
-
     .djs-connection .djs-outline,
     .djs-connection .djs-selection-outline,
     .djs-connection.hover .djs-outline,
@@ -249,7 +374,6 @@ interface KpiCard {
       stroke: transparent !important;
       fill: none !important;
     }
-
     .djs-element.hover .djs-outline,
     .djs-element.selected .djs-outline {
       stroke: #0f766e !important;
@@ -257,26 +381,24 @@ interface KpiCard {
       stroke-opacity: 0.45 !important;
     }
 
+    /* ── Connection Lines ── */
     .djs-connection .djs-visual > path:first-of-type {
       stroke: #475569 !important;
       stroke-width: 2px !important;
       stroke-opacity: 0.9 !important;
     }
-
     .djs-connection.hover .djs-visual > path:first-of-type,
     .djs-connection.selected .djs-visual > path:first-of-type {
       stroke: #0f766e !important;
       stroke-width: 2px !important;
       stroke-opacity: 0.95 !important;
     }
-
     .djs-connection .djs-visual > path:not(.djs-hit):not(:first-of-type),
     .djs-connection.hover .djs-visual > path:not(.djs-hit):not(:first-of-type),
     .djs-connection.selected .djs-visual > path:not(.djs-hit):not(:first-of-type) {
       stroke: transparent !important;
       fill: none !important;
     }
-
     .djs-connection .djs-hit,
     .djs-connection.hover .djs-hit,
     .djs-connection.selected .djs-hit {
@@ -285,6 +407,7 @@ interface KpiCard {
       fill: none !important;
     }
 
+    /* ── Label Styles ── */
     .djs-element.hover .djs-visual text,
     .djs-element.selected .djs-visual text,
     .djs-connection.hover .djs-visual text,
@@ -294,29 +417,81 @@ interface KpiCard {
       fill: #334155 !important;
       stroke: none !important;
     }
-
     .djs-element.workflow-highlighted-node .djs-visual > :nth-child(1) {
       stroke: #0f766e !important;
       stroke-width: 2.5px !important;
     }
+
+    /* ── Zoom Controls ── */
+    .bpmn-zoom-controls {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 20;
+    }
+    .bpmn-zoom-controls button {
+      width: 32px;
+      height: 32px;
+      border: 2px solid #0f172a;
+      background: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      font-family: monospace;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 0 #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.1s;
+    }
+    .bpmn-zoom-controls button:hover {
+      background: #ecfdf5;
+      color: #0f766e;
+    }
+    .bpmn-zoom-controls button:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
   `],
   template: `
-    <div class="flex flex-col" style="height: calc(100vh - 3.5rem)">
+    <div class="flex flex-col flex-1 min-h-0 relative w-full h-full">
+
+      <!-- ═══ MOBILE BLOCKER ═══ -->
+      <div class="flex md:hidden flex-col items-center justify-center flex-1 p-6 bg-white text-center gap-6">
+        <div class="w-16 h-16 border-2 border-slate-900 bg-slate-900 flex items-center justify-center shadow-[4px_4px_0_0_var(--theme-primary-color)]">
+          <span class="text-2xl font-mono font-black text-emerald-400">⊞</span>
+        </div>
+        <div class="flex flex-col gap-2">
+          <h2 class="text-sm font-black uppercase tracking-widest text-slate-900">MODO DESKTOP REQUERIDO</h2>
+          <p class="text-[11px] font-mono text-slate-500 leading-relaxed max-w-xs mx-auto">
+            [SISTEMA] El modelador BPMN requiere un dispositivo con pantalla amplia y ratón para una interacción correcta. Accede desde un computador.
+          </p>
+        </div>
+        <a routerLink="/" class="border-2 border-slate-900 bg-emerald-500 px-5 py-2.5 font-mono text-xs font-black uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[3px_3px_0_0_var(--theme-border-text-color)]">
+          ← VOLVER AL DASHBOARD
+        </a>
+      </div>
+
+      <!-- ═══ DESKTOP CONTENT ═══ -->
+      <div class="hidden md:flex flex-col flex-1 min-h-0">
 
       <!-- Toolbar -->
       <div class="flex items-center gap-2 px-4 py-2 border-b-2 border-slate-900 bg-white shrink-0 flex-wrap">
-        <div class="flex items-center gap-3 mr-auto">
-          <div class="h-5 w-5 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)]"></div>
+        <div class="flex items-center gap-3 mr-auto flex-wrap">
+          <div class="h-5 w-5 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transform transition-transform hover:rotate-12"></div>
           <h2 class="text-sm font-black uppercase tracking-widest text-slate-900">WORKFLOW_BPMN</h2>
-          <span class="text-[9px] font-mono font-bold bg-emerald-50 border border-emerald-500 text-emerald-700 px-2 py-0.5 uppercase">BPMN-JS MODELER</span>
+          <span class="hidden lg:inline-block text-[10px] font-mono font-bold bg-emerald-50 border border-emerald-500 text-emerald-700 px-2 py-0.5 uppercase rounded-sm">BPMN-JS MODELER</span>
           @if (lastSyncLabel()) {
-            <span class="text-[9px] font-mono font-bold text-slate-500 uppercase">Sync {{ lastSyncLabel() }}</span>
+            <span class="text-[10px] font-mono font-bold text-slate-500 uppercase bg-white border border-slate-200 px-1.5 py-0.5 shadow-sm">Sync {{ lastSyncLabel() }}</span>
           }
         </div>
 
         @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
           <button (click)="guardarDiagrama()" [disabled]="saving()"
-            class="border-2 border-slate-900 bg-blue-400 hover:bg-blue-500 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors disabled:opacity-60 flex items-center gap-1.5">
+            class="border-2 border-slate-900 bg-blue-400 hover:bg-blue-500 px-3 py-1.5 text-[12px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors disabled:opacity-60 flex items-center gap-1.5">
             @if (saving()) {
               <span class="h-2 w-2 bg-slate-900 animate-pulse inline-block"></span>
             }
@@ -325,47 +500,59 @@ interface KpiCard {
         }
         <!-- Export Menu Box -->
         <div class="relative ml-auto flex items-center shrink-0">
-          <button (click)="exportMenuOpen.set(!exportMenuOpen())" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors flex items-center gap-1">
+          <button (click)="exportMenuOpen.set(!exportMenuOpen())" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-[12px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none flex items-center gap-2">
             EXPORTAR ▾
           </button>
           
           @if (exportMenuOpen()) {
-            <div class="absolute right-0 top-full mt-1 w-32 bg-white border-2 border-slate-900 shadow-[4px_4px_0_0_var(--theme-border-text-color)] flex flex-col z-50">
-              <button (click)="exportPDF()" class="px-3 py-2 text-[10px] font-black uppercase font-mono text-left hover:bg-emerald-100 hover:text-emerald-900 border-b-2 border-slate-900 transition-colors">
-                📥 REPORTE PDF
+            <div class="absolute right-0 top-full mt-1 w-48 bg-white border-2 border-slate-900 shadow-[4px_4px_0_0_var(--theme-border-text-color)] flex flex-col z-50 overflow-hidden">
+              <button (click)="exportPDF()" class="px-3 py-2.5 text-[11px] font-black uppercase font-mono text-left hover:bg-red-50 border-b-2 border-slate-900 transition-all flex items-center gap-2 group">
+                <span class="w-1 h-5 bg-red-500 group-hover:w-1.5 transition-all shrink-0"></span>
+                <span class="flex flex-col leading-tight">
+                  <span class="text-slate-900">REPORTE PDF</span>
+                  <span class="text-[8px] font-normal text-slate-400">Diagrama + KPIs</span>
+                </span>
               </button>
-              <button (click)="exportSVG()" class="px-3 py-2 text-[10px] font-black uppercase font-mono text-left hover:bg-slate-100 transition-colors border-b-2 border-slate-900">
-                🖼️ IMAGEN SVG
+              <button (click)="exportSVG()" class="px-3 py-2.5 text-[11px] font-black uppercase font-mono text-left hover:bg-violet-50 border-b-2 border-slate-900 transition-all flex items-center gap-2 group">
+                <span class="w-1 h-5 bg-violet-500 group-hover:w-1.5 transition-all shrink-0"></span>
+                <span class="flex flex-col leading-tight">
+                  <span class="text-slate-900">IMAGEN SVG</span>
+                  <span class="text-[8px] font-normal text-slate-400">Vector escalable</span>
+                </span>
               </button>
-              <button (click)="exportXML()" class="px-3 py-2 text-[10px] font-black uppercase font-mono text-left hover:bg-slate-100 transition-colors">
-                📄 CÓDIGO XML
+              <button (click)="exportXML()" class="px-3 py-2.5 text-[11px] font-black uppercase font-mono text-left hover:bg-blue-50 transition-all flex items-center gap-2 group">
+                <span class="w-1 h-5 bg-blue-500 group-hover:w-1.5 transition-all shrink-0"></span>
+                <span class="flex flex-col leading-tight">
+                  <span class="text-slate-900">CÓDIGO XML</span>
+                  <span class="text-[8px] font-normal text-slate-400">BPMN 2.0 estándar</span>
+                </span>
               </button>
             </div>
           }
         </div>
 
-        <button (click)="zoomFit()" class="ml-2 border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-colors">
-          FIT
+        <button (click)="zoomFit()" class="ml-2 border-2 border-slate-900 px-3 py-1.5 text-[12px] font-black uppercase font-mono hover:bg-emerald-50 hover:text-emerald-700 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none">
+          ⊞ FIT
         </button>
-        <button [routerLink]="['/']" class="border-2 border-slate-900 px-3 py-1.5 text-[10px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_#ef4444] transition-colors">
+        <button [routerLink]="['/']" class="border-2 border-slate-900 px-3 py-1.5 text-[12px] font-black uppercase font-mono hover:bg-slate-100 shadow-[2px_2px_0_0_#ef4444] transition-colors">
           VOLVER
         </button>
       </div>
 
       <!-- Collaboration status bar -->
-      <div class="flex items-center gap-4 px-4 py-1.5 bg-slate-50 border-b border-slate-200 text-[9px] font-mono font-black uppercase tracking-wider shrink-0">
-        <span class="flex items-center gap-1.5">
+      <div class="flex items-center gap-4 px-4 py-1.5 bg-slate-50 border-b border-slate-200 text-[13px] font-mono font-black uppercase tracking-wider shrink-0 overflow-x-auto">
+        <span class="flex items-center gap-1.5 shrink-0">
           <span class="h-2 w-2" [class]="sseConnected() ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'"></span>
           {{ sseConnected() ? 'LIVE' : 'OFFLINE' }}
         </span>
         @if (diagramVersion()) {
-          <span class="text-slate-500">VERSION: <span class="text-slate-900">{{ diagramVersion() }}</span></span>
+          <span class="text-slate-500 shrink-0">VERSION: <span class="text-slate-900">{{ diagramVersion() }}</span></span>
         }
         @if (lastEditor()) {
-          <span class="text-slate-500">ULTIMO EDIT: <span class="text-emerald-700">{{ lastEditor() }}</span></span>
+          <span class="text-slate-500 shrink-0">ULTIMO EDIT: <span class="text-emerald-700">{{ lastEditor() }}</span></span>
         }
         @if (saveMessage()) {
-          <span class="ml-auto" [class]="saveMessage().startsWith('Error') ? 'text-red-600' : 'text-emerald-600'">{{ saveMessage() }}</span>
+          <span class="ml-auto shrink-0" [class]="saveMessage().startsWith('Error') ? 'text-red-600' : 'text-emerald-600'">{{ saveMessage() }}</span>
         }
       </div>
 
@@ -376,6 +563,13 @@ interface KpiCard {
         <div class="flex-1 relative overflow-hidden" (mousemove)="onMouseMove($event)">
           <div class="bpmn-canvas-host" #bpmnContainer></div>
           
+          <!-- Zoom Controls -->
+          <div class="bpmn-zoom-controls">
+            <button (click)="zoomIn()" title="Acercar">+</button>
+            <button (click)="zoomOut()" title="Alejar">−</button>
+            <button (click)="zoomFit()" title="Ajustar" style="font-size:12px">⊞</button>
+          </div>
+
           <!-- Live Cursors -->
           @for (c of collaboratorsList(); track c.username) {
             <div class="collaborator-cursor" [style.transform]="'translate(' + c.x + 'px, ' + c.y + 'px)'">
@@ -385,16 +579,16 @@ interface KpiCard {
           }
         </div>
 
-        <!-- Right Info Panel -->
-        <div style="width: 320px;" class="border-l-2 border-slate-900 bg-white flex flex-col overflow-hidden shrink-0">
+        <!-- Right Info Panel — hidden on medium, visible on large -->
+        <div class="hidden lg:flex border-l-2 border-slate-900 bg-white flex-col overflow-hidden shrink-0" style="width: 320px;">
 
           <!-- Panel Header -->
           <div class="px-4 py-3 border-b-2 border-slate-900 bg-slate-900 shrink-0">
-            <p class="text-[10px] font-mono font-black uppercase tracking-widest text-emerald-400">ESTADO DEL SISTEMA</p>
+            <p class="text-[12px] font-mono font-black uppercase tracking-widest text-emerald-400">ESTADO DEL SISTEMA</p>
           </div>
 
           @if (errorMessage()) {
-            <div class="px-3 py-2 border-b border-red-200 bg-red-50 text-[10px] font-mono font-bold text-red-700 shrink-0">
+            <div class="px-3 py-2 border-b border-red-200 bg-red-50 text-[12px] font-mono font-bold text-red-700 shrink-0">
               {{ errorMessage() }}
             </div>
           }
@@ -414,32 +608,33 @@ interface KpiCard {
           <!-- Filtered Ticket List -->
           <div class="flex-1 overflow-y-auto" style="min-height: 0;">
             <div class="px-3 py-2 border-b border-slate-100 sticky top-0 bg-slate-50 flex items-center justify-between">
-              <span class="text-[9px] font-mono font-black uppercase tracking-wider text-slate-500">
+              <span class="text-[13px] font-mono font-black uppercase tracking-wider text-slate-500">
                 {{ activeFilter() ? activeFilter() + ' (' + filteredTickets().length + ')' : 'TODAS LAS TAREAS' }}
               </span>
               @if (activeFilter()) {
-                <button (click)="clearFilter()" class="text-[9px] text-red-500 font-mono font-black hover:underline">✕ LIMPIAR</button>
+                <button (click)="clearFilter()" class="text-[13px] text-red-500 font-mono font-black hover:underline">✕ LIMPIAR</button>
               }
             </div>
 
             @for (ticket of filteredTickets(); track ticket.id) {
               <div class="px-3 py-2 border-b border-slate-100 hover:bg-slate-50 transition-colors">
                 <div class="flex items-center justify-between gap-1 mb-1">
-                  <span class="text-[9px] font-mono font-black text-emerald-600">{{ ticket.codigoSeguimiento || 'SIN-CODIGO' }}</span>
+                  <span class="text-[13px] font-mono font-black text-emerald-600">{{ ticket.codigoSeguimiento || 'SIN-CODIGO' }}</span>
                   <span class="text-[8px] font-mono uppercase px-1 border"
                         [ngClass]="prioridadClass(ticket.prioridad)">{{ ticket.prioridad || 'MEDIA' }}</span>
                 </div>
-                <p class="text-[10px] font-black text-slate-900 leading-tight line-clamp-2">{{ ticket.titulo || 'Sin titulo' }}</p>
-                <p class="text-[9px] text-slate-400 font-mono mt-0.5">{{ ticket.departamentoActual || 'Sin departamento' }}</p>
+                <p class="text-[12px] font-black text-slate-900 leading-tight line-clamp-2">{{ ticket.titulo || 'Sin titulo' }}</p>
+                <p class="text-[13px] text-slate-400 font-mono mt-0.5">{{ ticket.departamentoActual || 'Sin departamento' }}</p>
               </div>
             } @empty {
               <div class="p-6 text-center">
-                <p class="text-[9px] font-mono text-slate-400 uppercase tracking-wider">No hay solicitudes en este estado</p>
+                <p class="text-[13px] font-mono text-slate-400 uppercase tracking-wider">No hay solicitudes en este estado</p>
               </div>
             }
           </div>
         </div>
 
+      </div>
       </div>
     </div>
   `
@@ -821,10 +1016,18 @@ export class WorkflowBpmnComponent implements AfterViewInit, OnDestroy {
 
       const div = document.createElement('div');
       div.className = `bpmn-overlay-counter estado-${classEstado}${count > 0 ? ' has-items' : ''}`;
-      div.textContent = `${count} SOLICITUD${count !== 1 ? 'ES' : ''}`;
+
+      // Build a richer overlay with colored dot indicator
+      const dot = document.createElement('div');
+      dot.className = 'ov-dot';
+      div.appendChild(dot);
+
+      const txt = document.createElement('span');
+      txt.textContent = `${count}`;
+      div.appendChild(txt);
 
       try {
-        overlays.add(elementId, { position: { top: -28, left: 0 }, html: div });
+        overlays.add(elementId, { position: { top: -26, left: 0 }, html: div });
       } catch { /* element might not exist */ }
     }
   }
@@ -876,6 +1079,20 @@ export class WorkflowBpmnComponent implements AfterViewInit, OnDestroy {
   zoomFit() {
     if (!this.modeler) return;
     this.modeler.get('canvas').zoom('fit-viewport', 'auto');
+  }
+
+  zoomIn() {
+    if (!this.modeler) return;
+    const canvas = this.modeler.get('canvas');
+    const current = canvas.zoom();
+    canvas.zoom(Math.min(current * 1.25, 4), 'auto');
+  }
+
+  zoomOut() {
+    if (!this.modeler) return;
+    const canvas = this.modeler.get('canvas');
+    const current = canvas.zoom();
+    canvas.zoom(Math.max(current / 1.25, 0.2), 'auto');
   }
 
   async exportPDF() {

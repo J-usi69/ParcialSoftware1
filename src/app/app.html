@@ -1,19 +1,23 @@
-<div class="min-h-screen bg-white font-sans text-slate-900 selection:bg-blue-600 selection:text-white relative">
+<div class="flex flex-col bg-white font-sans text-slate-900 selection:bg-blue-600 selection:text-white relative"
+     [class]="isFullBleedRoute() ? 'h-screen overflow-hidden' : 'min-h-screen'">
   @if (authService.currentUser(); as user) {
-    <!-- Cyberpunk minimalist header -->
-    <header class="sticky top-0 z-40 border-b-2 border-slate-900 bg-white">
-      <div class="mx-auto flex flex-col lg:flex-row h-auto lg:h-14 items-start lg:items-center justify-between px-4 lg:px-12 py-3 lg:py-0 gap-4 lg:gap-0">
-        <div class="flex items-center gap-4 w-full lg:w-auto justify-between lg:justify-start">
+    <!-- Cyberpunk minimalist header — mobile-optimized -->
+    <header class="shrink-0 sticky top-0 z-40 border-b-2 border-slate-900 bg-white">
+      <div class="mx-auto flex h-14 items-center justify-between px-3 sm:px-4 lg:px-12 gap-2">
+        <!-- Logo + Title -->
+        <div class="flex items-center gap-2 sm:gap-4 shrink-0">
           <div class="flex h-8 w-8 items-center justify-center border-2 border-slate-900 bg-slate-900 text-white shadow-[2px_2px_0_0_#3b82f6]">
             <span class="text-xs font-mono font-bold tracking-tighter">WF</span>
           </div>
           <div class="flex flex-col">
-            <h1 class="text-xs font-black uppercase tracking-widest text-slate-900 relative">
+            <h1 class="text-[10px] sm:text-xs font-black uppercase tracking-widest text-slate-900 relative">
               WORKFLOW.SYS <span class="absolute -right-3 top-0 h-1.5 w-1.5 bg-blue-600"></span>
             </h1>
           </div>
         </div>
-        <nav class="flex flex-wrap items-center gap-4 lg:gap-8 w-full lg:w-auto text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-600 shrink-0">
+
+        <!-- Desktop Nav — hidden on mobile -->
+        <nav class="hidden lg:flex items-center gap-4 xl:gap-8 text-[11px] font-bold uppercase tracking-widest text-slate-600 shrink-0">
           <a routerLink="/" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#3b82f6]">
             [DASHBOARD]
           </a>
@@ -53,36 +57,73 @@
               </div>
             </div>
           }
-          <div class="flex items-center gap-2.5 text-slate-900 shrink-0 ml-auto lg:ml-0 border-l-2 lg:border-l-0 border-slate-200 pl-4 lg:pl-0">
-            <!-- Avatar -->
-            <div class="relative h-7 w-7 border-2 border-slate-900 bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 shadow-[1px_1px_0_0_var(--theme-secondary-hover-color)]">
-              @if (authService.currentUser()?.avatarUrl; as avatarUrl) {
-                <img
-                  [src]="(avatarUrl.startsWith('http') ? avatarUrl : basePath + avatarUrl) + '?t=' + cacheBuster"
-                  [alt]="authService.currentUser()!.username"
-                  class="h-full w-full object-cover"
-                />
-              } @else {
-                <span class="text-[9px] font-black uppercase text-slate-700 leading-none">
-                  {{ authService.currentUser()?.nombreCompleto
-                      ? (authService.currentUser()!.nombreCompleto!.split(' ')[0][0] + (authService.currentUser()!.nombreCompleto!.split(' ')[1]?.[0] ?? ''))
-                      : (authService.currentUser()?.username || '').slice(0,2).toUpperCase() }}
-                </span>
-              }
-              <span class="absolute bottom-0 right-0 h-1.5 w-1.5 bg-emerald-500"></span>
-            </div>
-            <!-- Info -->
-            <div class="flex items-center gap-1.5">
-              <div class="h-1.5 w-1.5 bg-emerald-500 animate-pulse"></div>
-              <span class="font-mono text-[10px]">{{ user.username }} <span class="text-slate-400">[{{ user.rol }}]</span></span>
-            </div>
+        </nav>
+
+        <!-- Right side: User info + Hamburger -->
+        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <!-- Avatar -->
+          <div class="relative h-7 w-7 border-2 border-slate-900 bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 shadow-[1px_1px_0_0_var(--theme-secondary-hover-color)]">
+            @if (authService.currentUser()?.avatarUrl; as avatarUrl) {
+              <img
+                [src]="(avatarUrl.startsWith('http') ? avatarUrl : basePath + avatarUrl) + '?t=' + cacheBuster"
+                [alt]="authService.currentUser()!.username"
+                class="h-full w-full object-cover"
+              />
+            } @else {
+              <span class="text-[9px] font-black uppercase text-slate-700 leading-none">
+                {{ authService.currentUser()?.nombreCompleto
+                    ? (authService.currentUser()!.nombreCompleto!.split(' ')[0][0] + (authService.currentUser()!.nombreCompleto!.split(' ')[1]?.[0] ?? ''))
+                    : (authService.currentUser()?.username || '').slice(0,2).toUpperCase() }}
+              </span>
+            }
+            <span class="absolute bottom-0 right-0 h-1.5 w-1.5 bg-emerald-500"></span>
+          </div>
+          <!-- User info — hidden on very small screens -->
+          <div class="hidden sm:flex items-center gap-1.5">
+            <div class="h-1.5 w-1.5 bg-emerald-500 animate-pulse"></div>
+            <span class="font-mono text-[10px]">{{ user.username }} <span class="text-slate-400">[{{ user.rol }}]</span></span>
           </div>
 
-          <button (click)="logout()" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#ef4444] shrink-0">
+          <!-- Logout — desktop -->
+          <button (click)="logout()" class="hidden lg:block border-2 border-slate-900 bg-white px-3 py-1 font-mono text-[10px] uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#ef4444] shrink-0">
             [END]
           </button>
-        </nav>
+
+          <!-- Mobile Hamburger -->
+          <button (click)="mobileMenuOpen.set(!mobileMenuOpen())" class="lg:hidden border-2 border-slate-900 bg-white h-8 w-8 flex items-center justify-center font-mono text-sm font-black text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_var(--theme-primary-color)]" aria-label="Abrir menú">
+            @if (mobileMenuOpen()) { ✕ } @else { ☰ }
+          </button>
+        </div>
       </div>
+
+      <!-- Mobile Menu Dropdown -->
+      @if (mobileMenuOpen()) {
+        <nav class="lg:hidden border-t-2 border-slate-900 bg-white flex flex-col">
+          <a routerLink="/" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
+            <span class="h-1.5 w-1.5 bg-blue-500 inline-block"></span> DASHBOARD
+          </a>
+          <a routerLink="/asistente" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
+            <span class="h-1.5 w-1.5 bg-violet-500 inline-block"></span> IA_CORE
+          </a>
+          <a routerLink="/mapa-avanzado" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
+            <span class="h-1.5 w-1.5 bg-amber-500 inline-block"></span> SWIMLANES
+          </a>
+          <a routerLink="/bpmn" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
+            <span class="h-1.5 w-1.5 bg-violet-500 inline-block"></span> BPMN
+          </a>
+          @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
+            <a routerLink="/usuarios" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
+              <span class="h-1.5 w-1.5 bg-emerald-500 inline-block"></span> USUARIOS
+            </a>
+            <a routerLink="/departamentos" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
+              <span class="h-1.5 w-1.5 bg-blue-500 inline-block"></span> DEPARTAMENTOS
+            </a>
+          }
+          <button (click)="logout(); mobileMenuOpen.set(false)" class="px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-red-600 hover:bg-red-50 flex items-center gap-2 text-left">
+            <span class="h-1.5 w-1.5 bg-red-500 inline-block"></span> CERRAR SESION
+          </button>
+        </nav>
+      }
     </header>
 
 
@@ -91,13 +132,13 @@
   <!-- Futuristic Background Grid -->
   <div class="fixed inset-0 pointer-events-none z-[-1] bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+CiAgPHBhdGggZD0iTTAgMjBMMjAgMjBNMjAgMEwyMCAyMCIgc3Ryb2tlPSIjZjFmNWY5IiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIC8+Cjwvc3ZnPg==')]"></div>
 
-  <main [class]="isFullBleedRoute() ? 'flex-1 flex flex-col' : 'mx-auto max-w-7xl px-4 lg:px-12 py-6 lg:py-10 flex-1 w-full'">
+  <main [class]="isFullBleedRoute() ? 'flex-1 flex flex-col min-h-0' : 'mx-auto max-w-7xl px-3 sm:px-4 lg:px-12 py-4 sm:py-6 lg:py-10 flex-1 w-full flex flex-col min-h-0'">
     <router-outlet />
   </main>
   
   @if (authService.currentUser()) {
-    <!-- Top-Right Non-Intrusive Floating Cooperative Radar -->
-    <div class="group fixed bottom-6 lg:bottom-auto lg:top-20 right-4 lg:right-6 z-50 flex flex-col items-end">
+    <!-- Top-Right Non-Intrusive Floating Cooperative Radar — HIDDEN on mobile to save space -->
+    <div class="group fixed hidden lg:flex bottom-auto top-20 right-6 z-50 flex-col items-end">
       
       <!-- Collapsed State: Little Green Dot -->
       <div class="flex items-center justify-center h-8 w-8 border-2 border-slate-900 bg-emerald-50 shadow-[2px_2px_0_0_var(--theme-primary-color)] group-hover:opacity-0 group-hover:pointer-events-none group-hover:absolute transition-all">
@@ -138,4 +179,6 @@
       <app-chat-widget />
     }
   }
+
+  <app-pwa-install-banner />
 </div>

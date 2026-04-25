@@ -2,10 +2,12 @@ import {
   Component, ElementRef, OnInit, OnDestroy, ViewChild, inject,
   AfterViewInit, ApplicationRef, EnvironmentInjector, createComponent,
   ChangeDetectorRef, ViewEncapsulation,
-  signal
+  signal,
+  computed
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgClass } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import * as joint from '@joint/core';
 import { catchError, forkJoin, of, Subscription } from 'rxjs';
 import { WorkflowDepartamentalService } from '../../api/api/workflowDepartamental.service';
@@ -19,12 +21,8 @@ import {
   WorkflowSupportService
 } from '../../workflow/workflow-support.service';
 import { WorkflowNodeComponent, NodeData } from './workflow-node.component';
-import { AsistenteIAService } from '../../api/api/asistenteIA.service';
-
-interface SideChatMessage {
-  text: string;
-  isAi: boolean;
-}
+import { AiCopilotComponent } from '../../components/ai-copilot/ai-copilot.component';
+import { CopilotEvent } from '../../components/ai-copilot/ai-copilot.types';
 
 // Custom Element Model with foreignObject (JointJS docs pattern)
 class WorkflowNode extends joint.dia.Element {
@@ -67,7 +65,7 @@ class WorkflowNodeView extends joint.dia.ElementView<WorkflowNode> {
   }
 
   private componentRef: ReturnType<typeof createComponent<WorkflowNodeComponent>> | null = null;
-  private nodeClickSub: Subscription | null = null;
+  private nodeClickSub: Subscription | { unsubscribe: () => void } | null = null;
   static DATA_FLAG = 'DATA';
 
   override presentationAttributes() {
@@ -185,16 +183,18 @@ interface NodeTransitionAction {
   selector: 'app-workflow-map',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
-  imports: [RouterLink, NgClass],
+  imports: [RouterLink, NgClass, AiCopilotComponent, FormsModule],
   styles: [`
-    /* ── Root fills viewport below app header (h-14 = 3.5rem) ── */
-    .wf-map-root {
+    app-workflow-map {
       display: flex;
+      flex: 1;
       flex-direction: column;
-      height: calc(100vh - 3.5rem);
-      overflow: hidden;
-      background-color: #f8fafc;
+      min-height: 0;
+      width: 100%;
     }
+
+    /* ── Root fills viewport below app header ── */
+    /* Removed .wf-map-root to prevent overriding tailwind hidden classes */
 
     /* ── Toolbar ── */
     .wf-map-toolbar {
@@ -242,6 +242,13 @@ interface NodeTransitionAction {
         flex-direction: row;
       }
     }
+    
+    @media (orientation: landscape) and (max-width: 800px) {
+      .wf-map-body {
+        flex-direction: row;
+        position: relative;
+      }
+    }
 
     /* ── Canvas fills remaining width/height ── */
     .wf-map-canvas {
@@ -249,28 +256,34 @@ interface NodeTransitionAction {
       position: relative;
       overflow: hidden;
       background: #f8fafc;
-      min-height: 50vh; /* Ensure canvas is usable on mobile */
+      min-height: 40vh; /* Ensure canvas is usable on mobile */
     }
 
     /* ── Sidebar: bottom sheet on mobile, fixed width on desktop ── */
     .wf-map-sidebar {
-      width: 100%;
-      height: 35vh; /* Take bottom portion on mobile */
+      width: min(92vw, 360px);
+      max-width: 92vw;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      border-top: 2px solid var(--theme-border-text-color);
       background: #fff;
       min-height: 0;
-      z-index: 20;
+      z-index: 50;
+      border-left: 2px solid var(--theme-border-text-color);
+    }
+
+    @media (orientation: landscape) and (max-width: 900px) {
+      .wf-map-sidebar {
+        width: min(56vw, 360px);
+        max-width: 56vw;
+      }
     }
 
     @media (min-width: 768px) {
       .wf-map-sidebar {
-        width: 320px;
-        height: auto;
-        border-top: none;
-        border-left: 2px solid var(--theme-border-text-color);
+        width: clamp(340px, 32vw, 420px);
+        max-width: 420px;
+        position: relative !important;
       }
     }
 
@@ -292,6 +305,101 @@ interface NodeTransitionAction {
       flex: 1;
       overflow-y: auto;
       min-height: 0;
+    }
+
+    .wf-sidebar-tabs {
+      align-items: stretch;
+    }
+
+    .wf-lane-search-header {
+      top: 45px;
+    }
+
+    .wf-selected-content {
+      display: block;
+    }
+
+    .wf-sidebar-tab {
+      min-width: 0;
+      white-space: normal;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+
+    .wf-lane-name {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      line-height: 1.2;
+    }
+
+    @media (max-width: 767px) {
+      .wf-sidebar-tab {
+        font-size: 9px;
+        letter-spacing: 0.06em;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+      }
+    }
+
+    @media (orientation: landscape) and (max-width: 900px) and (max-height: 520px) {
+      .wf-sidebar-main-header {
+        padding: 0.4rem 0.6rem !important;
+      }
+
+      .wf-kpi-strip {
+        padding: 0.25rem 0.35rem !important;
+      }
+
+      .wf-kpi-strip .wf-kpi-label {
+        font-size: 8px !important;
+        letter-spacing: 0.04em;
+      }
+
+      .wf-kpi-strip .wf-kpi-value {
+        font-size: 0.95rem !important;
+        line-height: 1;
+      }
+
+      .wf-sidebar-tab {
+        padding-top: 0.4rem !important;
+        padding-bottom: 0.4rem !important;
+      }
+
+      .wf-selected-panel {
+        position: static !important;
+        top: auto !important;
+        z-index: 1 !important;
+        padding: 0.45rem !important;
+        box-shadow: none !important;
+        border-bottom-width: 1px !important;
+      }
+
+      .wf-selected-content {
+        max-height: 34vh;
+        overflow-y: auto;
+        margin-top: 0.35rem;
+        padding-right: 0.15rem;
+      }
+
+      .wf-lane-list-header {
+        padding: 0.35rem 0.55rem !important;
+      }
+
+      .wf-lane-search-header {
+        padding: 0.35rem 0.55rem !important;
+        top: 31px !important;
+      }
+
+      .wf-lane-search-header input {
+        font-size: 9px !important;
+        padding-top: 0.25rem !important;
+        padding-bottom: 0.25rem !important;
+      }
+
+      .wf-lane-search-header .wf-lane-search-icon {
+        top: 0.4rem !important;
+      }
     }
 
     .wf-section-title {
@@ -360,16 +468,35 @@ interface NodeTransitionAction {
     }
   `],
   template: `
-    <div class="wf-map-root">
+    <!-- ═══ MOBILE PORTRAIT BLOCKER ═══ -->
+    <!-- Visible only on small screens AND portrait orientation -->
+    <div class="flex flex-col items-center justify-center flex-1 p-6 bg-white text-center gap-6 md:hidden landscape:hidden">
+      <div class="w-16 h-16 border-2 border-slate-900 bg-slate-900 flex items-center justify-center shadow-[4px_4px_0_0_var(--theme-primary-color)] animate-pulse">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+      </div>
+      <div class="flex flex-col gap-2">
+        <h2 class="text-sm font-black uppercase tracking-widest text-slate-900">GIRA TU DISPOSITIVO</h2>
+        <p class="text-[11px] font-mono text-slate-500 leading-relaxed max-w-xs mx-auto">
+          [SISTEMA] El diagrama de calles requiere más espacio horizontal. <br><br><strong>Por favor, pon tu móvil en posición horizontal (landscape)</strong> o accede desde un computador para una mejor experiencia.
+        </p>
+      </div>
+      <a routerLink="/" class="border-2 border-slate-900 bg-emerald-500 px-5 py-2.5 font-mono text-xs font-black uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[3px_3px_0_0_var(--theme-border-text-color)] mt-4">
+        ← VOLVER AL DASHBOARD
+      </a>
+    </div>
+
+    <!-- ═══ MAIN CONTENT ═══ -->
+    <!-- Hidden on portrait small screens, visible on landscape and md+ -->
+    <div class="hidden md:flex landscape:flex flex-col flex-1 min-h-0 overflow-hidden bg-[#f8fafc]">
 
       <!-- Toolbar -->
       <div class="wf-map-toolbar">
         <div class="flex items-center gap-3 mr-auto flex-wrap">
-          <div class="h-5 w-5 md:h-6 md:w-6 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transform transition-transform hover:rotate-12"></div>
-          <h2 class="text-xs md:text-sm font-black uppercase tracking-widest text-slate-900">DIAGRAMA_CALLES</h2>
-          <span class="hidden md:inline-block text-[9px] font-mono font-bold bg-emerald-50 border border-emerald-500 text-emerald-700 px-2 py-0.5 uppercase rounded-sm">JOINT.JS CORE</span>
+          <div class="h-5 w-5 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transform transition-transform hover:rotate-12"></div>
+          <h2 class="text-sm font-black uppercase tracking-widest text-slate-900">DIAGRAMA_CALLES</h2>
+          <span class="hidden md:inline-block text-[10px] font-mono font-bold bg-emerald-50 border border-emerald-500 text-emerald-700 px-2 py-0.5 uppercase rounded-sm">JOINT.JS CORE</span>
           @if (lastSyncLabel) {
-            <span class="text-[8px] md:text-[9px] font-mono font-bold text-slate-500 uppercase bg-white border border-slate-200 px-1.5 py-0.5 shadow-sm">Sync {{ lastSyncLabel }}</span>
+            <span class="text-[10px] font-mono font-bold text-slate-500 uppercase bg-white border border-slate-200 px-1.5 py-0.5 shadow-sm">Sync {{ lastSyncLabel }}</span>
           }
         </div>
 
@@ -377,6 +504,11 @@ interface NodeTransitionAction {
           <button (click)="syncNow()" class="border-2 border-slate-900 bg-emerald-400 hover:bg-emerald-500 px-2 md:px-3 py-1 md:py-1.5 text-[9px] md:text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none hover:-translate-y-0.5">
             SYNC
           </button>
+          
+          <button (click)="showMobileSidebar.set(!showMobileSidebar())" class="md:hidden border-2 border-slate-900 bg-violet-400 hover:bg-violet-500 text-slate-900 px-2 py-1 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none hover:-translate-y-0.5 ml-1">
+            {{ showMobileSidebar() ? 'OCULTAR PANEL' : 'MOSTRAR PANEL' }}
+          </button>
+
           <button (click)="toggleAutoSync()" class="border-2 border-slate-900 px-2 md:px-3 py-1 md:py-1.5 text-[9px] md:text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none hover:-translate-y-0.5"
             [ngClass]="autoSync ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'">
             AUTO {{ autoSync ? 'ON' : 'OFF' }}
@@ -428,128 +560,160 @@ interface NodeTransitionAction {
           <div #canvas></div>
         </div>
 
-        <aside class="wf-map-sidebar">
-          <div class="wf-sidebar-header">COLABORACION Y CALLES</div>
+        <aside class="wf-map-sidebar bg-white shadow-[-8px_0_15px_rgba(0,0,0,0.1)] md:shadow-none"
+               [ngClass]="showMobileSidebar() ? 'flex absolute md:relative right-0 top-0 bottom-0 h-full' : 'hidden md:flex'">
+          <!-- Main Header -->
+          <div class="wf-sidebar-main-header px-4 py-3 border-b-2 border-slate-900 bg-slate-900 flex items-center justify-between shrink-0">
+            <span class="text-[12px] font-mono font-black uppercase tracking-widest text-emerald-400">PANEL DE CONTROL</span>
+          </div>
 
-            <div class="wf-sidebar-kpis grid grid-cols-3 gap-2 px-3 py-3 border-b-2 border-slate-200 shrink-0">
-              <div class="wf-kpi-card flex flex-col items-center justify-center p-2 rounded-sm border-2 border-slate-900 bg-white shadow-[2px_2px_0_0_var(--theme-border-text-color)] transform transition-transform hover:-translate-y-0.5"><p class="text-[8px] font-mono font-black uppercase text-slate-500 mb-0.5">DEPTOS</p><p class="text-xl font-black text-slate-900 leading-none">{{ totalDepartamentos }}</p></div>
-              <div class="wf-kpi-card flex flex-col items-center justify-center p-2 rounded-sm border-2 border-slate-900 bg-white shadow-[2px_2px_0_0_var(--theme-border-text-color)] transform transition-transform hover:-translate-y-0.5"><p class="text-[8px] font-mono font-black uppercase text-slate-500 mb-0.5">TAREAS</p><p class="text-xl font-black text-slate-900 leading-none">{{ totalSolicitudes }}</p></div>
-              <div class="wf-kpi-card flex flex-col items-center justify-center p-2 rounded-sm border-2 border-slate-900 bg-emerald-50 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transform transition-transform hover:-translate-y-0.5"><p class="text-[8px] font-mono font-black uppercase text-slate-500 mb-0.5">ONLINE</p><p class="text-xl font-black text-emerald-600 leading-none flex items-center gap-1"><span class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse border border-emerald-700"></span>{{ presenciaResumen?.totalOnlineVisible || 0 }}</p></div>
+          <!-- Compact KPIs -->
+          <div class="wf-kpi-strip flex items-center justify-around border-b-2 border-slate-900 bg-white px-2 py-2 shrink-0">
+            <div class="text-center flex flex-col items-center">
+              <span class="wf-kpi-label text-[9px] font-mono font-black uppercase text-slate-500">DEPTOS</span>
+              <span class="wf-kpi-value text-lg font-black text-slate-900 leading-none">{{ totalDepartamentos }}</span>
             </div>
-
-            <div class="wf-sidebar-scroll flex-1 flex flex-col min-h-0 bg-white shadow-inner">
-            <div class="flex border-b border-slate-200 shrink-0">
-              <button (click)="activeSidebarTab.set('calles')" [class.bg-slate-100]="activeSidebarTab() === 'calles'" [class.border-b-2]="activeSidebarTab() === 'calles'" [class.border-emerald-500]="activeSidebarTab() === 'calles'" class="flex-1 py-2 text-[9px] font-black uppercase text-slate-700 tracking-widest transition-all">CALLES</button>
-              <button (click)="activeSidebarTab.set('ia')" [class.bg-slate-100]="activeSidebarTab() === 'ia'" [class.border-b-2]="activeSidebarTab() === 'ia'" [class.border-violet-500]="activeSidebarTab() === 'ia'" class="flex-1 py-2 text-[9px] font-black uppercase text-slate-700 tracking-widest transition-all text-violet-700 flex items-center justify-center gap-1">
-                <span class="h-1.5 w-1.5 bg-violet-500 animate-pulse inline-block"></span> IA CORE
-              </button>
+            <div class="text-center flex flex-col items-center">
+              <span class="wf-kpi-label text-[9px] font-mono font-black uppercase text-slate-500">TAREAS</span>
+              <span class="wf-kpi-value text-lg font-black text-slate-900 leading-none">{{ totalSolicitudes }}</span>
             </div>
+            <div class="text-center flex flex-col items-center">
+              <span class="wf-kpi-label text-[9px] font-mono font-black uppercase text-slate-500">ONLINE</span>
+              <div class="flex items-center gap-1">
+                <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse border border-slate-900"></span>
+                <span class="wf-kpi-value text-lg font-black text-emerald-600 leading-none">{{ presenciaResumen?.totalOnlineVisible || 0 }}</span>
+              </div>
+            </div>
+          </div>
 
+          <!-- Tabs -->
+          <div class="wf-sidebar-tabs flex border-b-2 border-slate-900 shrink-0 bg-slate-100">
+            <button (click)="activeSidebarTab.set('ia')" [class.bg-white]="activeSidebarTab() === 'ia'" [class.border-b-2]="activeSidebarTab() === 'ia'" [class.border-violet-500]="activeSidebarTab() === 'ia'" class="wf-sidebar-tab flex-1 min-w-0 py-2.5 text-[10px] font-black uppercase text-slate-700 tracking-[0.08em] transition-all text-violet-700 flex items-center justify-center gap-1 hover:bg-slate-50 text-center">
+              <span class="h-1.5 w-1.5 bg-violet-500 animate-pulse inline-block shadow-[1px_1px_0_0_#4c1d95]"></span> IA CORE
+            </button>
+            <button (click)="activeSidebarTab.set('calles')" [class.bg-white]="activeSidebarTab() === 'calles'" [class.border-b-2]="activeSidebarTab() === 'calles'" [class.border-emerald-500]="activeSidebarTab() === 'calles'" class="wf-sidebar-tab flex-1 min-w-0 py-2.5 text-[10px] font-black uppercase text-slate-700 tracking-[0.08em] transition-all hover:bg-slate-50 text-center">
+              <span class="hidden sm:inline">CALLES Y FLUJOS</span>
+              <span class="sm:hidden">CALLES / FLUJOS</span>
+            </button>
+          </div>
+
+          <!-- Content Area -->
+          <div class="flex-1 flex flex-col min-h-0 bg-slate-50 relative">
             @if (activeSidebarTab() === 'calles') {
-              <div class="overflow-y-auto flex-1">
-                <div class="wf-section-title">RESUMEN POR CALLE</div>
-            @for (lane of laneSummary; track lane.departamento) {
-              <button class="wf-lane-row" (click)="focusLane(lane.departamento)">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[10px] font-black text-slate-900 uppercase tracking-wide truncate">{{ lane.departamento }}</span>
-                  <span class="text-[9px] font-mono font-black text-emerald-700 shrink-0">{{ lane.total }}</span>
-                </div>
-                <div class="mt-1 flex items-center gap-2 text-[8px] font-mono uppercase text-slate-500 flex-wrap">
-                  <span>P {{ lane.pendientes }}</span> <span>R {{ lane.enRevision }}</span> <span>A {{ lane.aprobados }}</span>
-                  <span>X {{ lane.rechazados }}</span> <span class="text-red-600">U {{ lane.urgentes }}</span> <span class="text-blue-700">ON {{ lane.colaboradores }}</span>
-                </div>
-              </button>
-            } @empty {
-              <div class="px-3 py-4 text-center text-[9px] font-mono uppercase text-slate-400">Sin datos de calles</div>
-            }
+              <div class="flex flex-col flex-1 min-h-0 overflow-y-auto">
+                
+                <!-- TAREA SELECCIONADA -->
+                @if (selectedNode) {
+                  <div class="wf-selected-panel border-b-2 border-slate-900 bg-white p-3 shrink-0 shadow-[0_4px_0_0_var(--theme-border-text-color)] z-10 sticky top-0 relative">
+                    <div class="absolute -left-2 top-4 w-4 h-4 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_#0f172a] transform -rotate-45"></div>
 
-            <div class="wf-section-title" style="margin-top: 4px;">TAREA SELECCIONADA</div>
-            @if (selectedNode) {
-              <div class="p-3 space-y-2">
-                <div class="border-2 border-slate-900 bg-white px-2.5 py-2 shadow-[2px_2px_0_0_var(--theme-border-text-color)]">
-                  <p class="text-[9px] font-mono font-black text-emerald-700">{{ selectedNode.codigo }}</p>
-                  <p class="text-[10px] font-black text-slate-900 leading-tight mt-1">{{ selectedNode.titulo }}</p>
-                  <p class="text-[9px] font-mono text-slate-500 mt-1">{{ selectedNode.departamento }} · {{ selectedNode.estado }}</p>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <button (click)="abrirDetalleSeleccionado()" class="border-2 border-slate-900 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none items-center justify-center flex">VER DETALLE</button>
-                  <button (click)="enfocarNodoSeleccionado()" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none items-center justify-center flex">ENFOCAR</button>
-                </div>
-                @if (puedeEjecutarAccionesNodo()) {
-                  <div class="grid grid-cols-2 gap-2">
-                    @for (accion of transicionesDisponibles(); track accion.estado) {
-                      <button (click)="cambiarEstadoSeleccionado(accion.estado)" [disabled]="loadingOperacion"
-                        class="border-2 border-slate-900 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-[2px_2px_0_0_var(--theme-border-text-color)] flex items-center justify-center text-center"
-                        [ngClass]="accion.buttonClass">{{ accion.label }}</button>
-                    } @empty {
-                      <div class="col-span-2 text-[9px] font-mono uppercase text-slate-400 text-center py-2 bg-slate-50 border border-dashed border-slate-200">Sin transicion directa disponible</div>
-                    }
-                  </div>
-                }
-                @if (puedeRecomendarReasignacion()) {
-                  <button (click)="cargarRecomendacionSeleccionada()" class="w-full border-2 border-slate-900 bg-amber-100 hover:bg-amber-200 text-amber-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none items-center justify-center flex text-center">RECOMENDACION DE COLA</button>
-                  @if (loadingRecomendacion) { <p class="text-[9px] font-mono text-emerald-700 uppercase animate-pulse">Calculando recomendacion...</p> }
-                  @if (errorRecomendacion) { <p class="text-[9px] font-mono text-red-600 bg-red-50 p-2 border border-red-200">{{ errorRecomendacion }}</p> }
-                  @if (recomendacionSeleccionada) {
-                    <div class="border border-slate-200 bg-slate-50 px-2 py-2 text-[9px] font-mono shadow-inner rounded-sm">
-                      <p class="uppercase text-slate-500">Sugerido: <span class="font-black text-emerald-700 bg-emerald-50 px-1 py-0.5">{{ recomendacionSeleccionada.departamentoSugerido || 'SIN CAMBIO' }}</span></p>
-                      <div class="mt-1.5 space-y-0.5 bg-white border border-slate-100 p-1.5 min-h-[40px]">
-                        @for (item of colaPendienteResumen(); track item.departamento) {
-                          <p class="text-slate-600 uppercase flex justify-between"><span>{{ item.departamento }}:</span> <span class="font-black text-slate-900">{{ item.cantidad }}</span></p>
+                    <div class="flex items-center justify-between gap-2">
+                      <p class="text-[9px] font-mono font-black uppercase tracking-widest text-slate-500 mb-1">TAREA SELECCIONADA</p>
+                      <button
+                        type="button"
+                        (click)="selectedNodePanelOpen.set(!selectedNodePanelOpen())"
+                        class="md:hidden border border-slate-900 bg-slate-100 px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-slate-700"
+                      >
+                        {{ selectedNodePanelOpen() ? 'OCULTAR' : 'MOSTRAR' }}
+                      </button>
+                    </div>
+
+                    <div class="wf-selected-content" [ngClass]="selectedNodePanelOpen() ? 'block' : 'hidden md:block'">
+                    <div class="border-2 border-slate-900 bg-white p-2 shadow-[2px_2px_0_0_var(--theme-border-text-color)] mb-2 relative overflow-hidden">
+                      <div class="absolute right-0 top-0 h-full w-1 bg-emerald-500"></div>
+                      <div class="flex justify-between items-start gap-2">
+                        <p class="text-[10px] font-mono font-black text-emerald-700">{{ selectedNode.codigo }}</p>
+                        <span class="text-[8px] font-mono uppercase px-1 border border-slate-900 bg-slate-100 font-bold shrink-0">{{ selectedNode.estado }}</span>
+                      </div>
+                      <p class="text-[12px] font-black text-slate-900 leading-tight mt-1">{{ selectedNode.titulo }}</p>
+                      <p class="text-[9px] font-mono text-slate-500 mt-1 truncate">DEPTO: {{ selectedNode.departamento }}</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 mb-2">
+                      <button (click)="abrirDetalleSeleccionado()" class="border-2 border-slate-900 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none flex items-center justify-center">VER DETALLE</button>
+                      <button (click)="enfocarNodoSeleccionado()" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none flex items-center justify-center">ENFOCAR TAREA</button>
+                    </div>
+
+                    @if (puedeEjecutarAccionesNodo()) {
+                      <div class="grid grid-cols-2 gap-2 mb-2">
+                        @for (accion of transicionesDisponibles(); track accion.estado) {
+                          <button (click)="cambiarEstadoSeleccionado(accion.estado)" [disabled]="loadingOperacion"
+                            class="border-2 border-slate-900 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-[2px_2px_0_0_var(--theme-border-text-color)] flex items-center justify-center text-center"
+                            [ngClass]="accion.buttonClass">{{ accion.label }}</button>
                         } @empty {
-                          <span class="text-slate-400">Cola vacía</span>
+                          <div class="col-span-2 text-[9px] font-mono uppercase text-slate-400 text-center py-2 bg-slate-50 border border-dashed border-slate-200">Sin transición directa</div>
                         }
                       </div>
-                      @if (puedeAplicarRecomendacion()) {
-                        <button (click)="aplicarRecomendacionSeleccionada()" [disabled]="loadingOperacion"
-                          class="mt-2 w-full border-2 border-slate-900 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-[2px_2px_0_0_var(--theme-border-text-color)] flex items-center justify-center text-center">APLICAR SUGERENCIA</button>
-                      }
-                    </div>
-                  }
-                }
-                @if (loadingOperacion) { <p class="text-[9px] font-mono text-emerald-700 uppercase">Procesando operacion...</p> }
-                @if (operacionError) { <p class="text-[9px] font-mono text-red-600">{{ operacionError }}</p> }
-                @if (operacionMensaje) { <p class="text-[9px] font-mono text-emerald-700 uppercase">{{ operacionMensaje }}</p> }
-              </div>
-            } @else {
-              <div class="px-3 py-4 text-center text-[9px] font-mono uppercase text-slate-400">Click un nodo para acciones</div>
-            }
+                    }
 
-            <div class="wf-section-title" style="margin-top: 4px;">USUARIOS ONLINE</div>
-            @for (usuario of onlineUsersVisible(); track usuario.username) {
-              <div class="px-3 py-2 border-b border-slate-100">
-                <div class="flex items-center justify-between gap-2">
-                  <p class="text-[10px] font-black text-slate-900 truncate">{{ usuario.nombreCompleto }}</p>
-                  <span class="text-[8px] font-mono uppercase px-1 border border-slate-300 bg-slate-50 text-slate-600 shrink-0">{{ usuario.rol }}</span>
+                    @if (puedeRecomendarReasignacion()) {
+                      <button (click)="cargarRecomendacionSeleccionada()" class="w-full border-2 border-slate-900 bg-amber-100 hover:bg-amber-200 text-amber-800 px-2 py-1.5 text-[9px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none items-center justify-center flex mb-2">OBTENER RECOMENDACIÓN IA</button>
+                      @if (loadingRecomendacion) { <p class="text-[9px] font-mono text-emerald-700 uppercase animate-pulse mb-2">Analizando cargas...</p> }
+                      @if (errorRecomendacion) { <p class="text-[9px] font-mono text-red-600 bg-red-50 p-2 border-2 border-red-200 mb-2">{{ errorRecomendacion }}</p> }
+                      @if (recomendacionSeleccionada) {
+                        <div class="border-2 border-slate-900 bg-white p-2 mb-2 shadow-[2px_2px_0_0_var(--theme-border-text-color)]">
+                          <p class="text-[9px] font-mono uppercase text-slate-500 mb-1">DESTINO SUGERIDO:</p>
+                          <p class="font-black text-emerald-700 bg-emerald-50 px-2 py-1 border-2 border-emerald-500 mb-2">{{ recomendacionSeleccionada.departamentoSugerido || 'SIN CAMBIO REQUERIDO' }}</p>
+                          
+                          @if (puedeAplicarRecomendacion()) {
+                            <button (click)="aplicarRecomendacionSeleccionada()" [disabled]="loadingOperacion"
+                              class="w-full border-2 border-slate-900 bg-emerald-500 text-white px-2 py-1.5 text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] hover:bg-emerald-600 transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center">APLICAR SUGERENCIA</button>
+                          }
+                        </div>
+                      }
+                    }
+
+                    @if (loadingOperacion) { <p class="text-[9px] font-mono text-emerald-700 uppercase">Ejecutando...</p> }
+                    @if (operacionError) { <p class="text-[9px] font-mono text-red-600">{{ operacionError }}</p> }
+                    @if (operacionMensaje) { <p class="text-[9px] font-mono text-emerald-700 uppercase">{{ operacionMensaje }}</p> }
+                    </div>
+                  </div>
+                }
+
+                <!-- RESUMEN POR CALLE (LISTA) -->
+                <div class="wf-lane-list-header p-3 shrink-0 border-b border-slate-200 bg-slate-100 flex items-center justify-between sticky top-0 z-0 shadow-sm">
+                  <span class="text-[10px] font-mono font-black uppercase tracking-widest text-slate-700">LISTADO DE CALLES</span>
                 </div>
-                <p class="text-[9px] font-mono text-slate-500">{{ usuario.departamento }}</p>
-              </div>
-            } @empty {
-              <div class="px-3 py-4 text-center text-[9px] font-mono uppercase text-slate-400">Sin colaboradores activos</div>
-            }
-            </div> <!-- End Calles div inner scroll -->
-            } @else {
-              <!-- IA CORE CHAT INTERFACE -->
-              <div class="flex flex-col flex-1 h-full bg-slate-50 border-t border-slate-200">
-                <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-                  @for (msg of iaMessages(); track $index) {
-                    <div class="border-2 border-slate-900 p-3 text-[10px] whitespace-pre-line font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)]"
-                         [ngClass]="msg.isAi ? 'bg-white' : 'bg-slate-900 text-slate-100 ml-6'">
-                      <span class="font-black tracking-widest uppercase mb-1.5 block" [ngClass]="msg.isAi ? 'text-violet-600' : 'text-blue-400'">
-                        {{ msg.isAi ? 'IA >' : 'TÚ >' }}
-                      </span>
-                      {{ msg.text }}
+                
+                <div class="wf-lane-search-header px-3 py-2 border-b-2 border-slate-900 bg-white shrink-0 sticky top-[45px] z-0 shadow-sm">
+                  <div class="relative">
+                    <input type="text" [ngModel]="laneSearchQuery()" (ngModelChange)="laneSearchQuery.set($event)" placeholder="Buscar departamento..." class="w-full border-2 border-slate-900 bg-slate-50 px-3 py-1.5 text-[10px] font-mono font-bold outline-none focus:bg-white focus:ring-2 focus:ring-emerald-500 transition-all placeholder:text-slate-400">
+                    <span class="wf-lane-search-icon absolute right-2 top-1.5 text-[10px]">🔍</span>
+                  </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto bg-slate-50">
+                  @for (lane of filteredLanes(); track lane.departamento) {
+                    <button class="w-full text-left px-4 py-3 border-b border-slate-200 hover:bg-white transition-colors group focus:bg-emerald-50 focus:outline-none" (click)="focusLane(lane.departamento)">
+                      <div class="flex items-start justify-between gap-2 mb-1.5">
+                        <span class="wf-lane-name text-[10px] font-black text-slate-900 uppercase tracking-wide text-left group-hover:text-emerald-700 transition-colors">{{ lane.departamento }}</span>
+                        <span class="text-[10px] font-mono font-black bg-slate-900 text-white px-1.5 py-0.5 shrink-0">{{ lane.total }}</span>
+                      </div>
+                      <div class="flex items-center gap-2 text-[8px] font-mono uppercase text-slate-500 flex-wrap">
+                        <span title="Pendientes" class="flex items-center gap-0.5"><div class="w-1.5 h-1.5 bg-amber-500 border border-slate-900"></div> {{ lane.pendientes }}</span>
+                        <span title="En Revisión" class="flex items-center gap-0.5"><div class="w-1.5 h-1.5 bg-blue-500 border border-slate-900"></div> {{ lane.enRevision }}</span>
+                        <span title="Aprobados" class="flex items-center gap-0.5"><div class="w-1.5 h-1.5 bg-emerald-500 border border-slate-900"></div> {{ lane.aprobados }}</span>
+                        @if (lane.urgentes > 0) {
+                          <span title="Urgentes" class="text-red-600 font-bold ml-1">URG: {{ lane.urgentes }}</span>
+                        }
+                      </div>
+                    </button>
+                  } @empty {
+                    <div class="px-4 py-8 text-center flex flex-col items-center">
+                      <div class="w-8 h-8 bg-slate-200 border-2 border-slate-400 mb-2"></div>
+                      <p class="text-[10px] font-mono font-black uppercase text-slate-400">No hay calles que coincidan</p>
                     </div>
                   }
-                  @if (isIaLoading()) {
-                    <div class="text-[9px] font-mono font-bold text-violet-600 animate-pulse uppercase text-right">Analizando...</div>
-                  }
                 </div>
-                <!-- Chat Input Box -->
-                <div class="border-t-2 border-slate-900 p-3 bg-white flex gap-2 shrink-0">
-                  <input #iaInput (keyup.enter)="sendAiMessage(iaInput.value); iaInput.value=''" [disabled]="isIaLoading()" type="text" placeholder="Orden a IA Core..." class="flex-1 border-2 border-slate-900 px-2 py-2 text-[10px] font-mono font-bold outline-none focus:bg-slate-100 placeholder-slate-400 disabled:opacity-50">
-                  <button (click)="sendAiMessage(iaInput.value); iaInput.value=''" [disabled]="isIaLoading()" class="bg-violet-600 text-white border-2 border-slate-900 px-4 font-black uppercase text-[10px] hover:bg-violet-700 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:translate-x-[2px] active:shadow-none disabled:opacity-75 disabled:shadow-none disabled:translate-x-[2px] disabled:translate-y-[2px]">ENVIAR</button>
-                </div>
+              </div>
+            } @else {
+              <!-- AI COPILOT PANEL -->
+              <div class="flex-1 overflow-hidden relative">
+                <app-ai-copilot
+                  [callesData]="callesDataSnapshot()"
+                  [presencia]="presenciaResumen"
+                  (copilotEvent)="onCopilotEvent($event)">
+                </app-ai-copilot>
               </div>
             }
           </div>
@@ -572,13 +736,13 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly workflowApi = inject(WorkflowDepartamentalService);
   private readonly workflowSupportService = inject(WorkflowSupportService);
   private readonly cdr = inject(ChangeDetectorRef);
-  private readonly iaService = inject(AsistenteIAService);
 
   private refreshTimer: ReturnType<typeof setInterval> | null = null;
   private laneFocusMap: Record<string, { x: number; y: number }> = {};
   private nodeFocusMap: Record<string, { x: number; y: number }> = {};
   private nodeDataMap: Record<string, NodeData> = {};
 
+  showMobileSidebar = signal(false);
   zoomLevel = 100;
   loading = false;
   autoSync = true;
@@ -590,15 +754,19 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
   totalSolicitudes = 0;
   activeSidebarTab = signal<'calles' | 'ia'>('ia');
 
-  iaMessages = signal<SideChatMessage[]>([
-    { text: 'Sistema M-2 Operativo. ¿Qué necesitas evaluar?', isAi: true }
-  ]);
-  isIaLoading = signal(false);
+  /** Snapshot of calles data to feed into the AI Copilot component */
+  callesDataSnapshot = signal<Record<string, SolicitudResponse[]>>({});
 
   presenciaResumen: PresenciaResumen | null = null;
-  laneSummary: LaneSummary[] = [];
+  laneSummary = signal<LaneSummary[]>([]);
+  laneSearchQuery = signal('');
+  filteredLanes = computed(() => {
+    const q = this.laneSearchQuery().toLowerCase();
+    return this.laneSummary().filter(l => l.departamento.toLowerCase().includes(q));
+  });
 
   selectedNode: NodeData | null = null;
+  selectedNodePanelOpen = signal(true);
   recomendacionSeleccionada: ReasignacionRecomendacion | null = null;
   loadingRecomendacion = false;
   errorRecomendacion = '';
@@ -617,26 +785,27 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
   private panStart = { x: 0, y: 0 };
   private originTranslate = { tx: 0, ty: 0 };
 
-  sendAiMessage(text: string) {
-    if (!text.trim() || this.isIaLoading()) return;
-    
-    this.iaMessages.update(m => [...m, { text: text.trim(), isAi: false }]);
-    this.isIaLoading.set(true);
-
-    const user = this.authService.currentUser()?.username || 'SYSTEM';
-
-    this.iaService.enviarMensajeUsuario({ mensaje: text.trim(), usuarioId: user }).subscribe({
-      next: (res) => {
-        this.isIaLoading.set(false);
-        const reply = res.datos?.respuesta || res.mensaje || 'Procesado.';
-        this.iaMessages.update(m => [...m, { text: reply, isAi: true }]);
-        this.syncNow(true); 
-      },
-      error: () => {
-        this.isIaLoading.set(false);
-        this.iaMessages.update(m => [...m, { text: 'Error de comunicación satelital.', isAi: true }]);
-      }
-    });
+  /** Handle events from the AI Copilot panel */
+  onCopilotEvent(event: CopilotEvent) {
+    switch (event.type) {
+      case 'focus_lane':
+        this.focusLane(event.payload);
+        break;
+      case 'focus_node':
+        if (event.payload && this.nodeFocusMap[event.payload]) {
+          this.selectedNode = this.nodeDataMap[event.payload] ?? null;
+          this.enfocarNodoSeleccionado();
+        }
+        break;
+      case 'refresh':
+        this.syncNow(true);
+        break;
+      case 'navigate':
+        if (event.payload) {
+          this.router.navigate(event.payload);
+        }
+        break;
+    }
   }
 
   ngOnInit() {
@@ -720,6 +889,7 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
         this.loading = false;
         this.presenciaResumen = presencia;
 
+        this.callesDataSnapshot.set(calles);
         this.construirSwimlanes(calles);
         this.actualizarResumenCalles(calles);
 
@@ -762,6 +932,14 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.autoSync) {
       this.refreshTimer = setInterval(() => this.syncNow(true), 30000);
     }
+  }
+
+  private esLandscapeCompacto(): boolean {
+    if (typeof window === 'undefined' || !window.matchMedia) {
+      return false;
+    }
+
+    return window.matchMedia('(orientation: landscape) and (max-width: 900px) and (max-height: 520px)').matches;
   }
 
   onlineUsersVisible() {
@@ -841,15 +1019,18 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
 
   seleccionarNodo(data: NodeData) {
     this.selectedNode = data;
+    this.selectedNodePanelOpen.set(!this.esLandscapeCompacto());
     this.errorRecomendacion = '';
     this.recomendacionSeleccionada = null;
     this.operacionError = '';
     this.operacionMensaje = '';
+    this.showMobileSidebar.set(true); // Auto-open sidebar when selecting a node
     this.cdr.detectChanges();
   }
 
   limpiarSeleccionNodo() {
     this.selectedNode = null;
+    this.selectedNodePanelOpen.set(true);
     this.errorRecomendacion = '';
     this.recomendacionSeleccionada = null;
     this.loadingRecomendacion = false;
@@ -1037,7 +1218,7 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
     this.totalDepartamentos = entries.length;
     this.totalSolicitudes = entries.reduce((acc, [, solicitudes]) => acc + solicitudes.length, 0);
 
-    this.laneSummary = entries
+    this.laneSummary.set(entries
       .map(([departamento, solicitudes]) => ({
         departamento,
         total: solicitudes.length,
@@ -1048,7 +1229,8 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
         urgentes: solicitudes.filter((s) => (s.prioridad ?? '') === 'URGENTE').length,
         colaboradores: this.contarColaboradoresDepartamento(departamento)
       }))
-      .sort((a, b) => b.total - a.total || a.departamento.localeCompare(b.departamento));
+      .sort((a, b) => b.total - a.total || a.departamento.localeCompare(b.departamento))
+    );
   }
 
   private contarEstado(solicitudes: SolicitudResponse[], estado: string): number {

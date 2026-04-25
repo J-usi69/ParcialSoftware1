@@ -45,6 +45,7 @@ export class AiAssistantComponent implements AfterViewChecked {
   messages = signal<ChatMessage[]>([]);
   currentMessage = signal('');
   isLoading = signal(false);
+  mobileQuickActionsOpen = signal(false);
   pendingActionIntent = signal<string | null>(null);
   pendingActionSummary = signal<string | null>(null);
 
@@ -99,6 +100,7 @@ export class AiAssistantComponent implements AfterViewChecked {
 
   useCommand(command: string) {
     this.currentMessage.set(command);
+    this.mobileQuickActionsOpen.set(false);
     this.sendMessage();
   }
 
@@ -166,11 +168,11 @@ export class AiAssistantComponent implements AfterViewChecked {
       html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
       
       // 3. Formatear códigos de Workflow (ej. WF-2026-083) como BADGES
-      html = html.replace(/(WF-\d{4}-\d{3,})/g, '<strong class="bg-slate-900 border-2 border-blue-500 text-white px-1.5 py-0.5 tracking-widest text-[10px] shadow-[2px_2px_0_0_#3b82f6]">$1</strong>');
+      html = html.replace(/(WF-\d{4}-\d{3,})/g, '<strong class="bg-slate-900 border-2 border-blue-500 text-white px-1.5 py-0.5 tracking-widest text-[12px] shadow-[2px_2px_0_0_#3b82f6]">$1</strong>');
       
       // 4. Formatear Separadores con Pipes (| PALABRA |) como Micro-Badges
       html = html.replace(/&lt;([A-Z_]+)&gt;/g, '<span class="px-1 text-slate-500 font-bold">$1</span>'); 
-      html = html.replace(/\|\s*([A-Za-z0-9_ÁÉÍÓÚáéíóúÑñ\s]+)\s*(?=\||$)/g, '<span class="px-1.5 py-0 bg-slate-200 border-2 border-slate-900 text-[10px] font-bold shadow-[1px_1px_0_0_#94a3b8] mx-1 uppercase">$1</span>');
+      html = html.replace(/\|\s*([A-Za-z0-9_ÁÉÍÓÚáéíóúÑñ\s]+)\s*(?=\||$)/g, '<span class="px-1.5 py-0 bg-slate-200 border-2 border-slate-900 text-[12px] font-bold shadow-[1px_1px_0_0_#94a3b8] mx-1 uppercase">$1</span>');
 
       // 5. Formatear listas (líneas que empiezan con "-" o "*") como TARJETAS neo-brutalistas
       html = html.replace(/^[\-\*]\s+(.*)$/gm, 

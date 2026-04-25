@@ -43,7 +43,7 @@ export class BpmnExportService {
         URL.revokeObjectURL(url);
         this.renderPdfOutput(imgData, canvas.width, canvas.height, metadata);
       };
-      
+
       img.src = url;
     } catch (e) {
       console.error('Error procesando imagen para PDF BPMN:', e);
@@ -60,7 +60,7 @@ export class BpmnExportService {
       // 3. Header Styling (Neo-brutalist)
       pdf.setFillColor(15, 23, 42); // slate-900 background for top bar
       pdf.rect(0, 0, pageWidth, 25, 'F');
-      
+
       pdf.setTextColor(255, 255, 255);
       pdf.setFont('courier', 'bold');
       pdf.setFontSize(16);
@@ -70,11 +70,11 @@ export class BpmnExportService {
       pdf.setTextColor(15, 23, 42);
       pdf.setFontSize(10);
       pdf.setFont('helvetica', 'bold');
-      
+
       pdf.text('FECHA DEL CORTE:', 15, 35);
       pdf.setFont('helvetica', 'normal');
       pdf.text(new Date().toLocaleString('es-ES'), 50, 35);
-      
+
       pdf.setFont('helvetica', 'bold');
       pdf.text('VERSION DEL DIAGRAMA:', 220, 35);
       pdf.setFont('helvetica', 'normal');
@@ -84,7 +84,7 @@ export class BpmnExportService {
       pdf.setDrawColor(15, 23, 42);
       pdf.setLineWidth(0.5);
       pdf.line(15, 42, pageWidth - 15, 42); // Top divider
-      
+
       pdf.setFont('courier', 'bold');
       pdf.setFontSize(11);
       pdf.text('RESUMEN DE COLAS:', 15, 50);
@@ -95,22 +95,22 @@ export class BpmnExportService {
       for (const kpi of metadata.kpis) {
         pdf.setFont('helvetica', 'bold');
         pdf.text(`${kpi.label}:`, xOffset, yOffset);
-        
+
         pdf.setFont('helvetica', 'normal');
         pdf.text(`${kpi.count}`, xOffset + 25, yOffset);
         xOffset += 45;
       }
-      
+
       pdf.line(15, 56, pageWidth - 15, 56); // Bottom divider
 
       // 4. BPMN Image Attachment
       const margin = 15;
       const pdfImgWidth = pageWidth - (margin * 2);
       let pdfImgHeight = (pxHeight * pdfImgWidth) / pxWidth;
-      
+
       const startY = 64;
-      const maxImgHeight = pageHeight - startY - margin; 
-      
+      const maxImgHeight = pageHeight - startY - margin;
+
       // If height is too big for page, shrink width proportionally
       if (pdfImgHeight > maxImgHeight) {
         pdfImgHeight = maxImgHeight;
@@ -121,12 +121,12 @@ export class BpmnExportService {
       const shadowOffset = 2;
       pdf.setFillColor(15, 23, 42); // slate-900 shadow
       pdf.rect(margin + shadowOffset, startY + shadowOffset, pdfImgWidth, pdfImgHeight, 'F');
-      
+
       // Draw actual image with outline
       pdf.setFillColor(255, 255, 255);
       pdf.rect(margin, startY, pdfImgWidth, pdfImgHeight, 'F'); // White background inside image frame
       pdf.addImage(imgData, 'PNG', margin, startY, pdfImgWidth, pdfImgHeight);
-      
+
       pdf.setDrawColor(15, 23, 42);
       pdf.setLineWidth(1);
       pdf.rect(margin, startY, pdfImgWidth, pdfImgHeight, 'S'); // Solid block outline
@@ -135,13 +135,13 @@ export class BpmnExportService {
       pdf.setFont('courier', 'normal');
       pdf.setFontSize(8);
       pdf.text(
-        `Generado automáticamente por WorkflowApp Engine. Total de tickets vivos: ${metadata.total}.`, 
+        `Generado automáticamente por WorkflowApp Engine. Total de tickets vivos: ${metadata.total}.`,
         15, pageHeight - 8
       );
-      
+
       // 6. Provide download
       pdf.save(`workflow-reporte-${new Date().getTime()}.pdf`);
-      
+
     } catch (e) {
       console.error('Error al generar PDF del BPMN:', e);
     }

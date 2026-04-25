@@ -1,57 +1,60 @@
-<div class="flex flex-col gap-10">
+<div class="flex flex-col gap-6 sm:gap-10">
   <section class="flex flex-col gap-4">
-    <div class="flex items-center justify-between border-b-2 border-slate-900 pb-2">
-      <div class="flex items-center gap-3">
-        <h2 class="text-lg font-black uppercase tracking-widest text-slate-900"> FLUJO DE TRABAJO_ </h2>
+    <!-- Header row — stacks on mobile -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b-2 border-slate-900 pb-2 gap-2">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <h2 class="text-sm sm:text-lg font-black uppercase tracking-widest text-slate-900"> FLUJO DE TRABAJO_ </h2>
         @if (authService.currentUser(); as user) {
         <span
-          class="inline-flex items-center border-2 border-slate-900 bg-slate-100 px-2 py-1 text-[10px] font-black uppercase tracking-wider text-slate-900">
+          class="inline-flex items-center border-2 border-slate-900 bg-slate-100 px-2 py-1 text-[10px] sm:text-[12px] font-black uppercase tracking-wider text-slate-900">
           {{ user.rol }} @ {{ user.departamento }}
         </span>
         }
       </div>
       @if (authService.currentUser()?.rol === 'SOLICITANTE') {
       <button routerLink="/crear"
-        class="border-2 border-slate-900 bg-blue-600 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-[4px_4px_0_0_var(--theme-border-text-color)] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_0_var(--theme-border-text-color)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none">
+        class="border-2 border-slate-900 bg-blue-600 px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white shadow-[4px_4px_0_0_var(--theme-border-text-color)] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_0_var(--theme-border-text-color)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none w-full sm:w-auto text-center">
         [+] NUEVA_SOLICITUD
       </button>
       }
     </div>
 
-    <!-- State chips -->
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <!-- State chips — 2 cols on mobile, 4 on desktop -->
+    <div class="grid gap-2 sm:gap-3 grid-cols-2 xl:grid-cols-4">
       @for (estado of estadosFlujo; track estado) {
       <button type="button" (click)="aplicarFiltroEstado(estado)"
-        class="wf-state-chip flex items-center justify-between border p-3 text-left transition-all"
+        class="wf-state-chip flex items-center justify-between border p-2 sm:p-3 text-left transition-all"
         [class.wf-state-chip-active]="estadoEstaActivoEnTabla(estado)">
-        <span class="text-[10px] font-black uppercase tracking-widest text-slate-900">{{ etiquetaEstado(estado)
+        <span class="text-[10px] sm:text-[12px] font-black uppercase tracking-widest text-slate-900">{{ etiquetaEstado(estado)
           }}</span>
-        <span class="text-base font-black text-blue-700">{{ contadoresEstado()[estado] }}</span>
+        <span class="text-sm sm:text-base font-black text-blue-700">{{ contadoresEstado()[estado] }}</span>
       </button>
       }
     </div>
 
-    <!-- SLA Monitor -->
-    <div class="flex flex-wrap items-center gap-2 border-2 border-slate-900 bg-white p-2">
-      <span class="px-1 text-[10px] font-black uppercase tracking-widest text-slate-600">SLA_MONITOR</span>
+    <!-- SLA Monitor — scrollable on mobile -->
+    <div class="flex flex-wrap items-center gap-2 border-2 border-slate-900 bg-white p-2 overflow-x-auto">
+      <span class="px-1 text-[10px] sm:text-[12px] font-black uppercase tracking-widest text-slate-600 shrink-0">SLA_MONITOR</span>
       @for (estadoSla of estadosSlaVisibles; track estadoSla) {
       <span
-        class="inline-flex items-center gap-2 border-2 border-slate-900 px-2 py-1 text-[10px] font-black uppercase tracking-wider"
+        class="inline-flex items-center gap-1 sm:gap-2 border-2 border-slate-900 px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-[12px] font-black uppercase tracking-wider shrink-0"
         [class]="claseSla(estadoSla)">
         {{ etiquetaSla(estadoSla) }}: {{ contadoresSla()[estadoSla] }}
       </span>
       }
       <span
-        class="inline-flex items-center gap-2 border-2 border-slate-900 bg-slate-100 px-2 py-1 text-[10px] font-black uppercase tracking-wider text-slate-700">
+        class="inline-flex items-center gap-1 sm:gap-2 border-2 border-slate-900 bg-slate-100 px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-[12px] font-black uppercase tracking-wider text-slate-700 shrink-0">
         CERRADO: {{ contadoresSla().CERRADO }}
       </span>
     </div>
 
 
 
-    <!-- Diagram -->
-    <app-workflow-diagram [stats]="metadata()" [config]="diagramConfig()"
-      (selectionEnded)="onDiagramSelectionEnded($event)" />
+    <!-- Diagram — hidden on small mobile screens -->
+    <div class="hidden sm:block">
+      <app-workflow-diagram [stats]="metadata()" [config]="diagramConfig()"
+        (selectionEnded)="onDiagramSelectionEnded($event)" />
+    </div>
   </section>
 
   <!-- Flow Inspector (overlay modal, renders itself when active) -->
@@ -62,21 +65,28 @@
     (openCase)="abrirSolicitudObjetivoSeleccionada()" />
 
   <!-- Registros table -->
-  <section id="registros-workflow" class="flex flex-col gap-4">
-    <div class="flex items-end justify-between">
-      <h3 class="text-sm font-bold uppercase tracking-widest text-slate-900 flex items-center gap-2">
+  <section id="registros-workflow" class="flex flex-col gap-3 sm:gap-4">
+    <!-- Header row — stacks on mobile -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <h3 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-slate-900 flex items-center gap-2">
         <div class="h-2 w-2 bg-slate-900"></div> REGISTROS_
       </h3>
 
-      <div class="text-[10px] font-mono font-bold uppercase tracking-[0.15em] text-slate-500">TOTAL_VISIBLE: {{
-        solicitudes().length }}</div>
+      <div class="text-[10px] sm:text-[12px] font-mono font-bold uppercase tracking-[0.15em] text-slate-500">
+        @if (solicitudesResource.isLoading()) {
+          ACTUALIZANDO...
+        } @else {
+          TOTAL_VISIBLE: {{ solicitudes().length }}
+        }
+      </div>
 
-      <div class="flex gap-2">
-        <input [formControl]="searchControl" (keyup.enter)="buscarSolicitudes()" type="text"
+      <!-- Search — full width on mobile -->
+      <div class="flex gap-2 w-full sm:w-auto">
+        <input [ngModel]="searchInputValue()" (ngModelChange)="searchInputValue.set($event)" (keyup.enter)="buscarSolicitudes()" type="text"
           placeholder="SYS_SEARCH_QUERY..."
-          class="border-2 border-slate-900 bg-white px-3 py-1.5 text-[10px] font-mono text-slate-900 uppercase placeholder-slate-400 focus:outline-none focus:border-blue-600 transition-all shadow-[2px_2px_0_0_var(--theme-border-text-color)]" />
+          class="border-2 border-slate-900 bg-white px-3 py-1.5 text-[10px] sm:text-[12px] font-mono text-slate-900 uppercase placeholder-slate-400 focus:outline-none focus:border-blue-600 transition-all shadow-[2px_2px_0_0_var(--theme-border-text-color)] flex-1 sm:flex-none sm:w-auto min-w-0" />
         <button (click)="buscarSolicitudes()"
-          class="border-2 border-slate-900 bg-slate-900 text-white px-3 py-1.5 text-[10px] font-bold uppercase hover:bg-slate-800 transition-all shadow-[2px_2px_0_0_#3b82f6]">
+          class="border-2 border-slate-900 bg-slate-900 text-white px-3 py-1.5 text-[10px] sm:text-[12px] font-bold uppercase hover:bg-slate-800 transition-all shadow-[2px_2px_0_0_#3b82f6] shrink-0">
           [SEARCH]
         </button>
       </div>
@@ -84,18 +94,19 @@
 
     @if (filtroEstadoTabla(); as filtroActivo) {
     <div
-      class="flex items-center justify-between border-2 border-blue-600 bg-blue-50 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-blue-900">
+      class="flex items-center justify-between border-2 border-blue-600 bg-blue-50 px-3 py-2 text-[10px] sm:text-[12px] font-bold uppercase tracking-[0.16em] text-blue-900">
       <span>FILTRO_ACTIVO: {{ etiquetaEstado(filtroActivo) }}</span>
       <button type="button" (click)="limpiarFiltroEstado()"
-        class="border border-slate-900 px-2 py-1 text-[10px] font-black uppercase tracking-[0.14em] transition-colors hover:bg-slate-900 hover:text-white">
+        class="border border-slate-900 px-2 py-1 text-[10px] sm:text-[12px] font-black uppercase tracking-[0.14em] transition-colors hover:bg-slate-900 hover:text-white">
         LIMPIAR
       </button>
     </div>
     }
 
-    <div class="border-2 border-slate-900 bg-white shadow-[8px_8px_0_0_var(--theme-border-text-color)] mt-1">
+    <div class="border-2 border-slate-900 bg-white shadow-[4px_4px_0_0_var(--theme-border-text-color)] sm:shadow-[8px_8px_0_0_var(--theme-border-text-color)] mt-1">
+      <!-- Desktop table header -->
       <div
-        class="hidden lg:grid grid-cols-[1fr_2fr_1fr_1fr_1fr_1fr_1fr_1fr] border-b-2 border-slate-900 bg-slate-900 p-3 text-[10px] font-bold uppercase tracking-widest text-white">
+        class="hidden lg:grid grid-cols-[1fr_2fr_1fr_1fr_1fr_1fr_1fr_1fr] border-b-2 border-slate-900 bg-slate-900 p-3 text-[12px] font-bold uppercase tracking-widest text-white">
         <div>ID_SYS</div>
         <div>TITULO_PROCESO</div>
         <div>PRIORIDAD</div>
@@ -109,69 +120,71 @@
       <div class="flex flex-col">
         @for (solicitud of solicitudes(); track solicitud.id) {
         <div [routerLink]="['/detalle', solicitud.id]"
-          class="flex flex-col lg:grid lg:grid-cols-[1fr_2fr_1fr_1fr_1fr_1fr_1fr_1fr] lg:items-center border-b-2 border-slate-200 p-4 gap-3 lg:gap-0 text-xs last:border-0 hover:bg-slate-50 transition-colors cursor-pointer group"
+          class="flex flex-col lg:grid lg:grid-cols-[1fr_2fr_1fr_1fr_1fr_1fr_1fr_1fr] lg:items-center border-b-2 border-slate-200 p-3 sm:p-4 gap-2 sm:gap-3 lg:gap-0 text-xs last:border-0 hover:bg-slate-50 transition-colors cursor-pointer group"
           [class.border-blue-200]="filtroEstadoTabla() === solicitud.estado"
           [class.bg-blue-50]="filtroEstadoTabla() === solicitud.estado">
-          <div class="font-mono font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-            <span class="lg:hidden text-slate-400 mr-2 text-[10px]">ID_SYS:</span>#{{ solicitud.codigoSeguimiento }}
+          <div class="font-mono font-bold text-slate-900 group-hover:text-blue-600 transition-colors text-[11px] sm:text-xs">
+            <span class="lg:hidden text-slate-400 mr-2 text-[10px] sm:text-[12px]">ID_SYS:</span>#{{ solicitud.codigoSeguimiento }}
           </div>
-          <div class="truncate pr-4 font-black lg:font-medium text-slate-900 lg:text-slate-700 text-sm lg:text-xs">
+          <div class="truncate pr-4 font-black lg:font-medium text-slate-900 lg:text-slate-700 text-xs sm:text-sm lg:text-xs">
             {{ solicitud.titulo }}
           </div>
-          <div class="flex items-center">
-            <span class="lg:hidden text-slate-400 mr-2 text-[10px] font-bold">PRIO:</span>
-            <span
-              class="inline-flex items-center border-2 border-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-              [class.bg-red-100]="solicitud.prioridad === 'URGENTE'"
-              [class.text-red-800]="solicitud.prioridad === 'URGENTE'"
-              [class.bg-orange-100]="solicitud.prioridad === 'ALTA'"
-              [class.text-orange-800]="solicitud.prioridad === 'ALTA'"
-              [class.bg-sky-100]="solicitud.prioridad === 'MEDIA'"
-              [class.text-sky-800]="solicitud.prioridad === 'MEDIA'"
-              [class.bg-slate-100]="solicitud.prioridad === 'BAJA'"
-              [class.text-slate-800]="solicitud.prioridad === 'BAJA'">
-              {{ solicitud.prioridad }}
-            </span>
+          <!-- Mobile: compact row with badges -->
+          <div class="flex flex-wrap items-center gap-2 lg:contents">
+            <div class="flex items-center">
+              <span class="lg:hidden text-slate-400 mr-1 text-[10px] font-bold">PRIO:</span>
+              <span
+                class="inline-flex items-center border-2 border-slate-900 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[12px] font-bold uppercase tracking-wider"
+                [class.bg-red-100]="solicitud.prioridad === 'URGENTE'"
+                [class.text-red-800]="solicitud.prioridad === 'URGENTE'"
+                [class.bg-orange-100]="solicitud.prioridad === 'ALTA'"
+                [class.text-orange-800]="solicitud.prioridad === 'ALTA'"
+                [class.bg-sky-100]="solicitud.prioridad === 'MEDIA'"
+                [class.text-sky-800]="solicitud.prioridad === 'MEDIA'"
+                [class.bg-slate-100]="solicitud.prioridad === 'BAJA'"
+                [class.text-slate-800]="solicitud.prioridad === 'BAJA'">
+                {{ solicitud.prioridad }}
+              </span>
+            </div>
+            <div class="flex items-center">
+              <span
+                class="inline-flex items-center border-2 border-slate-900 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[12px] font-bold uppercase tracking-wider"
+                [class.bg-white]="solicitud.estado === 'PENDIENTE'"
+                [class.text-slate-900]="solicitud.estado === 'PENDIENTE'"
+                [class.bg-blue-100]="solicitud.estado === 'EN_REVISION'"
+                [class.text-blue-900]="solicitud.estado === 'EN_REVISION'"
+                [class.bg-emerald-400]="solicitud.estado === 'APROBADO'"
+                [class.text-slate-900]="solicitud.estado === 'APROBADO'"
+                [class.bg-red-500]="solicitud.estado === 'RECHAZADO'"
+                [class.text-white]="solicitud.estado === 'RECHAZADO'">
+                {{ solicitud.estado }}
+              </span>
+            </div>
+            <div class="flex items-center">
+              <span
+                class="inline-flex items-center border-2 border-slate-900 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[12px] font-bold uppercase tracking-wider"
+                [class]="claseSla(solicitud.estadoSla)">
+                {{ etiquetaSla(solicitud.estadoSla) }}
+              </span>
+            </div>
           </div>
-          <div class="flex items-center">
-            <span class="lg:hidden text-slate-400 mr-2 text-[10px] font-bold">ESTADO:</span>
-            <span
-              class="inline-flex items-center border-2 border-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-              [class.bg-white]="solicitud.estado === 'PENDIENTE'"
-              [class.text-slate-900]="solicitud.estado === 'PENDIENTE'"
-              [class.bg-blue-100]="solicitud.estado === 'EN_REVISION'"
-              [class.text-blue-900]="solicitud.estado === 'EN_REVISION'"
-              [class.bg-emerald-400]="solicitud.estado === 'APROBADO'"
-              [class.text-slate-900]="solicitud.estado === 'APROBADO'"
-              [class.bg-red-500]="solicitud.estado === 'RECHAZADO'"
-              [class.text-white]="solicitud.estado === 'RECHAZADO'">
-              {{ solicitud.estado }}
-            </span>
-          </div>
-          <div class="flex items-center">
-            <span class="lg:hidden text-slate-400 mr-2 text-[10px] font-bold">SLA:</span>
-            <span
-              class="inline-flex items-center border-2 border-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-              [class]="claseSla(solicitud.estadoSla)">
-              {{ etiquetaSla(solicitud.estadoSla) }}
-            </span>
-          </div>
-          <div class="text-slate-600 font-mono text-[10px] uppercase">
+          <div class="text-slate-600 font-mono text-[10px] sm:text-[12px] uppercase">
             <span class="lg:hidden text-slate-400 mr-2">NODO:</span>{{ solicitud.departamentoActual }}
           </div>
-          <div class="text-slate-700 font-mono text-[10px]">
+          <div class="text-slate-700 font-mono text-[10px] sm:text-[12px]">
             <span class="lg:hidden text-slate-400 mr-2">EVT:</span>{{ solicitud.totalEventos || 0 }}
           </div>
-          <div class="lg:text-right text-slate-500 font-mono text-[10px]">
+          <div class="lg:text-right text-slate-500 font-mono text-[10px] sm:text-[12px]">
             <span class="lg:hidden text-slate-400 mr-2">TIMESTAMP:</span>{{ solicitud.fechaCreacion | date:'mediumDate' }}
           </div>
         </div>
         } @empty {
-        <div class="p-8 text-center text-xs font-mono text-slate-500 uppercase">
+        <div class="p-6 sm:p-8 text-center text-[10px] sm:text-xs font-mono text-slate-500 uppercase">
           NO_DATA_FOUND_
         </div>
         }
       </div>
     </div>
   </section>
+
 </div>

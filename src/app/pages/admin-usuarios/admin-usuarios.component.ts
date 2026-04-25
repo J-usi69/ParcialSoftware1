@@ -1,6 +1,5 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, inject, OnInit, signal, computed, effect } from '@angular/core';
+import { form, FormField, submit, required, minLength, disabled, readonly } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import {
   AdminUser,
@@ -15,12 +14,10 @@ import { AuthService } from '../../auth/auth.service';
 @Component({
   selector: 'app-admin-usuarios',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, FormField],
   templateUrl: './admin-usuarios.component.html'
 })
 export class AdminUsuariosComponent implements OnInit {
-  private fb = inject(FormBuilder);
-  private destroyRef = inject(DestroyRef);
   private adminUsersService = inject(AdminUsersService);
   private workflowSupportService = inject(WorkflowSupportService);
   private authService = inject(AuthService);
@@ -38,26 +35,56 @@ export class AdminUsuariosComponent implements OnInit {
   mensajeError = signal<string | null>(null);
   editingUserId = signal<string | null>(null);
 
-  form = this.fb.group({
-    username: ['', Validators.required],
-    password: ['', Validators.required],
-    nombreCompleto: ['', [Validators.required, Validators.minLength(3)]],
-    rol: this.fb.control<RolUsuario>('SOLICITANTE', {
-      nonNullable: true,
-      validators: [Validators.required]
-    }),
-    departamento: ['Sistemas']
+  enModoEdicion = computed(() => this.editingUserId() !== null);
+
+  userModel = signal({
+    username: '',
+    password: '',
+    nombreCompleto: '',
+    rol: 'SOLICITANTE' as RolUsuario,
+    departamento: 'Sistemas'
   });
+
+  userForm = form(this.userModel, (s) => {
+    readonly(s.username, () => this.enModoEdicion());
+    required(s.username);
+
+    if (!this.enModoEdicion()) {
+      required(s.password);
+    }
+    required(s.nombreCompleto);
+    minLength(s.nombreCompleto, 3);
+    required(s.rol);
+    if (this.userModel().rol !== 'ADMINISTRADOR') {
+      required(s.departamento);
+    }
+    disabled(s.departamento, () => this.userModel().rol === 'ADMINISTRADOR');
+  });
+
+  constructor() {
+    effect(() => {
+      const rol = this.userModel().rol;
+      const catalogo = this.departamentosCatalogo();
+      
+      if (rol === 'ADMINISTRADOR') {
+        if (this.userModel().departamento !== '') {
+          this.userModel.update(m => ({ ...m, departamento: '' }));
+        }
+      } else {
+        const actual = (this.userModel().departamento || '').trim();
+        if (!actual || !catalogo.includes(actual)) {
+          this.userModel.update(m => ({ ...m, departamento: catalogo[0] || 'Sistemas' }));
+        }
+      }
+    }, { allowSignalWrites: true });
+  }
 
   ngOnInit() {
     this.cargarCatalogoDepartamentos();
-    this.configurarValidacionesDinamicas();
     this.cargarUsuarios();
   }
 
-  enModoEdicion(): boolean {
-    return this.editingUserId() !== null;
-  }
+
 
   cargarUsuarios() {
     this.isLoading.set(true);
@@ -80,17 +107,13 @@ export class AdminUsuariosComponent implements OnInit {
     this.mensajeExito.set(null);
     this.editingUserId.set(usuario.id);
 
-    this.form.patchValue({
+    this.userModel.set({
       username: usuario.username,
       password: '',
       nombreCompleto: usuario.nombreCompleto,
       rol: usuario.rol,
       departamento: usuario.departamento || ''
     });
-
-    this.form.controls.username.disable({ emitEvent: false });
-    this.actualizarValidadoresPassword();
-    this.actualizarValidadoresDepartamento();
   }
 
   cancelarEdicion() {
@@ -100,18 +123,14 @@ export class AdminUsuariosComponent implements OnInit {
   }
 
   guardarUsuario() {
-    this.mensajeError.set(null);
-    this.mensajeExito.set(null);
+    submit(this.userForm, async () => {
+      this.mensajeError.set(null);
+      this.mensajeExito.set(null);
 
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    const rol = this.form.controls.rol.value;
-    const nombreCompleto = (this.form.controls.nombreCompleto.value || '').trim();
-    const password = (this.form.controls.password.value || '').trim();
-    const departamento = (this.form.controls.departamento.value || '').trim();
+      const rol = this.userModel().rol;
+      const nombreCompleto = (this.userModel().nombreCompleto || '').trim();
+      const password = (this.userModel().password || '').trim();
+      const departamento = (this.userModel().departamento || '').trim();
 
     this.isSaving.set(true);
 
@@ -145,28 +164,29 @@ export class AdminUsuariosComponent implements OnInit {
       return;
     }
 
-    const username = (this.form.controls.username.value || '').trim();
+      const username = (this.userModel().username || '').trim();
 
-    this.adminUsersService
-      .crearUsuario({
-        username,
-        password,
-        nombreCompleto,
-        rol,
-        departamento: rol === 'ADMINISTRADOR' ? undefined : departamento
-      })
-      .subscribe({
-        next: () => {
-          this.isSaving.set(false);
-          this.mensajeExito.set('Usuario creado exitosamente');
-          this.cargarUsuarios();
-          this.reiniciarFormulario();
-        },
-        error: (err) => {
-          this.isSaving.set(false);
-          this.mensajeError.set(this.extraerMensajeError(err, 'No se pudo crear el usuario'));
-        }
-      });
+      this.adminUsersService
+        .crearUsuario({
+          username,
+          password,
+          nombreCompleto,
+          rol,
+          departamento: rol === 'ADMINISTRADOR' ? undefined : departamento
+        })
+        .subscribe({
+          next: () => {
+            this.isSaving.set(false);
+            this.mensajeExito.set('Usuario creado exitosamente');
+            this.cargarUsuarios();
+            this.reiniciarFormulario();
+          },
+          error: (err) => {
+            this.isSaving.set(false);
+            this.mensajeError.set(this.extraerMensajeError(err, 'No se pudo crear el usuario'));
+          }
+        });
+    });
   }
 
   eliminarUsuario(usuario: AdminUser) {
@@ -228,85 +248,28 @@ export class AdminUsuariosComponent implements OnInit {
   }
 
 
-  private configurarValidacionesDinamicas() {
-    this.form.controls.rol.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.actualizarValidadoresDepartamento());
-
-    this.actualizarValidadoresDepartamento();
-    this.actualizarValidadoresPassword();
-  }
-
   private cargarCatalogoDepartamentos() {
     this.workflowSupportService.obtenerCatalogoDepartamentos().subscribe({
       next: (catalogo) => {
         if (catalogo.length > 0) {
           this.departamentosCatalogo.set(catalogo);
-          this.sincronizarDepartamentoSeleccionado();
         }
       },
       error: () => {
         this.departamentosCatalogo.set(this.fallbackDepartamentos);
-        this.sincronizarDepartamentoSeleccionado();
       }
     });
   }
 
-  private sincronizarDepartamentoSeleccionado() {
-    const rol = this.form.controls.rol.value;
-    if (rol === 'ADMINISTRADOR') {
-      this.form.controls.departamento.setValue('', { emitEvent: false });
-      return;
-    }
-
-    const actual = (this.form.controls.departamento.value || '').trim();
-    const catalogo = this.departamentosCatalogo();
-
-    if (!actual || !catalogo.includes(actual)) {
-      this.form.controls.departamento.setValue(catalogo[0] || 'Sistemas', { emitEvent: false });
-    }
-  }
-
-  private actualizarValidadoresDepartamento() {
-    const rol = this.form.controls.rol.value;
-    const control = this.form.controls.departamento;
-
-    if (rol === 'ADMINISTRADOR') {
-      control.clearValidators();
-      control.setValue('', { emitEvent: false });
-    } else {
-      control.setValidators([Validators.required]);
-      this.sincronizarDepartamentoSeleccionado();
-    }
-
-    control.updateValueAndValidity({ emitEvent: false });
-  }
-
-  private actualizarValidadoresPassword() {
-    const control = this.form.controls.password;
-
-    if (this.enModoEdicion()) {
-      control.clearValidators();
-    } else {
-      control.setValidators([Validators.required]);
-    }
-
-    control.updateValueAndValidity({ emitEvent: false });
-  }
-
   private reiniciarFormulario() {
-    this.form.controls.username.enable({ emitEvent: false });
-
-    this.form.reset({
+    this.userModel.set({
       username: '',
       password: '',
       nombreCompleto: '',
       rol: 'SOLICITANTE',
       departamento: this.departamentosCatalogo()[0] || 'Sistemas'
     });
-
-    this.actualizarValidadoresPassword();
-    this.actualizarValidadoresDepartamento();
+    this.userForm().reset();
   }
 
   private extraerMensajeError(err: unknown, fallback: string): string {

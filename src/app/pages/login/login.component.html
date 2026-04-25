@@ -5,27 +5,27 @@
         <span class="text-lg font-mono font-black tracking-tighter">WF</span>
       </div>
       <h2 class="text-xl font-black uppercase tracking-widest text-slate-900 mt-2">SYS_LOGIN_</h2>
-      <p class="text-[10px] font-bold font-mono text-slate-500 uppercase">IDENTIFY_TO_ACCESS_WORKFLOW_NODES</p>
+      <p class="text-[12px] font-bold font-mono text-slate-500 uppercase">IDENTIFY_TO_ACCESS_WORKFLOW_NODES</p>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-5 pt-2">
+    <form (submit)="onSubmit(); $event.preventDefault()" class="flex flex-col gap-5 pt-2">
       <div class="flex flex-col gap-2 relative">
-        <label class="text-[10px] font-black text-slate-700 uppercase tracking-widest">USER_ID_</label>
-        <input type="text" formControlName="username" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs text-slate-900 font-bold placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono" placeholder="username..." />
+        <label class="text-[12px] font-black text-slate-700 uppercase tracking-widest">USER_ID_</label>
+        <input type="text" [formField]="loginForm.username" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs text-slate-900 font-bold placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono" placeholder="username..." />
       </div>
 
       <div class="flex flex-col gap-2 relative">
-        <label class="text-[10px] font-black text-slate-700 uppercase tracking-widest">PASSWORD_</label>
-        <input type="password" formControlName="password" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs text-slate-900 font-bold placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono" placeholder="••••••••" />
+        <label class="text-[12px] font-black text-slate-700 uppercase tracking-widest">PASSWORD_</label>
+        <input type="password" [formField]="loginForm.password" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs text-slate-900 font-bold placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono" placeholder="••••••••" />
       </div>
       
       @if (errorMsg) {
-        <div class="border-2 border-red-500 bg-red-100 p-2 text-[10px] font-mono font-bold text-red-700 uppercase">
+        <div class="border-2 border-red-500 bg-red-100 p-2 text-[12px] font-mono font-bold text-red-700 uppercase">
           {{ errorMsg }}
         </div>
       }
 
-      <button type="submit" [disabled]="form.invalid || isSubmitting" class="mt-2 border-2 border-slate-900 bg-blue-600 px-6 py-3 text-xs font-black uppercase tracking-widest text-white transition-all hover:bg-blue-700 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_var(--theme-border-text-color)] disabled:opacity-50 disabled:pointer-events-none">
+      <button type="submit" [disabled]="loginForm().invalid() || isSubmitting" class="mt-2 border-2 border-slate-900 bg-blue-600 px-6 py-3 text-xs font-black uppercase tracking-widest text-white transition-all hover:bg-blue-700 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_var(--theme-border-text-color)] disabled:opacity-50 disabled:pointer-events-none">
         @if(isSubmitting) {
           NEGOTIATING...
         } @else {
