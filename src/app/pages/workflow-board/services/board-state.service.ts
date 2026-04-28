@@ -101,6 +101,12 @@ export class BoardStateService {
     );
   }
 
+  updateNodeDescription(nodeId: string, description: string): void {
+    this.nodes.update(prev =>
+      prev.map(n => n.id === nodeId ? { ...n, description } : n)
+    );
+  }
+
   removeNode(nodeId: string): void {
     this.connections.update(prev =>
       prev.filter(c =>

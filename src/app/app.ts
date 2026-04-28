@@ -7,6 +7,7 @@ import { PwaInstallBannerComponent } from './components/pwa-install-banner/pwa-i
 import { AuthService } from './auth/auth.service';
 import { WorkflowSupportService } from './workflow/workflow-support.service';
 import { BASE_PATH } from './api/variables';
+import { FcmService } from './notifications/fcm.service';
 
 @Component({
   selector: 'app-root',
@@ -15,17 +16,20 @@ import { BASE_PATH } from './api/variables';
   styleUrl: './app.css'
 })
 export class App {
-  private static readonly FULL_BLEED_ROUTES = ['/mapa-avanzado', '/bpmn'];
+  private static readonly FULL_BLEED_ROUTES = ['/mapa-avanzado', '/bpmn', '/workflow'];
 
   authService = inject(AuthService);
   router = inject(Router);
   basePath = inject(BASE_PATH);
   private workflowSupportService = inject(WorkflowSupportService);
+  private readonly fcmService = inject(FcmService);
 
   protected readonly title = signal('workflow-frontend-angular');
   mobileMenuOpen = signal(false);
   private readonly _isFullBleed = signal(false);
   isFullBleedRoute = this._isFullBleed.asReadonly();
+  private lastUserId: string | null = null;
+  notificationStatus = computed(() => this.fcmService.status());
 
   // Cache buster estático cargado en el inicio de la app para forzar recarga de avatares modificados sin causar loops de detección
   public readonly cacheBuster = new Date().getTime();
@@ -60,8 +64,10 @@ export class App {
       const user = this.authService.currentUser();
 
       if (user) {
+        this.lastUserId = user.username;
         this.enviarHeartbeatPresencia();
         this.workflowSupportService.actualizarResumenLocal();
+        void this.fcmService.refreshStatus(user.username);
         
         const timerId = setInterval(() => {
           this.enviarHeartbeatPresencia();
@@ -69,8 +75,18 @@ export class App {
         }, 5000);
         
         onCleanup(() => clearInterval(timerId));
+      } else if (this.lastUserId) {
+        void this.fcmService.unregisterForUser(this.lastUserId);
+        this.lastUserId = null;
       }
     });
+  }
+
+  activarNotificaciones() {
+    const user = this.authService.currentUser();
+    if (!user) return;
+
+    void this.fcmService.registerForUser(user.username);
   }
 
   logout() {

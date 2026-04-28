@@ -29,7 +29,12 @@ export type NodeType =
   | 'subprocess'
   | 'timer'
   | 'message'
-  | 'parallel';
+  | 'parallel'
+  | 'solicitud'
+  | 'estado-pendiente'
+  | 'estado-revision'
+  | 'estado-aprobado'
+  | 'estado-rechazado';
 
 export interface BoardNode {
   id: string;
@@ -38,6 +43,7 @@ export interface BoardNode {
   parentLaneId: string | null;
   position: IPoint;
   description?: string;
+  data?: any;
 }
 
 // ── Connection ────────────────────────────────────────────────────────────
@@ -80,6 +86,11 @@ export const NODE_COLORS: Record<NodeType, { bg: string; border: string; text: s
   timer:      { bg: '#fdba74', border: '#ea580c', text: '#c2410c' },
   message:    { bg: '#5eead4', border: '#0d9488', text: '#0f766e' },
   parallel:   { bg: '#f9a8d4', border: '#db2777', text: '#be185d' },
+  solicitud:  { bg: '#fef08a', border: '#eab308', text: '#854d0e' },
+  'estado-pendiente': { bg: '#fef08a', border: '#eab308', text: '#854d0e' }, // Yellow
+  'estado-revision':  { bg: '#e9d5ff', border: '#a855f7', text: '#6b21a8' }, // Purple
+  'estado-aprobado':  { bg: '#bbf7d0', border: '#22c55e', text: '#166534' }, // Green
+  'estado-rechazado': { bg: '#fecaca', border: '#ef4444', text: '#991b1b' }, // Red
 };
 
 /** 8 high-quality lane colors */

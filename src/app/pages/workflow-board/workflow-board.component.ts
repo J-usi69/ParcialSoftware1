@@ -8,6 +8,7 @@ import {
   FCanvasComponent, FFlowModule,
   FCreateConnectionEvent, FCreateNodeEvent
 } from '@foblex/flow';
+import { LucideAngularModule } from 'lucide-angular';
 
 import { BoardStateService } from './services/board-state.service';
 import { BoardPaletteComponent } from './components/board-palette/board-palette.component';
@@ -15,17 +16,10 @@ import { BoardNodeComponent } from './components/board-node/board-node.component
 import { BoardInspectorComponent } from './components/board-inspector/board-inspector.component';
 import { AdminDepartamentosService, Departamento } from '../../admin/admin-departamentos.service';
 import { PaletteItem, LANE_COLORS } from './models/board.models';
+import { WorkflowDepartamentalService } from '../../api/api/workflowDepartamental.service';
 
 /**
  * Full-page workflow whiteboard built on Foblex Flow.
- *
- * Features:
- *  - Swim-lanes per department (fGroup)
- *  - Draggable workflow nodes (fNode)
- *  - Drag-to-connect (f-connection-for-create)
- *  - External item drop from palette (fExternalItem)
- *  - Minimap + zoom + background grid
- *  - Inspector panel for node editing
  */
 @Component({
   selector: 'app-workflow-board',
@@ -38,35 +32,32 @@ import { PaletteItem, LANE_COLORS } from './models/board.models';
     BoardPaletteComponent,
     BoardNodeComponent,
     BoardInspectorComponent,
+    LucideAngularModule
   ],
   providers: [BoardStateService],
   styleUrl: './workflow-board.component.css',
   host: { class: 'board-host' },
   template: `
     <!-- ── Toolbar ── -->
-    <div class="board-toolbar">
-      <div class="board-toolbar__brand">
-        <div class="board-toolbar__mark">WF</div>
-        <div>
-          <div class="board-toolbar__title">Workflow Board</div>
-          <div class="board-toolbar__subtitle">Pizarra de procesos departamentales</div>
-        </div>
+    <div class="wf-map-toolbar flex items-center gap-3 px-4 py-2 border-b-2 border-slate-900 bg-white z-10 flex-shrink-0 justify-between flex-wrap">
+      <div class="flex items-center gap-3 mr-auto flex-wrap">
+        <div class="h-5 w-5 bg-emerald-500 border-2 border-slate-900 shadow-[2px_2px_0_0_var(--theme-border-text-color)] transform transition-transform hover:rotate-12"></div>
+        <h2 class="text-sm font-black uppercase tracking-widest text-slate-900">WORKFLOW_BOARD</h2>
+        <span class="hidden md:inline-block text-[10px] font-mono font-bold bg-emerald-50 border border-emerald-500 text-emerald-700 px-2 py-0.5 uppercase rounded-sm">FOBLEX FLOW</span>
       </div>
 
-      <div class="board-toolbar__spacer"></div>
-
-      <div class="board-toolbar__actions">
-        <button class="board-toolbar__btn" (click)="zoomFit()">
-          <span class="material-symbols-rounded" style="font-size: .95rem;">fit_screen</span>
-          Ajustar
+      <div class="flex items-center gap-2 flex-wrap">
+        <button (click)="zoomFit()" class="border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 md:px-3 py-1 md:py-1.5 text-[9px] md:text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none hover:-translate-y-0.5 flex items-center gap-1.5">
+          <lucide-icon name="maximize" [size]="14" [strokeWidth]="2.5"></lucide-icon> AJUSTAR
         </button>
-        <button class="board-toolbar__btn" (click)="clearAll()">
-          <span class="material-symbols-rounded" style="font-size: .95rem;">delete_sweep</span>
-          Limpiar
+        <button (click)="loadRealWorkflows()" class="border-2 border-slate-900 bg-amber-300 hover:bg-amber-400 text-slate-900 px-2 md:px-3 py-1 md:py-1.5 text-[9px] md:text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none hover:-translate-y-0.5 flex items-center gap-1.5 ml-1">
+          <lucide-icon name="cloud-download" [size]="14" [strokeWidth]="2.5"></lucide-icon> CARGAR SOLICITUDES
         </button>
-        <a class="board-toolbar__btn" routerLink="/">
-          <span class="material-symbols-rounded" style="font-size: .95rem;">arrow_back</span>
-          Inicio
+        <button (click)="clearAll()" class="border-2 border-slate-900 bg-red-400 hover:bg-red-500 text-slate-900 px-2 md:px-3 py-1 md:py-1.5 text-[9px] md:text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none hover:-translate-y-0.5 flex items-center gap-1.5 ml-1">
+          <lucide-icon name="trash-2" [size]="14" [strokeWidth]="2.5"></lucide-icon> LIMPIAR
+        </button>
+        <a routerLink="/" class="border-2 border-slate-900 bg-emerald-400 hover:bg-emerald-500 text-slate-900 px-2 md:px-3 py-1 md:py-1.5 text-[9px] md:text-[10px] font-black uppercase font-mono shadow-[2px_2px_0_0_var(--theme-border-text-color)] transition-all active:translate-y-[2px] active:shadow-none hover:-translate-y-0.5 flex items-center gap-1.5 ml-1">
+          <lucide-icon name="arrow-left" [size]="14" [strokeWidth]="2.5"></lucide-icon> INICIO
         </a>
       </div>
     </div>
@@ -80,7 +71,7 @@ import { PaletteItem, LANE_COLORS } from './models/board.models';
         <!-- Department lanes -->
         <div class="board-lanes-section">
           <div class="board-lanes-section__header">
-            <span class="material-symbols-rounded board-lanes-section__icon">view_week</span>
+            <lucide-icon name="columns" [size]="16" class="board-lanes-section__icon"></lucide-icon>
             <span class="board-lanes-section__title">Calles</span>
           </div>
           <div class="board-lanes-section__list">
@@ -92,7 +83,7 @@ import { PaletteItem, LANE_COLORS } from './models/board.models';
                       [style.background]="getLaneColor(i)"></span>
                 <span class="board-lanes-section__name">{{ dept.nombre }}</span>
                 @if (isLaneActive(dept.id)) {
-                  <span class="material-symbols-rounded board-lanes-section__check">check_circle</span>
+                  <lucide-icon name="check-circle" [size]="14" class="board-lanes-section__check"></lucide-icon>
                 }
               </div>
             } @empty {
@@ -116,6 +107,20 @@ import { PaletteItem, LANE_COLORS } from './models/board.models';
             <f-connection-for-create fType="segment" [fRadius]="8"></f-connection-for-create>
             <f-snap-connection></f-snap-connection>
 
+            <!-- SVG Arrow Marker Definition -->
+            <svg class="f-connection-marker-defs" style="position:absolute;width:0;height:0;">
+              <defs>
+                <marker id="board-arrow" markerWidth="10" markerHeight="10"
+                        refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+                  <path d="M0,1 L9,5 L0,9" fill="none" stroke="#475569" stroke-width="1.5"/>
+                </marker>
+                <marker id="board-arrow-hover" markerWidth="10" markerHeight="10"
+                        refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+                  <path d="M0,1 L9,5 L0,9" fill="none" stroke="#0d9488" stroke-width="1.5"/>
+                </marker>
+              </defs>
+            </svg>
+
             <!-- Swim Lanes -->
             @for (lane of state.lanes(); track lane.id) {
               <div fGroup
@@ -133,7 +138,7 @@ import { PaletteItem, LANE_COLORS } from './models/board.models';
                   <span class="board-lane__color-bar" [style.background]="lane.color"></span>
                   <span class="board-lane__name">{{ lane.departmentName }}</span>
                   <button class="board-lane__remove" (click)="removeLane(lane.id); $event.stopPropagation()" title="Eliminar calle">
-                    <span class="material-symbols-rounded" style="font-size: .85rem;">close</span>
+                    <lucide-icon name="x" [size]="14"></lucide-icon>
                   </button>
                 </div>
               </div>
@@ -189,6 +194,7 @@ import { PaletteItem, LANE_COLORS } from './models/board.models';
 export class WorkflowBoardComponent implements OnInit {
   private readonly canvas = viewChild(FCanvasComponent);
   private readonly departamentosSvc = inject(AdminDepartamentosService);
+  private readonly workflowSvc = inject(WorkflowDepartamentalService);
 
   readonly state = inject(BoardStateService);
   readonly departamentos = signal<Departamento[]>([]);
@@ -266,5 +272,69 @@ export class WorkflowBoardComponent implements OnInit {
     if (!confirm('¿Limpiar todo el tablero?')) return;
     this.state.clear();
     this.activeLaneIds.set(new Set());
+  }
+
+  loadRealWorkflows(): void {
+    if (!confirm('Esto reemplazará el tablero actual con las solicitudes reales. ¿Continuar?')) return;
+    this.workflowSvc.listarTodas().subscribe({
+      next: (res) => {
+        if (!res.datos) return;
+        this.state.clear();
+        this.activeLaneIds.set(new Set());
+        
+        const solicitudes = res.datos as any[];
+        const deptosEnUso = new Set<string>();
+        
+        solicitudes.forEach(s => {
+          if (s.departamentoActual) deptosEnUso.add(s.departamentoActual);
+        });
+
+        const activeDepts = this.departamentos().filter(d => deptosEnUso.has(d.nombre));
+        
+        activeDepts.forEach((dept) => {
+          this.state.addLane(dept.id, dept.nombre);
+          this.activeLaneIds.update(s => new Set(s).add(dept.id));
+        });
+
+        const laneXOffset = 40;
+        let yOffset = 80;
+        
+        solicitudes.forEach((s) => {
+           const depto = this.departamentos().find(d => d.nombre === s.departamentoActual);
+           if (!depto) return;
+           const lane = this.state.lanes().find(l => l.departmentId === depto.id);
+           if (!lane) return;
+
+           const nodesInLane = this.state.nodes().filter(n => n.parentLaneId === lane.id);
+           // Calculate grid position to prevent overlap
+           const columns = 4;
+           const col = nodesInLane.length % columns;
+           const row = Math.floor(nodesInLane.length / columns);
+           
+           const posX = lane.position.x + laneXOffset + (col * 260);
+           const posY = lane.position.y + yOffset + (row * 120);
+
+           const titulo = s.titulo || 'Sin Título';
+           const desc = s.descripcion ? (s.codigoSeguimiento + ' - ' + s.descripcion) : s.codigoSeguimiento;
+           
+           // Map state to visual NodeType
+           let nodeType: any = 'solicitud';
+           if (s.estado === 'PENDIENTE') nodeType = 'estado-pendiente';
+           else if (s.estado === 'EN_REVISION') nodeType = 'estado-revision';
+           else if (s.estado === 'APROBADO') nodeType = 'estado-aprobado';
+           else if (s.estado === 'RECHAZADO') nodeType = 'estado-rechazado';
+           
+           const node = this.state.addNode(nodeType, titulo, lane.id, { x: posX, y: posY });
+           this.state.updateNodeDescription(node.id, desc);
+           
+           // Store the whole data object
+           const updatedNodes = this.state.nodes().map(n => n.id === node.id ? { ...n, data: s } : n);
+           this.state.nodes.set(updatedNodes);
+        });
+        
+        setTimeout(() => this.zoomFit(), 100);
+      },
+      error: (err) => console.error('Error al cargar solicitudes reales', err)
+    });
   }
 }
