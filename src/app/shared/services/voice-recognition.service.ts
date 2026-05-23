@@ -8,6 +8,7 @@ export class VoiceRecognitionService {
   isListening = signal<boolean>(false);
   transcript = signal<string>('');
   private interimTranscript = '';
+  private finalizedPhrases: { [index: number]: string } = {};
 
   constructor(private zone: NgZone) {
     this.init();
@@ -28,21 +29,28 @@ export class VoiceRecognitionService {
       };
 
       this.recognition.onresult = (event: any) => {
-        let final = '';
         let interim = '';
 
+        // Almacenar cada segmento finalizado bajo su índice absoluto único del evento.
+        // Esto evita duplicados ya que sobreescribe en lugar de concatenar si el móvil re-envía el mismo índice.
         for (let i = event.resultIndex; i < event.results.length; ++i) {
+          const resultText = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            final += event.results[i][0].transcript;
+            this.finalizedPhrases[i] = resultText.trim();
           } else {
-            interim += event.results[i][0].transcript;
+            interim += resultText;
           }
         }
 
+        // Reconstruir la transcripción combinada de manera ordenada a partir del diccionario único
+        const allFinal = Object.keys(this.finalizedPhrases)
+          .map(Number)
+          .sort((a, b) => a - b)
+          .map(idx => this.finalizedPhrases[idx])
+          .join(' ');
+
         this.zone.run(() => {
-          if (final) {
-            this.transcript.update(prev => prev ? prev + ' ' + final.trim() : final.trim());
-          }
+          this.transcript.set(allFinal);
           this.interimTranscript = interim;
         });
       };
@@ -66,6 +74,7 @@ export class VoiceRecognitionService {
 
   start() {
     if (!this.recognition) return;
+    this.clear(); // Limpiar transcripciones anteriores
     this.isListening.set(true);
     this.recognition.start();
   }
@@ -78,6 +87,7 @@ export class VoiceRecognitionService {
   clear() {
     this.transcript.set('');
     this.interimTranscript = '';
+    this.finalizedPhrases = {};
   }
 
   getInterim() {
