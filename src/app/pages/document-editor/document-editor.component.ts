@@ -817,15 +817,22 @@ Instrucción importante para el backend: Responde en formato de marcado HTML lim
               </blockquote>
             `;
           } else if (lowPrompt.includes('grafico') || lowPrompt.includes('diagrama') || lowPrompt.includes('flujo')) {
-            const mermaidGraph = `graph TD;\n  A[${docWorkflowStage}] --> B(Generar Borrador);\n  B --> C{¿Firma Válida?};\n  C -->|Sí| D[Publicar Snapshot];\n  C -->|No| E[Volver a Editar];`;
-            const base64Mermaid = btoa(mermaidGraph);
-            const mermaidUrl = `https://mermaid.ink/img/${base64Mermaid}`;
             simulatedResponse = `
               <h3>Diagrama de Flujo del Proceso</h3>
-              <div style="text-align: center; margin: 12px 0;">
-                <img src="${mermaidUrl}" alt="Diagrama del Proceso" style="max-width: 100%; border: 2px solid #0f172a; box-shadow: 4px 4px 0 0 #0f172a; padding: 4px; background: #fff;" />
+              <div style="display: flex; flex-direction: column; gap: 8px; margin: 16px 0; font-family: monospace; max-width: 400px;">
+                <div style="padding: 10px; border: 2px solid #0f172a; background-color: #f1f5f9; font-weight: 900; text-align: center; box-shadow: 2px 2px 0 0 #0f172a;">
+                  Inicio: ${docWorkflowStage}
+                </div>
+                <div style="text-align: center; font-weight: 900; color: #0f172a;">↓</div>
+                <div style="padding: 10px; border: 2px solid #0f172a; background-color: #eff6ff; font-weight: 900; text-align: center; box-shadow: 2px 2px 0 0 #0f172a;">
+                  Generar Borrador de Expediente
+                </div>
+                <div style="text-align: center; font-weight: 900; color: #0f172a;">↓</div>
+                <div style="padding: 10px; border: 2px solid #0f172a; background-color: #f0fdf4; font-weight: 900; text-align: center; box-shadow: 2px 2px 0 0 #0f172a;">
+                  Aprobación y Firma Digital (Finalizado)
+                </div>
               </div>
-              <p><em>Diagrama autogenerado representando el flujo de la tarea <strong>${docWorkflowStage}</strong>.</em></p>
+              <p><em>Diagrama CSS autogenerado representando el flujo de la tarea <strong>${docWorkflowStage}</strong> de forma simple y robusta.</em></p>
             `;
           } else if (lowPrompt.includes('corregir') || lowPrompt.includes('mejorar') || lowPrompt.includes('ortografia')) {
             simulatedResponse = `
@@ -852,17 +859,111 @@ Instrucción importante para el backend: Responde en formato de marcado HTML lim
     });
   }
 
-  insertHtmlAtCursor(html: string) {
+  /**
+   * Procesa y convierte texto en formato Markdown (tablas de pipes, listas, negritas, saltos de línea)
+   * a marcado HTML limpio y compatible con TipTap con bordes definidos estilo neo-brutalismo.
+   */
+  convertirMarkdownAHtml(text: string): string {
+    if (!text) return '';
+    let html = text.trim();
+
+    // 1. Detectar y convertir tablas Markdown de tipo: | Tarea | Estado |
+    const lines = html.split('\n');
+    let inTable = false;
+    let tableHtml = '';
+    const parsedLines: string[] = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      
+      if (line.startsWith('|') && line.endsWith('|')) {
+        // Ignorar líneas de separación como |---|---|
+        if (line.includes('---') || line.includes('-:-')) {
+          continue;
+        }
+        
+        const cells = line.split('|')
+          .slice(1, -1)
+          .map(c => c.trim());
+
+        if (!inTable) {
+          inTable = true;
+          tableHtml = '<table style="width: 100%; border-collapse: collapse; margin: 16px 0; border: 2px solid #0f172a; box-shadow: 4px 4px 0 0 #0f172a;"><thead><tr style="background-color: #f1f5f9; border-bottom: 2px solid #0f172a;">';
+          cells.forEach(cell => {
+            tableHtml += `<th style="border: 2px solid #0f172a; padding: 10px; text-align: left; font-weight: 900; font-family: monospace; font-size: 11px;">${cell}</th>`;
+          });
+          tableHtml += '</tr></thead><tbody>';
+        } else {
+          tableHtml += '<tr style="border-bottom: 1px solid #e2e8f0;">';
+          cells.forEach(cell => {
+            let cellStyle = 'border: 2px solid #0f172a; padding: 10px; font-size: 11px;';
+            let cellContent = cell;
+            if (cell.toLowerCase().includes('completado') || cell.toLowerCase().includes('aprobado') || cell.toLowerCase().includes('exito')) {
+              cellContent = `<span style="color: #16a34a; font-weight: 900;">${cell}</span>`;
+            } else if (cell.toLowerCase().includes('pendiente') || cell.toLowerCase().includes('revision') || cell.toLowerCase().includes('proceso')) {
+              cellContent = `<span style="color: #d97706; font-weight: 900;">${cell}</span>`;
+            } else if (cell.toLowerCase().includes('rechazado') || cell.toLowerCase().includes('critico') || cell.toLowerCase().includes('error')) {
+              cellContent = `<span style="color: #dc2626; font-weight: 900;">${cell}</span>`;
+            }
+            tableHtml += `<td style="${cellStyle}">${cellContent}</td>`;
+          });
+          tableHtml += '</tr>';
+        }
+      } else {
+        if (inTable) {
+          inTable = false;
+          tableHtml += '</tbody></table>';
+          parsedLines.push(tableHtml);
+          tableHtml = '';
+        }
+        parsedLines.push(line);
+      }
+    }
+    if (inTable) {
+      tableHtml += '</tbody></table>';
+      parsedLines.push(tableHtml);
+    }
+
+    html = parsedLines.join('\n');
+
+    // 2. Bold text **texto** -> <strong>texto</strong>
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+    // 3. Negritas con un solo asterisco *texto* -> <em>texto</em>
+    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+    // 4. Listas desordenadas - item o * item -> <ul><li>item</li></ul>
+    html = html.replace(/^\s*[-*]\s+(.*?)$/gm, '<li>$1</li>');
+    html = html.replace(/(<li>.*?<\/li>)+/gs, '<ul>$&</ul>');
+
+    // 5. Encabezados Markdown #, ##, ###
+    html = html.replace(/^\s*###\s+(.*?)$/gm, '<h3>$1</h3>');
+    html = html.replace(/^\s*##\s+(.*?)$/gm, '<h2>$1</h2>');
+    html = html.replace(/^\s*#\s+(.*?)$/gm, '<h1>$1</h1>');
+
+    // 6. Blockquotes > texto
+    html = html.replace(/^\s*>\s+(.*?)$/gm, '<blockquote style="border-left: 4px solid #7c3aed; padding-left: 12px; margin: 12px 0; color: #4b5563;">$1</blockquote>');
+
+    // 7. Saltos de línea simples o dobles
+    html = html.replace(/\n\n/g, '</p><p>');
+    html = html.replace(/\n/g, '<br>');
+
+    return html;
+  }
+
+  insertHtmlAtCursor(text: string) {
     if (!this.estaBloqueadoPorMi()) return;
+    const html = this.convertirMarkdownAHtml(text);
     this.editor.chain().focus().insertContent(html).run();
     this.contenido = this.editor.getHTML();
     this.onContentChange();
     this.recalcularPaginacion();
   }
 
-  replaceDocumentWithHtml(html: string) {
+  replaceDocumentWithHtml(text: string) {
     if (!this.estaBloqueadoPorMi()) return;
     if (confirm('¿Estás seguro de que deseas reemplazar todo el contenido del documento con esta respuesta de la IA?')) {
+      const html = this.convertirMarkdownAHtml(text);
       this.editor.commands.setContent(html);
       this.contenido = html;
       this.onContentChange();

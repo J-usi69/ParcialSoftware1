@@ -1018,8 +1018,7 @@
         <div class="p-8 md:p-12 overflow-y-auto flex-1 font-serif text-base leading-relaxed text-slate-800 bg-white">
           <h2 class="text-xl font-extrabold text-slate-900 border-b border-slate-100 pb-4 mb-4">{{ selectedDoc()?.nombre
             }}</h2>
-          <div class="whitespace-pre-line">{{ selectedDoc()?.contenidoColaborativo || 'El borrador de este documento
-            está vacío.' }}</div>
+          <div [innerHTML]="selectedDoc()?.contenidoColaborativo || '<p>El borrador de este documento está vacío.</p>'" class="document-rendered-view text-slate-800 bg-white"></div>
         </div>
         } @else {
         <div class="flex flex-col items-center justify-center flex-1 gap-3 py-12">
