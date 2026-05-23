@@ -577,6 +577,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         if (!selected) {
           this.selectedElement.set(null);
           this.selectedElementDocs.set([]);
+          this.drillDownOpen.set(false); // Cierra el panel de inmediato al deseleccionar
           return;
         }
 
@@ -584,6 +585,15 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         const id = businessObject?.id || selected.id || 'sin-id';
         const name = businessObject?.name || selected.id || 'Elemento';
         const type = businessObject?.$type || selected.type || 'BPMN Element';
+
+        // Filtrar para que SOLO se traten como seleccionados los nodos de tipo Tarea (UserTask, ServiceTask, etc.)
+        const isTask = type.toLowerCase().includes('task');
+        if (!isTask) {
+          this.selectedElement.set(null);
+          this.selectedElementDocs.set([]);
+          this.drillDownOpen.set(false); // Cierra el panel de inmediato si no es una tarea
+          return;
+        }
 
         this.selectedElement.set({
           id,
