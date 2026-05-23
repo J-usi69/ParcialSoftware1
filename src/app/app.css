@@ -904,4 +904,25 @@
   .header-actions {
     gap: 0.4rem !important;
   }
+
+  /* PWA Drawer Móvil Optimizado */
+  .mobile-drawer {
+    width: 80% !important;
+    max-width: 290px !important;
+    border-right: 4px solid #0f172a !important;
+    box-shadow: 10px 0 30px rgba(15, 23, 42, 0.15) !important;
+  }
+  .drawer-link {
+    padding: 0.75rem 1rem !important;
+    font-size: 0.8rem !important;
+  }
+  .drawer-link-icon {
+    font-size: 1.3rem !important;
+    width: 1.3rem !important;
+    height: 1.3rem !important;
+  }
+  .drawer-close-btn {
+    width: 2.25rem !important;
+    height: 2.25rem !important;
+  }
 }

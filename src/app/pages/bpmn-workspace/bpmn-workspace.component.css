@@ -1310,3 +1310,110 @@
   padding: 10px 12px;
   font-size: 11px;
 }
+
+/* ─── Responsive Media Queries for Mobile/PWA ─── */
+@media (max-width: 768px) {
+  :host {
+    height: auto;
+    overflow-y: auto;
+  }
+  .wf-ws-shell {
+    height: auto;
+    min-height: 100vh;
+  }
+  .wf-ws-body {
+    flex-direction: column !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .wf-ws-canvas-panel {
+    height: 48vh !important;
+    width: 100% !important;
+    flex: none !important;
+    border-bottom: 4px solid #0f172a !important;
+  }
+  .wf-ws-sidebar {
+    width: 100% !important;
+    height: 60vh !important;
+    border-left: none !important;
+    flex: none !important;
+    overflow-y: auto !important;
+  }
+  .wf-ws-header {
+    padding: 0 0.5rem !important;
+    gap: 0.25rem !important;
+  }
+  .wf-ws-brand {
+    gap: 0.4rem !important;
+  }
+  .wf-ws-brand-title {
+    font-size: 0.72rem !important;
+  }
+  .wf-ws-brand-subtitle {
+    display: none !important;
+  }
+  .wf-ws-logo-mark {
+    padding: 0.15rem 0.4rem !important;
+    font-size: 0.7rem !important;
+  }
+  /* Ocultar texto en botones de cabecera en móvil */
+  .wf-ws-header .wf-ws-btn span {
+    display: none !important;
+  }
+  .wf-ws-header .wf-ws-btn {
+    padding: 0.4rem !important;
+    width: 2.25rem !important;
+    height: 2.25rem !important;
+    min-width: 2.25rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .wf-ws-header .wf-ws-btn mat-icon {
+    margin: 0 !important;
+    font-size: 1.15rem !important;
+    width: 1.15rem !important;
+    height: 1.15rem !important;
+  }
+  .wf-ws-collabs {
+    display: none !important; /* Ocultar para ahorrar espacio en cabecera */
+  }
+  /* Optimización HUD flotante */
+  .absolute.top-6.left-6.right-6 {
+    top: 6px !important;
+    left: 6px !important;
+    right: 6px !important;
+  }
+  .absolute.top-6.left-6.right-6 > div {
+    padding: 8px 12px !important;
+    gap: 12px !important;
+    box-shadow: 3px 3px 0 0 #0f172a !important;
+  }
+  .absolute.top-6.left-6.right-6 h3 {
+    font-size: 10px !important;
+  }
+  .absolute.top-6.left-6.right-6 span {
+    font-size: 8px !important;
+  }
+  .absolute.top-6.left-6.right-6 button {
+    padding: 6px 10px !important;
+    font-size: 9px !important;
+  }
+  /* Drawer de Panel Operacional a pantalla completa en móvil */
+  .drill-down-drawer {
+    width: 100% !important;
+    height: calc(100vh - 3.75rem) !important;
+    top: 3.75rem !important;
+    z-index: 600 !important;
+    border-left: none !important;
+  }
+  /* Optimización de visor de enfoque de documento */
+  .wf-ws-fs-body {
+    padding: 0.5rem !important;
+  }
+  .wf-ws-fs-body > div {
+    height: 82vh !important;
+    padding: 0.5rem !important;
+    box-shadow: 4px 4px 0 0 #0f172a !important;
+  }
+}
