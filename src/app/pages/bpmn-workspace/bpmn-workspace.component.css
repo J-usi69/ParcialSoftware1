@@ -1378,6 +1378,13 @@
   .wf-ws-collabs {
     display: none !important; /* Ocultar para ahorrar espacio en cabecera */
   }
+  .wf-ws-save-status-container {
+    display: none !important; /* Ocultar para optimizar espacio del panel de control en móvil */
+  }
+  .wf-ws-input {
+    font-size: 9px !important;
+    padding: 4px 8px !important;
+  }
   /* Optimización HUD flotante */
   .absolute.top-6.left-6.right-6 {
     top: 6px !important;
