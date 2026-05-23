@@ -93,4 +93,11 @@ export class AuthService {
   isAdministrador(): boolean {
     return this.currentUser()?.rol === 'ADMINISTRADOR';
   }
+
+  getValidAvatar(url: string | undefined | null): string | null {
+    if (!url || typeof url !== 'string') return null;
+    const trimmed = url.trim();
+    if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return null;
+    return trimmed;
+  }
 }

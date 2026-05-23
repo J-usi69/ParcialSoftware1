@@ -17,6 +17,7 @@ export interface OnlineUser {
  */
 @Component({
   selector: 'app-online-users-widget',
+  standalone: true,
   template: `
     <div
       class="group fixed bottom-[6rem] left-6 z-40 flex flex-col items-start transition-all duration-300"

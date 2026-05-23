@@ -87,6 +87,10 @@ export class PwaInstallBannerComponent {
   ngOnInit() {
     // Delay slightly to ensure reliable detection
     setTimeout(() => {
+      if (typeof window !== 'undefined' && window.localStorage.getItem('WF_PWA_BANNER_DISMISSED') === '1') {
+        return; // Manually dismissed by user
+      }
+
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || ('standalone' in navigator && (navigator as any).standalone);
       if (isStandalone) {
         return; // Ya está instalada
@@ -109,6 +113,9 @@ export class PwaInstallBannerComponent {
 
   @HostListener('window:beforeinstallprompt', ['$event'])
   onbeforeinstallprompt(e: Event) {
+    if (typeof window !== 'undefined' && window.localStorage.getItem('WF_PWA_BANNER_DISMISSED') === '1') {
+      return;
+    }
     // Prevent the mini-infobar from appearing on mobile
     e.preventDefault();
     // Stash the event so it can be triggered later.
@@ -146,5 +153,8 @@ export class PwaInstallBannerComponent {
 
   dismiss() {
     this.showBanner.set(false);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('WF_PWA_BANNER_DISMISSED', '1');
+    }
   }
 }

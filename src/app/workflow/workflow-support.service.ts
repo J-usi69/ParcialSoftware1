@@ -157,6 +157,62 @@ export class WorkflowSupportService {
       .pipe(map((res) => res.datos ?? 0));
   }
 
+  listarWorkflowDefinitions(): Observable<any[]> {
+    return this.http
+      .get<ApiResponse<any[]>>(`${this.basePath}/api/v1/bpmn/definitions`)
+      .pipe(map((res) => res.datos || []));
+  }
+
+  obtenerWorkflowDefinition(key: string): Observable<any> {
+    return this.http
+      .get<ApiResponse<any>>(`${this.basePath}/api/v1/bpmn/definitions/${key}`)
+      .pipe(map((res) => res.datos ?? null));
+  }
+
+  guardarWorkflowDefinition(defPayload: any, usuario: string, departamento: string): Observable<any> {
+    return this.http
+      .post<ApiResponse<any>>(`${this.basePath}/api/v1/bpmn/definitions`, defPayload, {
+        headers: {
+          'X-Usuario': usuario || 'anonimo',
+          'X-Departamento': departamento || ''
+        }
+      })
+      .pipe(
+        map((res) => {
+          if (!res.datos) {
+            throw new Error(res.mensaje || 'No se pudo guardar la definicion de workflow');
+          }
+          return res.datos;
+        })
+      );
+  }
+
+  asociarProcesoBpm(solicitudId: string, workflowDefinitionId: string, tareaId: string, tareaNombre: string): Observable<any> {
+    return this.http
+      .patch<ApiResponse<any>>(`${this.basePath}/api/v1/workflows/${solicitudId}/bpm-proceso`, null, {
+        params: { workflowDefinitionId, tareaId, tareaNombre }
+      })
+      .pipe(map((res) => {
+        if (!res.datos) {
+          throw new Error(res.mensaje || 'No se pudo asociar el proceso BPMN');
+        }
+        return res.datos;
+      }));
+  }
+
+  cambiarTareaBpm(solicitudId: string, tareaId: string, tareaNombre: string): Observable<any> {
+    return this.http
+      .patch<ApiResponse<any>>(`${this.basePath}/api/v1/workflows/${solicitudId}/bpm-tarea`, null, {
+        params: { tareaId, tareaNombre }
+      })
+      .pipe(map((res) => {
+        if (!res.datos) {
+          throw new Error(res.mensaje || 'No se pudo cambiar la tarea BPMN');
+        }
+        return res.datos;
+      }));
+  }
+
   emitirEventoColaborativo(tipo: string, payload: any): Observable<void> {
     return this.http
       .post<ApiResponse<string>>(`${this.basePath}/api/v1/bpmn/colaboracion`, { tipo, payload })

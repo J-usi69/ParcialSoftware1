@@ -1,387 +1,519 @@
-<div class="mx-auto max-w-5xl flex-col gap-8 flex pb-12">
-  <div class="flex flex-col gap-3 border-b-2 border-slate-900 pb-4">
-    <button class="w-fit text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-900 transition-colors" [routerLink]="['/']">
-      &larr; BACK_TO_SYS
-    </button>
-  </div>
+<div class="wf-page wf-view relative flex flex-col gap-5 pb-12 wf-animate-in">
+  <button
+    class="w-fit border-2 border-slate-900 bg-white px-4 py-2 text-xs font-black text-slate-900 shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition uppercase tracking-wider cursor-pointer"
+    [routerLink]="['/']">
+    <span class="flex items-center gap-1.5 font-mono">
+      <svg class="h-4 w-4 stroke-[3px]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M19 12H5M12 19l-7-7 7-7" />
+      </svg>
+      Volver al dashboard
+    </span>
+  </button>
 
   @if (solicitud(); as s) {
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div class="flex min-w-0 flex-1 flex-col gap-2">
-        <div class="flex flex-wrap items-center gap-4">
-          <h2 class="min-w-0 break-words text-3xl font-black uppercase tracking-widest text-slate-900">{{ s.titulo }}</h2>
-          <span class="inline-flex items-center border-2 border-slate-900 bg-slate-100 px-3 py-1 font-mono text-xs font-bold text-slate-900 tracking-wide uppercase shadow-[2px_2px_0_0_var(--theme-border-text-color)]">
-            {{ s.codigoSeguimiento }}
-          </span>
-        </div>
-        <p class="text-xs font-bold text-slate-500 uppercase font-mono">> SYS.LOG_DATE: {{ s.fechaCreacion | date:'longDate' }}</p>
-        
-        @if (colaboradorActivo(); as col) {
-          <div class="mt-2 flex items-center gap-2 border-2 border-slate-900 bg-emerald-50 px-3 py-1.5 w-fit shadow-[2px_2px_0_0_var(--theme-primary-color)] animate-pulse">
-            <span class="relative flex h-2.5 w-2.5">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-            </span>
-            <span class="text-[12px] font-black uppercase tracking-widest text-emerald-900">
-              <span class="opacity-75">[{{ col.role }}]</span> {{ col.name }} está en línea {{ col.action }}...
-            </span>
+  <section class="relative overflow-hidden border-4 border-slate-900 bg-white p-6 shadow-[6px_6px_0_0_#0f172a] sm:p-8">
+    <div class="relative z-10 flex flex-wrap items-start justify-between gap-5">
+      <div class="min-w-0 flex-1 space-y-2">
+        <div class="flex items-start gap-3">
+          <div
+            class="hidden sm:grid h-12 w-12 place-items-center border-2 border-slate-900 bg-slate-100 text-sm font-black text-slate-900 font-mono">
+            DT</div>
+          <div class="min-w-0">
+            <p class="hidden sm:block text-[9px] font-black text-slate-500 uppercase tracking-widest font-mono">Detalle
+              operativo</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="min-w-0 break-words text-xl sm:text-3xl font-black text-slate-900 uppercase font-mono">{{
+                s.titulo }}</h1>
+              <span
+                class="border-2 border-slate-900 bg-amber-100 px-3 py-1 text-xs font-black tracking-wider text-slate-900 font-mono">
+                {{ s.codigoSeguimiento }}
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 font-mono font-bold mt-1">
+              Creada el {{ s.fechaCreacion | date:'longDate' }}
+            </p>
           </div>
+        </div>
+
+        @if (colaboradorActivo(); as col) {
+        <div
+          class="inline-flex items-center gap-2 border-2 border-slate-900 bg-teal-50 px-3 py-1.5 text-xs font-black text-teal-900 font-mono">
+          <span class="relative flex h-2 w-2">
+            <span class="absolute inline-flex h-full w-full animate-ping bg-teal-400 opacity-70"></span>
+            <span class="relative inline-flex h-2 w-2 border border-slate-900 bg-teal-500"></span>
+          </span>
+          {{ col.name }} ({{ col.role }}) en línea {{ col.action }}
+        </div>
         }
       </div>
 
-      <span class="inline-flex shrink-0 items-center border-2 border-slate-900 px-4 py-2 text-xs font-black tracking-widest uppercase shadow-[4px_4px_0_0_var(--theme-border-text-color)]"
-        [class.bg-white]="s.estado === 'PENDIENTE'"
-        [class.text-slate-900]="s.estado === 'PENDIENTE'"
-        [class.bg-blue-300]="s.estado === 'EN_REVISION'"
-        [class.text-blue-900]="s.estado === 'EN_REVISION'"
-        [class.bg-emerald-400]="s.estado === 'APROBADO'"
-        [class.text-slate-900]="s.estado === 'APROBADO'"
-        [class.bg-red-500]="s.estado === 'RECHAZADO'"
-        [class.text-white]="s.estado === 'RECHAZADO'">
+      <span
+        class="inline-flex items-center gap-2 border-2 border-slate-900 px-4 py-2 text-xs font-black tracking-wider uppercase font-mono shadow-[2px_2px_0_0_#0f172a] bg-white"
+        [class.bg-slate-100]="s.estado === 'PENDIENTE'" [class.text-slate-900]="s.estado === 'PENDIENTE'"
+        [class.bg-blue-100]="s.estado === 'EN_REVISION'" [class.text-blue-900]="s.estado === 'EN_REVISION'"
+        [class.bg-emerald-100]="s.estado === 'APROBADO'" [class.text-emerald-950]="s.estado === 'APROBADO'"
+        [class.bg-red-100]="s.estado === 'RECHAZADO'" [class.text-red-950]="s.estado === 'RECHAZADO'">
+        <span class="h-2.5 w-2.5 border border-slate-900" [class.bg-slate-500]="s.estado === 'PENDIENTE'"
+          [class.bg-blue-500]="s.estado === 'EN_REVISION'" [class.bg-emerald-500]="s.estado === 'APROBADO'"
+          [class.bg-red-500]="s.estado === 'RECHAZADO'"></span>
         {{ s.estado }}
       </span>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-2">
-      
-      <div class="md:col-span-2 flex flex-col gap-8">
-        <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_var(--theme-border-text-color)] flex flex-col gap-4">
-          <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
-            <div class="h-3 w-3 bg-slate-900"></div>
-            <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">DESCRIPTION_PAYLOAD</h3>
+    <div class="relative z-10 mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="border-2 border-slate-900 bg-white px-4 py-3 shadow-[2px_2px_0_0_#0f172a] font-mono">
+        <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Prioridad</p>
+        <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.prioridad }}</p>
+      </div>
+      <div class="border-2 border-slate-900 bg-white px-4 py-3 shadow-[2px_2px_0_0_#0f172a] font-mono">
+        <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Departamento</p>
+        <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.departamentoActual }}</p>
+      </div>
+      <div class="border-2 border-slate-900 bg-white px-4 py-3 shadow-[2px_2px_0_0_#0f172a] font-mono">
+        <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Solicitante</p>
+        <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.usuarioCreador }}</p>
+      </div>
+      <div class="border-2 border-slate-900 bg-white px-4 py-3 shadow-[2px_2px_0_0_#0f172a] font-mono">
+        <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Asignado</p>
+        <p class="mt-1 truncate text-xs font-black text-slate-900 uppercase">{{ s.usuarioAsignado || 'Sin asignar' }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div class="flex flex-col gap-6">
+      <!-- Descripcion de la solicitud -->
+      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] sm:p-6">
+        <div class="mb-4 flex items-center gap-2 border-b-2 border-slate-900 pb-3">
+          <span
+            class="grid h-7 w-7 place-items-center border-2 border-slate-900 bg-teal-100 text-[10px] font-black text-slate-900 font-mono">DS</span>
+          <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Descripcion de la solicitud
+          </h3>
+        </div>
+        <p class="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 font-mono font-medium">{{ s.descripcion }}
+        </p>
+      </section>
+
+      @if (s.archivosAdjuntos && s.archivosAdjuntos.length > 0) {
+      <!-- Adjuntos -->
+      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] sm:p-6">
+        <div class="mb-4 flex items-center justify-between gap-3 border-b-2 border-slate-900 pb-3">
+          <div class="flex items-center gap-2">
+            <span
+              class="grid h-7 w-7 place-items-center border-2 border-slate-900 bg-slate-100 text-[10px] font-black text-slate-900 font-mono">AR</span>
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Adjuntos</h3>
           </div>
-          <p class="whitespace-pre-wrap text-[13px] font-mono text-slate-700 leading-relaxed">{{ s.descripcion }}</p>
+          <span
+            class="border-2 border-slate-900 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-900 font-mono shadow-[1px_1px_0_0_#0f172a]">
+            {{ s.archivosAdjuntos.length }}
+          </span>
         </div>
 
-        <!-- Archivos Adjuntos -->
-        @if (s.archivosAdjuntos && s.archivosAdjuntos.length > 0) {
-          <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_var(--theme-border-text-color)] flex flex-col gap-4">
-            <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
-              <div class="h-3 w-3 bg-violet-600"></div>
-              <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">ATTACHED_FILES_</h3>
-              <span class="ml-auto border-2 border-slate-900 bg-slate-100 px-2 py-0.5 text-[13px] font-black">{{ s.archivosAdjuntos.length }}</span>
+        <div class="grid gap-3">
+          @for (archivo of s.archivosAdjuntos; track archivo.id || $index) {
+          <div
+            class="flex items-center gap-3 border-2 border-slate-900 bg-white p-4 shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition">
+            <div class="grid h-10 w-10 place-items-center border-2 border-slate-900 bg-amber-100">
+              <span class="text-[10px] font-black text-slate-900 font-mono">{{ getFileTypeLabel(archivo.tipoContenido)
+                }}</span>
             </div>
-            <div class="flex flex-col gap-2">
-              @for (archivo of s.archivosAdjuntos; track archivo.id) {
-                <div class="flex items-center gap-3 border-2 border-slate-200 bg-slate-50 p-3 hover:border-blue-600 hover:bg-blue-50/30 transition-all">
-                  <div class="border-2 border-slate-900 bg-white px-2 py-1 flex-shrink-0">
-                    <span class="text-[13px] font-black text-slate-700">{{ getFileTypeLabel(archivo.tipoContenido) }}</span>
-                  </div>
-                  <div class="flex flex-col flex-1 min-w-0">
-                    <span class="text-xs font-bold text-slate-900 truncate">{{ archivo.nombreOriginal }}</span>
-                    <span class="text-[13px] font-bold text-slate-500 uppercase">{{ formatFileSize(archivo.tamanoBytes) }} — {{ archivo.subidoPor }}</span>
-                  </div>
-                  <a [href]="'/api/v1/archivos/' + archivo.id" target="_blank" class="border-2 border-slate-900 bg-white hover:bg-slate-900 hover:text-white px-2 py-1 text-[13px] font-black uppercase tracking-wider text-slate-900 transition-all">
-                    DOWNLOAD
-                  </a>
-                </div>
-              }
+            <div class="min-w-0 flex-1 font-mono">
+              <p class="truncate text-xs font-black text-slate-900 uppercase">{{ archivo.nombreOriginal }}</p>
+              <p class="text-[10px] text-slate-500 font-bold mt-0.5">{{ formatFileSize(archivo.tamanoBytes) }} · {{
+                archivo.subidoPor }}</p>
             </div>
+            <a [href]="'/api/v1/archivos/' + archivo.id" target="_blank"
+              class="border-2 border-slate-900 bg-white px-3 py-1.5 text-xs font-black text-slate-900 font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition cursor-pointer uppercase">
+              Descargar
+            </a>
           </div>
-        }
+          }
+        </div>
+      </section>
+      }
 
-        @if (authService.currentUser()?.rol !== 'SOLICITANTE') {
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            
-            <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_var(--theme-border-text-color)] flex flex-col gap-4">
-              <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
-                <div class="h-3 w-3 bg-blue-600"></div>
-                <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">OVERRIDE_STATE_</h3>
-              </div>
-              
-              @if (s.estado === 'APROBADO' || s.estado === 'RECHAZADO') {
-                <div class="border-2 border-slate-200 bg-slate-50 p-4 mt-2">
-                  <p class="text-xs font-bold font-mono text-slate-500 uppercase">SYS_LOCKED: THIS NODE REACHED TERMINAL STATE.</p>
-                </div>
-              } @else {
-                <form class="flex flex-col gap-5 pt-2">
-                  <div class="flex flex-col gap-2">
-                    <label class="text-[12px] font-black text-slate-700 uppercase tracking-widest">LOG_REMARKS</label>
-                    <textarea [formField]="estadoForm.comentario" rows="3" class="border-2 border-slate-900 bg-slate-50 px-4 py-2 text-xs font-mono text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all resize-none" placeholder="INSERT_OBSERVATION..."></textarea>
-                  </div>
-                  
-                  <div class="flex flex-col gap-3">
-                    @if (s.estado === 'PENDIENTE') {
-                      <div class="flex flex-col gap-1">
-                        <button type="button" (click)="cambiarEstado('EN_REVISION')" [disabled]="estadoForm().invalid() || isSubmitting" class="w-full border-2 border-slate-900 bg-blue-600 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-blue-700 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_var(--theme-border-text-color)] disabled:opacity-50 tracking-widest">
-                          TOMAR TAREA E INICIAR REVISIÓN
-                        </button>
-                        <p class="text-[13px] font-mono font-bold text-blue-600 text-center uppercase tracking-wider mt-1">* Se te auto-asignará este caso internamente.</p>
-                      </div>
-                    } @else if (s.estado === 'EN_REVISION') {
-                      <div class="grid grid-cols-2 gap-3">
-                        <button type="button" (click)="cambiarEstado('APROBADO')" [disabled]="estadoForm().invalid() || isSubmitting" class="w-full border-2 border-slate-900 bg-emerald-500 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-emerald-600 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_var(--theme-border-text-color)] disabled:opacity-50 tracking-widest">
-                          APROBAR
-                        </button>
-                        <button type="button" (click)="cambiarEstado('RECHAZADO')" [disabled]="estadoForm().invalid() || isSubmitting" class="w-full border-2 border-slate-900 bg-red-500 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-red-600 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_var(--theme-border-text-color)] disabled:opacity-50 tracking-widest">
-                          RECHAZAR
-                        </button>
-                      </div>
-                    } @else if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
-                      <!-- Admin overriding power -->
-                      <p class="text-[13px] font-bold text-slate-400 uppercase">SYS_ADMIN_OVERRIDE_</p>
-                      <div class="grid grid-cols-2 gap-3">
-                        <button type="button" (click)="cambiarEstado('APROBADO')" [disabled]="estadoForm().invalid() || isSubmitting" class="w-full border-2 border-slate-900 bg-emerald-500 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-emerald-600 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_var(--theme-border-text-color)] disabled:opacity-50 tracking-widest">
-                          FORCE APPROVE
-                        </button>
-                        <button type="button" (click)="cambiarEstado('RECHAZADO')" [disabled]="estadoForm().invalid() || isSubmitting" class="w-full border-2 border-slate-900 bg-red-500 px-6 py-2.5 text-xs font-black uppercase text-white transition-all hover:bg-red-600 hover:-translate-y-1 hover:shadow-[4px_4px_0_0_var(--theme-border-text-color)] disabled:opacity-50 tracking-widest">
-                          FORCE REJECT
-                        </button>
-                      </div>
-                    }
-                  </div>
-                </form>
-              }
+      @if (authService.currentUser()?.rol !== 'SOLICITANTE') {
+      <!-- Centro de operaciones -->
+      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] sm:p-6">
+        <div class="mb-4 flex items-center gap-2 border-b-2 border-slate-900 pb-3">
+          <span
+            class="grid h-7 w-7 place-items-center border-2 border-slate-900 bg-teal-100 text-[10px] font-black text-slate-900 font-mono">OP</span>
+          <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Centro de operaciones</h3>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+          <article class="border-2 border-slate-900 bg-slate-50 p-4 shadow-[2px_2px_0_0_#0f172a]">
+            <h4 class="text-[9px] font-black uppercase tracking-wider text-slate-500 font-mono">Cambio de estado</h4>
+
+            @if (s.estado === 'APROBADO' || s.estado === 'RECHAZADO') {
+            <div
+              class="mt-3 border-2 border-dashed border-slate-900 bg-white p-3 text-xs font-black uppercase text-slate-500 font-mono text-center">
+              Este caso ya está en estado final.
             </div>
+            } @else {
+            <form [formGroup]="form" class="mt-3 flex flex-col gap-3">
+              <textarea formControlName="comentario" rows="3" class="wf-input resize-none text-sm"
+                placeholder="Escribe una observacion..."></textarea>
 
-            @if (authService.currentUser()?.rol === 'ADMINISTRADOR' || authService.currentUser()?.rol === 'REVISOR') {
-              <div class="flex flex-col gap-8">
-                @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
-                  <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_var(--theme-border-text-color)] flex flex-col gap-4">
-                    <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
-                      <div class="h-3 w-3 bg-violet-600"></div>
-                      <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">ASSIGN_OPERATOR_</h3>
-                    </div>
-                    <form (submit)="asignarUsuario(); $event.preventDefault()" class="flex flex-col gap-4 pt-2">
-                      <input
-                        type="text"
-                        list="usuarios-asignables-list"
-                        [formField]="asignarForm.usuarioAsignado"
-                        class="border-2 border-slate-900 bg-slate-50 px-4 py-2 text-xs font-mono text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all"
-                        placeholder="NOMBRE O USERNAME..."
-                      >
-                      <datalist id="usuarios-asignables-list">
-                        @for (usuario of usuariosAsignables(); track usuario.id) {
-                          <option [value]="formatoUsuarioAsignable(usuario)"></option>
-                        }
-                      </datalist>
-                      @if (errorAsignacion()) {
-                        <p class="text-[12px] font-mono font-bold uppercase text-red-600">{{ errorAsignacion() }}</p>
-                      } @else {
-                        <p class="text-[12px] font-mono text-slate-500 uppercase">TIP: selecciona por nombre o escribe el username.</p>
-                      }
-                      <button type="submit" [disabled]="asignarForm().invalid() || isSubmitting" class="w-full border-2 border-slate-900 bg-slate-900 px-6 py-2.5 text-[12px] font-black uppercase text-white transition-all hover:bg-slate-800 disabled:opacity-50 tracking-widest">
-                        EXECUTE_ASSIGNMENT
-                      </button>
-                    </form>
-                  </div>
+              @if (s.estado === 'PENDIENTE') {
+              <button type="button" (click)="cambiarEstado('EN_REVISION')" [disabled]="form.invalid || isSubmitting"
+                class="border-2 border-slate-900 bg-teal-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-teal-700 active:translate-x-0.5 active:translate-y-0.5 transition disabled:opacity-60 cursor-pointer uppercase">
+                Tomar tarea e iniciar revision
+              </button>
+              } @else if (s.estado === 'EN_REVISION') {
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" (click)="cambiarEstado('APROBADO')" [disabled]="form.invalid || isSubmitting"
+                  class="border-2 border-slate-900 bg-emerald-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-emerald-700 transition disabled:opacity-60 cursor-pointer uppercase">
+                  Aprobar
+                </button>
+                <button type="button" (click)="cambiarEstado('RECHAZADO')" [disabled]="form.invalid || isSubmitting"
+                  class="border-2 border-slate-900 bg-red-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-red-700 transition disabled:opacity-60 cursor-pointer uppercase">
+                  Rechazar
+                </button>
+              </div>
+              } @else if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" (click)="cambiarEstado('APROBADO')" [disabled]="form.invalid || isSubmitting"
+                  class="border-2 border-slate-900 bg-emerald-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-emerald-700 transition disabled:opacity-60 cursor-pointer uppercase">
+                  Forzar aprobacion
+                </button>
+                <button type="button" (click)="cambiarEstado('RECHAZADO')" [disabled]="form.invalid || isSubmitting"
+                  class="border-2 border-slate-900 bg-red-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-red-700 transition disabled:opacity-60 cursor-pointer uppercase">
+                  Forzar rechazo
+                </button>
+              </div>
+              }
+            </form>
+            }
+          </article>
+
+          @if (authService.currentUser()?.rol === 'ADMINISTRADOR' || authService.currentUser()?.rol === 'REVISOR') {
+          <div class="flex flex-col gap-4">
+            @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
+            <article class="border-2 border-slate-900 bg-slate-50 p-4 shadow-[2px_2px_0_0_#0f172a]">
+              <h4 class="text-[9px] font-black uppercase tracking-wider text-slate-500 font-mono">Asignar operador</h4>
+              <form [formGroup]="asignarForm" (ngSubmit)="asignarUsuario()" class="mt-3 flex flex-col gap-3">
+                <input type="text" list="usuarios-asignables-list" formControlName="usuarioAsignado"
+                  class="wf-input text-sm" placeholder="Nombre o username...">
+                <datalist id="usuarios-asignables-list">
+                  @for (usuario of usuariosAsignables(); track usuario.id || usuario.username || $index) {
+                  <option [value]="formatoUsuarioAsignable(usuario)"></option>
+                  }
+                </datalist>
+
+                @if (errorAsignacion()) {
+                <p class="text-[10px] font-bold text-red-600 font-mono uppercase">{{ errorAsignacion() }}</p>
                 }
 
-                <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_var(--theme-border-text-color)] flex flex-col gap-4">
-                  <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
-                    <div class="h-3 w-3 bg-amber-500"></div>
-                    <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">TRANSFER_NODE_</h3>
-                  </div>
+                <button type="submit" [disabled]="asignarForm.invalid || isSubmitting"
+                  class="border-2 border-slate-900 bg-teal-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-teal-700 transition disabled:opacity-60 cursor-pointer uppercase">
+                  Ejecutar asignacion
+                </button>
+              </form>
+            </article>
+            }
 
-                  @if (cargandoRecomendacion()) {
-                    <div class="border-2 border-slate-200 bg-slate-50 p-3">
-                      <p class="text-[12px] font-mono font-bold uppercase text-slate-500">CALCULATING_QUEUE_RECOMMENDATION...</p>
-                    </div>
-                  } @else if (recomendacion(); as rec) {
-                    <div class="border-2 border-slate-200 bg-slate-50 p-3 flex flex-col gap-2">
-                      <p class="text-[12px] font-black uppercase tracking-widest text-slate-600">QUEUE_HINT_</p>
-                      <p class="text-[13px] font-mono font-bold text-slate-800">
-                        CURRENT: {{ rec.departamentoActual || 'N/A' }}
-                      </p>
-                      <p class="text-[13px] font-mono font-bold text-emerald-700">
-                        SUGGESTED: {{ rec.departamentoSugerido || 'SIN SUGERENCIA' }}
-                      </p>
-                      <div class="flex flex-col gap-1 mt-1">
-                        @for (item of colaPendienteEntries(); track item.departamento) {
-                          <p class="text-[12px] font-mono text-slate-600 uppercase">
-                            {{ item.departamento }}: {{ item.pendientes }} pendientes
-                          </p>
-                        }
-                      </div>
-                    </div>
+            <article class="border-2 border-slate-900 bg-slate-50 p-4 shadow-[2px_2px_0_0_#0f172a]">
+              <h4 class="text-[9px] font-black uppercase tracking-wider text-slate-500 font-mono">Transferencia de
+                departamento</h4>
+
+              @if (cargandoRecomendacion()) {
+              <div
+                class="mt-3 inline-flex items-center gap-2 border-2 border-slate-900 bg-white px-3 py-2 text-xs font-bold text-slate-900 font-mono shadow-[1px_1px_0_0_#0f172a]">
+                <span class="h-4 w-4 border-2 border-slate-900 border-t-transparent animate-spin"></span>
+                Calculando recomendacion...
+              </div>
+              } @else if (recomendacion(); as rec) {
+              <div class="mt-3 border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a] font-mono">
+                <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Sugerencia de carga</p>
+                <p class="mt-1 text-xs text-slate-900">Actual: <strong>{{ rec.departamentoActual || 'N/A' }}</strong>
+                </p>
+                <p class="text-xs text-teal-700">Sugerido: <strong>{{ rec.departamentoSugerido || 'Sin sugerencia'
+                    }}</strong></p>
+                <div class="mt-2 grid gap-1 border-t-2 border-slate-900 pt-2">
+                  @for (item of colaPendienteEntries(); track item.departamento || $index) {
+                  <p class="text-[9px] text-slate-500 font-bold uppercase">{{ item.departamento }}: {{ item.pendientes
+                    }} pendientes</p>
                   }
-
-                  <form (submit)="solicitarConfirmacionReasignacion(); $event.preventDefault()" class="flex flex-col gap-3 pt-2">
-                    <select [formField]="reasignarForm.nuevoDepartamento" class="appearance-none border-2 border-slate-900 bg-slate-50 px-4 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all">
-                      @for (departamento of departamentosCatalogo(); track departamento) {
-                        <option [value]="departamento">{{ departamento }}</option>
-                      }
-                    </select>
-                    <input type="text" [formField]="reasignarForm.comentario" class="border-2 border-slate-900 bg-slate-50 px-4 py-2 text-xs font-mono text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all" placeholder="REASON_LOG...">
-                    @if (errorReasignacion()) {
-                      <p class="text-[12px] font-mono font-bold uppercase text-red-600">{{ errorReasignacion() }}</p>
-                    } @else {
-                      <p class="text-[12px] font-mono text-slate-500 uppercase">Se pedira confirmacion antes de ejecutar la transferencia.</p>
-                    }
-                    <button type="submit" [disabled]="reasignarForm().invalid() || isSubmitting" class="w-full border-2 border-slate-900 bg-slate-900 px-6 py-2.5 text-[12px] font-black uppercase text-white transition-all hover:bg-slate-800 disabled:opacity-50 tracking-widest">
-                      EXECUTE_TRANSFER
-                    </button>
-                  </form>
                 </div>
               </div>
-            }
+              }
+
+              <form [formGroup]="reasignarForm" (ngSubmit)="solicitarConfirmacionReasignacion()"
+                class="mt-3 flex flex-col gap-3">
+                <select formControlName="nuevoDepartamento" class="wf-input text-sm font-medium">
+                  @for (departamento of departamentosCatalogo(); track departamento || $index) {
+                  <option [value]="departamento">{{ departamento }}</option>
+                  }
+                </select>
+
+                <input type="text" formControlName="comentario" class="wf-input text-sm"
+                  placeholder="Motivo de la transferencia...">
+
+                @if (errorReasignacion()) {
+                <p class="text-[10px] font-bold text-red-600 font-mono uppercase">{{ errorReasignacion() }}</p>
+                }
+
+                <button type="submit" [disabled]="reasignarForm.invalid || isSubmitting"
+                  class="border-2 border-slate-900 bg-teal-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-teal-700 transition disabled:opacity-60 cursor-pointer uppercase">
+                  Ejecutar transferencia
+                </button>
+              </form>
+            </article>
           </div>
+          }
+        </div>
+      </section>
+      }
+    </div>
+
+    <aside class="flex flex-col gap-6">
+      <!-- Tarjeta de Control BPMN -->
+      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a]">
+        <div class="mb-3 flex items-center gap-2 border-b-2 border-slate-900 pb-2">
+          <mat-icon fontSet="material-symbols-rounded" class="text-slate-900">account_tree</mat-icon>
+          <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Proceso BPMN</h3>
+        </div>
+
+        @if (s.workflowDefinitionId) {
+        <div class="space-y-3 font-mono">
+          <div class="border-2 border-slate-900 bg-teal-50 p-3 shadow-[1px_1px_0_0_#0f172a]">
+            <p class="text-[9px] font-black uppercase tracking-wider text-teal-700">Proceso Asociado</p>
+            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.workflowDefinitionId.replace('-', ' ') }}
+            </p>
+          </div>
+
+          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
+            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Etapa / Tarea Actual</p>
+            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.tareaActualNombre || 'Pendiente de inicio'
+              }}</p>
+            <p class="text-[9px] text-slate-400 mt-0.5">{{ s.tareaActualId }}</p>
+          </div>
+
+          <a [routerLink]="['/bpmn-workspace']"
+            class="flex items-center justify-center gap-1.5 border-2 border-slate-900 bg-white px-4 py-2.5 text-xs font-black text-slate-900 shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition cursor-pointer uppercase">
+            <mat-icon fontSet="material-symbols-rounded"
+              style="font-size: 16px; width: 16px; height: 16px;">explore</mat-icon>
+            Ver en Diseñador BPMN
+          </a>
+        </div>
+        } @else {
+        <div class="space-y-3">
+          <div class="border-2 border-slate-900 bg-amber-50 p-3 text-xs text-amber-900 font-mono">
+            <div class="flex gap-2">
+
+              <span class="font-bold uppercase text-[9px] leading-tight">Esta solicitud aún no está asociada a ningún
+                proceso operativo BPMN.</span>
+            </div>
+          </div>
+
+          @if (workflowDefinitions().length > 0) {
+          <div class="flex flex-col gap-2 font-mono">
+            <label class="text-[9px] font-black uppercase tracking-wider text-slate-500">Seleccionar Proceso</label>
+            <select [value]="selectedWorkflowKey()" (change)="selectedWorkflowKey.set($any($event.target).value)"
+              class="wf-input text-xs font-semibold py-2 px-3">
+              @for (def of workflowDefinitions(); track def.key || $index) {
+              <option [value]="def.key">{{ def.name || def.key }}</option>
+              }
+            </select>
+
+            <button type="button" (click)="iniciarProcesoBpm()" [disabled]="isSubmitting"
+              class="mt-2 flex items-center justify-center gap-1.5 border-2 border-slate-900 bg-teal-600 hover:bg-teal-700 py-2.5 text-xs font-black text-white shadow-[2px_2px_0_0_#0f172a] transition disabled:opacity-60 cursor-pointer uppercase">
+              <mat-icon fontSet="material-symbols-rounded"
+                style="font-size: 16px; width: 16px; height: 16px;">play_arrow</mat-icon>
+              Iniciar Proceso BPMN
+            </button>
+          </div>
+          } @else {
+          <p class="text-xs text-slate-400 italic font-mono">No hay flujos BPMN disponibles para iniciar.</p>
+          }
+        </div>
+        }
+      </section>
+
+      <!-- Panel Rapido -->
+      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a]">
+        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Resumen de Atributos</h3>
+        <div class="mt-4 space-y-3 font-mono">
+          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
+            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Prioridad</p>
+            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.prioridad }}</p>
+          </div>
+          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
+            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Departamento actual</p>
+            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.departamentoActual }}</p>
+          </div>
+          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
+            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Solicitante</p>
+            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.usuarioCreador }}</p>
+          </div>
+          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
+            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Asignado a</p>
+            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.usuarioAsignado || 'Sin asignar' }}</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Control SLA -->
+      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a]">
+        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Control SLA</h3>
+
+        @if (s.fechaLimiteAtencion) {
+        <div class="mt-4 space-y-3 font-mono">
+          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
+            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Fecha limite</p>
+            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.fechaLimiteAtencion | date:'dd/MM/yyyy
+              HH:mm' }}</p>
+          </div>
+
+          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
+            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Estado SLA</p>
+            <span
+              class="mt-1.5 inline-flex border border-slate-900 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider"
+              [class.bg-emerald-100]="s.estadoSla === 'EN_TIEMPO'"
+              [class.text-emerald-950]="s.estadoSla === 'EN_TIEMPO'" [class.bg-amber-100]="s.estadoSla === 'POR_VENCER'"
+              [class.text-amber-950]="s.estadoSla === 'POR_VENCER'" [class.bg-red-100]="s.estadoSla === 'VENCIDO'"
+              [class.text-red-950]="s.estadoSla === 'VENCIDO'" [class.bg-slate-200]="s.estadoSla === 'CERRADO'"
+              [class.text-slate-900]="s.estadoSla === 'CERRADO'">
+              {{ s.estadoSla }}
+            </span>
+          </div>
+
+          @if (s.minutosRestantesSla !== null && s.minutosRestantesSla !== undefined) {
+          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
+            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Tiempo restante</p>
+            <p class="mt-1 text-base font-black uppercase" [class.text-emerald-700]="s.minutosRestantesSla > 240"
+              [class.text-amber-600]="s.minutosRestantesSla > 0 && s.minutosRestantesSla <= 240"
+              [class.text-red-600]="s.minutosRestantesSla <= 0">
+              @if (s.minutosRestantesSla > 0) {
+              {{ formatMinutos(s.minutosRestantesSla) }}
+              } @else {
+              Vencido
+              }
+            </p>
+          </div>
+          }
+        </div>
+        } @else {
+        <p class="mt-3 text-xs text-slate-400 italic font-mono uppercase">Sin fecha limite definida</p>
+        }
+      </section>
+    </aside>
+  </div>
+
+  <!-- Bitacora de historial -->
+  <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] sm:p-6 mt-4">
+    <div class="mb-5 flex items-center justify-between gap-3 border-b-2 border-slate-900 pb-3">
+      <div class="font-mono">
+        <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Bitacora</p>
+        <h3 class="text-xs font-black uppercase text-slate-900 mt-0.5">Historial de eventos</h3>
+      </div>
+      <span
+        class="border-2 border-slate-900 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-900 font-mono shadow-[1px_1px_0_0_#0f172a]">
+        {{ (s.historial || []).length }}
+      </span>
+    </div>
+
+    <div class="relative flex flex-col gap-3">
+      <div class="pointer-events-none absolute bottom-2 left-[11px] top-2 w-[2px] bg-slate-900"></div>
+
+      @for (evento of s.historial; track $index) {
+      <article class="relative z-10 flex gap-3">
+        <span class="mt-1.5 h-4 w-4 shrink-0 border-2 bg-white"
+          [ngClass]="esEventoTransferencia(evento) ? 'border-teal-500 bg-teal-500' : 'border-slate-900 bg-slate-100'"></span>
+
+        <div class="w-full border-2 px-3.5 py-3 shadow-[2px_2px_0_0_#0f172a] font-mono"
+          [ngClass]="esEventoTransferencia(evento) ? 'border-slate-900 bg-teal-50/60' : 'border-slate-900 bg-white'">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-black text-slate-900 uppercase">{{ evento.estadoNuevo || 'ACTUALIZACION'
+                }}</span>
+              <span class="border border-slate-900 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider"
+                [ngClass]="esEventoTransferencia(evento) ? 'bg-teal-100 text-teal-700' : 'bg-slate-100 text-slate-700'">
+                {{ etiquetaEventoHistorial(evento) }}
+              </span>
+            </div>
+            <span class="text-[10px] font-bold text-slate-500">{{ evento.fecha | date:'shortTime' }}</span>
+          </div>
+
+          <p class="mt-1 text-[9px] font-bold text-slate-400 uppercase">
+            {{ evento.usuarioResponsable || 'Sistema' }} · {{ evento.rolUsuario || 'N/A' }}
+          </p>
+
+          @if (evento.comentario) {
+          <p class="mt-2 border-l-2 border-slate-950 pl-2 text-xs text-slate-900 font-medium">
+            {{ evento.comentario }}
+          </p>
+          }
+        </div>
+      </article>
+      } @empty {
+      <div
+        class="border-2 border-dashed border-slate-900 bg-slate-50 p-4 text-xs font-black uppercase text-slate-400 text-center font-mono">
+        Sin historial aun
+      </div>
+      }
+    </div>
+  </section>
+
+  <!-- Modal reasignacion -->
+  @if (modalConfirmacionReasignacion()) {
+  @if (resumenReasignacion(); as resumen) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-sm wf-animate-scale">
+    <div class="w-full max-w-md border-4 border-slate-900 bg-white p-6 shadow-[6px_6px_0_0_#0f172a]">
+      <div class="mb-4 flex items-center gap-2 border-b-2 border-slate-900 pb-3">
+        <span
+          class="grid h-7 w-7 place-items-center border-2 border-slate-900 bg-teal-100 text-[10px] font-black text-slate-900 font-mono">TR</span>
+        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Confirmar transferencia</h3>
+      </div>
+
+      <div class="space-y-2 text-xs font-mono font-medium text-slate-900 uppercase">
+        <p class="text-slate-400">Vas a redirigir esta solicitud:</p>
+        <p><strong>De:</strong> {{ resumen.desde }}</p>
+        <p><strong>A:</strong> {{ resumen.hacia }}</p>
+        @if (resumen.comentario) {
+        <p class="normal-case"><strong>Motivo:</strong> {{ resumen.comentario }}</p>
         }
       </div>
 
-      <!-- Sidebar -->
-      <div class="flex flex-col gap-8">
-        <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_var(--theme-border-text-color)] flex flex-col gap-6">
-          <div>
-            <h4 class="text-[12px] font-bold text-slate-400 uppercase tracking-widest mb-1">PRIORITY_</h4>
-            <p class="text-sm font-black font-mono text-slate-900">{{ s.prioridad }}</p>
-          </div>
-          <div>
-            <h4 class="text-[12px] font-bold text-slate-400 uppercase tracking-widest mb-1">CURRENT_NODE_</h4>
-            <p class="text-sm font-black font-mono text-slate-900">{{ s.departamentoActual }}</p>
-          </div>
-          <div>
-            <h4 class="text-[12px] font-bold text-slate-400 uppercase tracking-widest mb-1">INITIATOR_</h4>
-            <p class="text-sm font-black font-mono text-slate-900">{{ s.usuarioCreador }}</p>
-          </div>
-          @if (s.usuarioAsignado) {
-            <div>
-              <h4 class="text-[12px] font-bold text-slate-400 uppercase tracking-widest mb-1">ASSIGNED_TO_</h4>
-              <p class="text-sm font-black font-mono text-slate-900">{{ s.usuarioAsignado }}</p>
-            </div>
-          }
-        </div>
-
-        <!-- SLA Time Info -->
-        <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_var(--theme-border-text-color)] flex flex-col gap-4">
-          <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
-            <svg class="w-3 h-3 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-            <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">SLA_STATUS_</h3>
-          </div>
-
-          @if (s.fechaLimiteAtencion) {
-            <div class="flex flex-col gap-3">
-              <div>
-                <h4 class="text-[12px] font-bold text-slate-400 uppercase tracking-widest mb-1">DEADLINE_</h4>
-                <p class="text-sm font-black font-mono text-slate-900">{{ s.fechaLimiteAtencion | date:'dd/MM/yyyy HH:mm' }}</p>
-              </div>
-              <div>
-                <h4 class="text-[12px] font-bold text-slate-400 uppercase tracking-widest mb-1">STATUS_</h4>
-                <span class="inline-flex items-center border-2 px-2 py-1 text-[13px] font-black uppercase tracking-wider"
-                  [class.border-emerald-600]="s.estadoSla === 'EN_TIEMPO'"
-                  [class.text-emerald-700]="s.estadoSla === 'EN_TIEMPO'"
-                  [class.bg-emerald-50]="s.estadoSla === 'EN_TIEMPO'"
-                  [class.border-amber-600]="s.estadoSla === 'POR_VENCER'"
-                  [class.text-amber-700]="s.estadoSla === 'POR_VENCER'"
-                  [class.bg-amber-50]="s.estadoSla === 'POR_VENCER'"
-                  [class.border-red-600]="s.estadoSla === 'VENCIDO'"
-                  [class.text-red-700]="s.estadoSla === 'VENCIDO'"
-                  [class.bg-red-50]="s.estadoSla === 'VENCIDO'"
-                  [class.border-slate-400]="s.estadoSla === 'CERRADO'"
-                  [class.text-slate-600]="s.estadoSla === 'CERRADO'"
-                  [class.bg-slate-50]="s.estadoSla === 'CERRADO'">
-                  {{ s.estadoSla }}
-                </span>
-              </div>
-              @if (s.minutosRestantesSla !== null && s.minutosRestantesSla !== undefined) {
-                <div>
-                  <h4 class="text-[12px] font-bold text-slate-400 uppercase tracking-widest mb-1">TIME_LEFT_</h4>
-                  <p class="text-sm font-black font-mono tabular-nums"
-                    [class.text-emerald-700]="s.minutosRestantesSla > 240"
-                    [class.text-amber-600]="s.minutosRestantesSla > 0 && s.minutosRestantesSla <= 240"
-                    [class.text-red-600]="s.minutosRestantesSla <= 0">
-                    @if (s.minutosRestantesSla > 0) {
-                      {{ formatMinutos(s.minutosRestantesSla) }}
-                    } @else {
-                      VENCIDO
-                    }
-                  </p>
-                </div>
-              }
-            </div>
-          } @else {
-            <p class="text-xs font-mono font-bold text-slate-400 uppercase">SIN_FECHA_LIMITE</p>
-          }
-        </div>
-
-        <div class="border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_var(--theme-border-text-color)] flex flex-col gap-4">
-          <h3 class="text-xs font-black uppercase tracking-widest text-slate-900">SYS_TRACE_</h3>
-          <div class="flex flex-col gap-4 relative pt-2">
-            <div class="absolute left-[7px] top-4 bottom-2 w-0.5 bg-slate-900"></div>
-            @for (evento of s.historial; track $index) {
-              <div class="flex gap-4 relative z-10">
-                <div class="mt-1 h-4 w-4 bg-white border-2 border-slate-900 shrink-0"></div>
-                <div class="flex flex-col gap-1 w-full bg-slate-50 p-2 border-2"
-                  [class.border-amber-200]="esEventoTransferencia(evento)"
-                  [class.border-sky-200]="!esEventoTransferencia(evento)">
-                  <div class="flex justify-between items-start w-full">
-                    <div class="flex items-center gap-2">
-                      <span class="text-[12px] font-black text-slate-900 tracking-wider">{{ evento.estadoNuevo }}</span>
-                      <span class="border px-1.5 py-0.5 text-[8px] font-black tracking-widest"
-                        [class.border-amber-600]="esEventoTransferencia(evento)"
-                        [class.text-amber-700]="esEventoTransferencia(evento)"
-                        [class.bg-amber-100]="esEventoTransferencia(evento)"
-                        [class.border-sky-600]="!esEventoTransferencia(evento)"
-                        [class.text-sky-700]="!esEventoTransferencia(evento)"
-                        [class.bg-sky-100]="!esEventoTransferencia(evento)">
-                        {{ etiquetaEventoHistorial(evento) }}
-                      </span>
-                    </div>
-                    <span class="text-[13px] font-mono font-bold text-slate-400">{{ evento.fecha | date:'shortTime' }}</span>
-                  </div>
-                  <span class="text-[12px] font-bold text-slate-500 font-mono">OP: {{ evento.usuarioResponsable }} [{{ evento.rolUsuario }}]</span>
-                  @if (evento.comentario) {
-                    <p class="text-[12px] font-mono text-slate-700 mt-2 border-l-2 pl-2 py-0.5"
-                      [class.border-amber-500]="esEventoTransferencia(evento)"
-                      [class.border-blue-500]="!esEventoTransferencia(evento)">
-                      {{ evento.comentario }}
-                    </p>
-                  }
-                </div>
-              </div>
-            } @empty {
-              <p class="text-xs font-mono font-bold text-slate-400 uppercase">NO_TRACE_DATA</p>
-            }
-          </div>
-        </div>
+      <div class="mt-6 grid grid-cols-2 gap-3">
+        <button type="button" (click)="cancelarConfirmacionReasignacion()" [disabled]="isSubmitting"
+          class="border-2 border-slate-900 bg-white py-2.5 text-xs font-black text-slate-900 font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition disabled:opacity-60 cursor-pointer uppercase">
+          Cancelar
+        </button>
+        <button type="button" (click)="confirmarReasignacion()" [disabled]="isSubmitting"
+          class="border-2 border-slate-900 bg-teal-600 py-2.5 text-xs font-black text-white font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-teal-700 transition disabled:opacity-60 cursor-pointer uppercase">
+          Confirmar
+        </button>
       </div>
-      
     </div>
-
-    @if (modalConfirmacionReasignacion()) {
-      @if (resumenReasignacion(); as resumen) {
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4">
-          <div class="w-full max-w-md border-2 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_var(--theme-border-text-color)]">
-            <div class="flex items-center gap-2 border-b-2 border-slate-100 pb-2">
-              <div class="h-3 w-3 bg-amber-500"></div>
-              <h3 class="text-sm font-black uppercase tracking-widest text-slate-900">CONFIRM_TRANSFER_</h3>
-            </div>
-
-            <div class="mt-4 flex flex-col gap-3 text-xs font-mono text-slate-700">
-              <p class="uppercase font-bold text-slate-500">Estas por redireccionar esta solicitud:</p>
-              <p><span class="font-bold">DE:</span> {{ resumen.desde }}</p>
-              <p><span class="font-bold">A:</span> {{ resumen.hacia }}</p>
-              @if (resumen.comentario) {
-                <p><span class="font-bold">MOTIVO:</span> {{ resumen.comentario }}</p>
-              }
-            </div>
-
-            <div class="mt-6 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                (click)="cancelarConfirmacionReasignacion()"
-                [disabled]="isSubmitting"
-                class="border-2 border-slate-900 bg-white px-4 py-2 text-[12px] font-black uppercase tracking-widest text-slate-900 transition-all hover:bg-slate-900 hover:text-white disabled:opacity-50">
-                CANCELAR
-              </button>
-              <button
-                type="button"
-                (click)="confirmarReasignacion()"
-                [disabled]="isSubmitting"
-                class="border-2 border-slate-900 bg-amber-500 px-4 py-2 text-[12px] font-black uppercase tracking-widest text-slate-900 transition-all hover:bg-amber-400 disabled:opacity-50">
-                CONFIRMAR
-              </button>
-            </div>
-          </div>
-        </div>
-      }
-    }
+  </div>
+  }
+  }
   } @else {
-    <div class="flex items-center justify-center h-64 text-sm font-mono font-bold text-slate-500 animate-pulse">
-      FETCHING_SYS_DATA...
+  @if (errorCarga(); as errorMsg) {
+  <div
+    class="flex flex-col items-center justify-center gap-4 border-4 border-slate-900 bg-red-50 p-8 text-center max-w-xl mx-auto mt-8 shadow-[4px_4px_0_0_#0f172a] font-mono">
+    <mat-icon fontSet="material-symbols-rounded"
+      style="font-size: 48px; width: 48px; height: 48px; color: #dc2626;">error</mat-icon>
+    <div class="space-y-1">
+      <h2 class="text-sm font-black text-slate-900 uppercase">Solicitud no encontrada</h2>
+      <p class="text-xs font-bold text-slate-500 normal-case">{{ errorMsg }}</p>
     </div>
+    <a [routerLink]="['/']"
+      class="mt-2 inline-flex items-center gap-1.5 border-2 border-slate-900 bg-white px-4 py-2 text-xs font-black text-slate-900 shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition uppercase cursor-pointer">
+      <mat-icon fontSet="material-symbols-rounded"
+        style="font-size: 18px; width: 18px; height: 18px; color: #0f172a;">arrow_back</mat-icon>
+      Volver al dashboard
+    </a>
+  </div>
+  } @else {
+  <div class="flex h-64 flex-col items-center justify-center gap-3 font-mono">
+    <span class="h-8 w-8 animate-spin border-4 border-slate-900 border-t-transparent"></span>
+    <p class="text-xs font-black text-slate-900 uppercase">Cargando solicitud...</p>
+  </div>
+  }
   }
 </div>

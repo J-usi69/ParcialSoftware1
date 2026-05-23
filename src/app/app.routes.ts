@@ -12,10 +12,22 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/dashboard/dashboard.component').then(m => m.DashboardComponent)
       },
       {
+        path: 'informes',
+        loadComponent: () => import('./pages/informes/informes.component').then(m => m.InformesComponent)
+      },
+      {
         path: 'crear',
         canActivate: [roleGuard],
         data: { roles: ['SOLICITANTE', 'ADMINISTRADOR'] },
         loadComponent: () => import('./pages/crear-solicitud/crear-solicitud.component').then(m => m.CrearSolicitudComponent)
+      },
+      {
+        path: 'documentos',
+        loadComponent: () => import('./pages/gestion-documental/gestion-documental.component').then(m => m.GestionDocumentalComponent)
+      },
+      {
+        path: 'documentos/editar/:id',
+        loadComponent: () => import('./pages/document-editor/document-editor.component').then(m => m.DocumentEditorComponent)
       },
       {
         path: 'usuarios',
@@ -42,12 +54,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/workflow-map/workflow-map.component').then(m => m.WorkflowMapComponent)
       },
       {
-        path: 'bpmn',
-        loadComponent: () => import('./pages/workflow-bpmn/workflow-bpmn.component').then(m => m.WorkflowBpmnComponent)
+        path: 'solicitudes',
+        loadComponent: () => import('./pages/solicitudes/solicitudes.component').then(m => m.SolicitudesComponent)
       },
-            {
-        path: 'workflow',
-        loadComponent: () => import('./pages/workflow-board/workflow-board.component').then(m => m.WorkflowBoardComponent)
+      {
+        path: 'bpmn-workspace',
+        loadComponent: () => import('./pages/bpmn-workspace/bpmn-workspace.component').then(m => m.BpmnWorkspaceComponent)
       }
     ]
   },

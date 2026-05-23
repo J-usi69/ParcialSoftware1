@@ -1,0 +1,665 @@
+<div class="space-y-6 animate-fade-in pb-12">
+
+  <!-- Minimalist Stark Underlined Header -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b-4 border-slate-900">
+    <div>
+      <h1 class="font-mono text-2xl sm:text-3xl font-black text-slate-900 uppercase tracking-tight">
+        Gestión Documental (DMS)
+      </h1>
+      <p class="font-mono text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mt-1.5 flex items-center gap-2">
+        <span class="bg-[#faf5ff] border-2 border-slate-900 px-1.5 py-0.5 font-black text-purple-700">[SOPORTE]</span>
+        <span>SISTEMA DE ALMACENAMIENTO Y TRAZABILIDAD DE VERSIONES</span>
+      </p>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        (click)="mostrarGuiaNegocio.set(true)"
+        class="border-2 border-slate-900 bg-[#eff6ff] hover:bg-slate-900 hover:text-white px-3 py-1.5 font-mono text-[10px] font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer"
+      >
+        [Guía de Flujo]
+      </button>
+      <button
+        (click)="abrirModalCrear()"
+        class="border-2 border-slate-900 bg-[#10b981] hover:bg-slate-900 hover:text-white px-4 py-1.5 font-mono text-[10px] font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer"
+      >
+        + Nuevo Documento
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Stats Bar (Minimal Stark Grid) -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <!-- Stat Card: Total -->
+    <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+      <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[Total documentos]</p>
+      <p class="font-mono text-xl sm:text-2xl font-black text-slate-900 mt-1">{{ documentos().length }}</p>
+    </div>
+    
+    <!-- Stat Card: Archivos Físicos -->
+    <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+      <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[Archivos físicos]</p>
+      <p class="font-mono text-xl sm:text-2xl font-black text-indigo-600 mt-1">{{ documentosFisicosCount() }}</p>
+    </div>
+
+    <!-- Stat Card: Online -->
+    <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+      <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[Documentos online]</p>
+      <p class="font-mono text-xl sm:text-2xl font-black text-violet-600 mt-1">{{ documentosOnlineCount() }}</p>
+    </div>
+
+    <!-- Stat Card: Bloqueados -->
+    <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+      <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[En edición]</p>
+      <p class="font-mono text-xl sm:text-2xl font-black text-rose-600 mt-1">{{ documentosBloqueadosCount() }}</p>
+    </div>
+  </div>
+
+  <!-- Search & Filter Bar (Minimalist stark panel) -->
+  <section class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+    <!-- Search Box -->
+    <div class="relative flex-1 min-w-[240px]">
+      <svg class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 select-none pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        (input)="buscar()"
+        placeholder="Buscar documentos por nombre, descripción..."
+        class="w-full pl-9 pr-4 py-2 border-2 border-slate-900 font-mono text-xs text-slate-900 bg-white focus:bg-slate-50 focus:outline-none rounded-none placeholder:text-slate-400 placeholder:font-sans"
+      />
+    </div>
+
+    <!-- Dropdown Filters -->
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <span class="font-mono text-[9px] font-extrabold text-slate-400 uppercase">[Tipo]</span>
+        <select [(ngModel)]="filtroTipo" (change)="aplicarFiltro()" class="border-2 border-slate-900 px-3 py-1.5 font-mono text-xs text-slate-900 bg-white rounded-none focus:outline-none cursor-pointer">
+          <option value="TODOS">Todos los tipos</option>
+          <option value="FILE">Archivos Físicos</option>
+          <option value="COLLABORATIVE">Documentos en Línea</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <span class="font-mono text-[9px] font-extrabold text-slate-400 uppercase">[Orden]</span>
+        <select [(ngModel)]="filtroOrden" (change)="aplicarFiltro()" class="border-2 border-slate-900 px-3 py-1.5 font-mono text-xs text-slate-900 bg-white rounded-none focus:outline-none cursor-pointer">
+          <option value="RECIENTE">Más recientes</option>
+          <option value="VERSION">Mayor versión</option>
+          <option value="ALFABETICO">Alfabético</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Split Canvas Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left Side: Catalog of Documents (7 cols) -->
+    <div class="lg:col-span-7 flex flex-col gap-3">
+      @if (cargando()) {
+        <div class="border-2 border-slate-900 bg-white p-12 text-center shadow-[2px_2px_0_0_#0f172a]">
+          <div class="inline-block w-8 h-8 border-4 border-slate-200 border-t-slate-900 rounded-full animate-spin"></div>
+          <p class="font-mono text-xs font-bold text-slate-600 mt-3 uppercase tracking-wider">Cargando repositorio documental...</p>
+        </div>
+      } @else if (documentosFiltrados().length === 0) {
+        <div class="border-2 border-dashed border-slate-300 bg-white p-12 text-center shadow-[2px_2px_0_0_#0f172a] flex flex-col items-center justify-center gap-4">
+          <svg class="h-10 w-10 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+          <div class="space-y-1">
+            <h3 class="font-mono text-xs font-black text-slate-900 uppercase">[No se encontraron documentos]</h3>
+            <p class="text-[11px] text-slate-500 max-w-sm mx-auto">Crea un nuevo borrador colaborativo o sube un archivo físico para iniciar.</p>
+          </div>
+        </div>
+      } @else {
+        <div class="flex flex-col gap-3">
+          @for (doc of documentosFiltrados(); track doc.id) {
+            <div
+              (click)="seleccionarDocumento(doc)"
+              class="border-2 border-slate-900 bg-white p-4 shadow-[2px_2px_0_0_#0f172a] hover:translate-y-[-2px] hover:shadow-[4px_4px_0_0_#0f172a] active:translate-y-0 active:shadow-[2px_2px_0_0_#0f172a] transition-all cursor-pointer flex gap-4 items-start rounded-none"
+              [class.is-selected-row]="seleccionado()?.id === doc.id"
+            >
+              <!-- Left tag square identifier -->
+              <div class="shrink-0 w-11 h-11 border-2 border-slate-900 bg-slate-50 flex flex-col items-center justify-center select-none shadow-[1px_1px_0_0_#0f172a]">
+                @if (doc.tipo === 'COLLABORATIVE') {
+                  <span class="font-mono text-[9px] font-black text-violet-600 uppercase">[TXT]</span>
+                } @else {
+                  <span class="font-mono text-[9px] font-black text-indigo-600 uppercase">[{{ getFileTypeLabel(doc.versiones[doc.versiones.length - 1]?.tipoContenido) }}]</span>
+                }
+              </div>
+
+              <!-- Information Area -->
+              <div class="flex-1 min-w-0 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="font-mono text-xs sm:text-sm font-black text-slate-900 truncate uppercase tracking-tight">{{ doc.nombre }}</h4>
+                  <span class="border border-slate-900 bg-slate-100 px-1.5 py-0.25 font-mono text-[9px] font-black text-slate-700 uppercase">v{{ doc.versionActual }}</span>
+                  @if (doc.bloqueadoPor) {
+                    <span class="border border-amber-900 bg-amber-50 px-1.5 py-0.25 font-mono text-[9px] font-black text-amber-700 uppercase flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                      Bloqueado: {{ doc.bloqueadoPor }}
+                    </span>
+                  }
+                </div>
+                <p class="text-xs text-slate-600 truncate">{{ doc.descripcion || 'Sin descripción' }}</p>
+                <div class="flex items-center gap-2 text-[10px] text-slate-400 font-mono">
+                  <span>ACTUALIZADO: {{ doc.fechaActualizacion | date:'dd/MM/yyyy HH:mm' }}</span>
+                  <span>·</span>
+                  <span>POR: {{ doc.creadoPor }}</span>
+                </div>
+              </div>
+
+              <!-- Right Quick Action Links -->
+              <div class="flex items-center gap-1 self-center" (click)="$event.stopPropagation()">
+                @if (doc.solicitudId) {
+                  <button
+                    (click)="irADetalle(doc.solicitudId, $event)"
+                    class="w-7 h-7 border-2 border-slate-900 bg-[#eff6ff] hover:bg-slate-900 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+                    title="Ver solicitud vinculada"
+                  >
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                  </button>
+                }
+                <a
+                  routerLink="/bpmn-workspace"
+                  target="_blank"
+                  class="w-7 h-7 border-2 border-slate-900 bg-[#fef2f2] hover:bg-slate-900 hover:text-white flex items-center justify-center transition-all"
+                  title="Ver en BPMN Workspace"
+                >
+                  <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Right Side: Details Sidebar Panel (5 cols) -->
+    <div class="lg:col-span-5">
+      <div class="border-2 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] sticky top-24 space-y-4">
+        @if (seleccionado(); as doc) {
+          <!-- Header details -->
+          <div class="flex items-center justify-between pb-3 border-b-2 border-slate-900">
+            <span class="font-mono text-[9px] font-black uppercase bg-slate-50 border-2 border-slate-900 px-2 py-0.5 text-slate-700">
+              {{ doc.tipo === 'COLLABORATIVE' ? 'Documento Online' : 'Archivo Físico' }}
+            </span>
+            <span class="font-mono text-[9px] font-extrabold text-slate-400 uppercase">CREADOR: {{ doc.creadoPor }}</span>
+          </div>
+
+          <!-- Description and Title -->
+          <div class="space-y-1.5">
+            <h2 class="font-mono text-sm sm:text-base font-black text-slate-900 uppercase tracking-tight leading-snug">{{ doc.nombre }}</h2>
+            <p class="text-xs text-slate-600 leading-relaxed">{{ doc.descripcion || 'Sin descripción.' }}</p>
+          </div>
+
+          <!-- Link to active Workflow tracker -->
+          @if (doc.solicitudId) {
+            <button
+              (click)="irADetalle(doc.solicitudId, $event)"
+              class="w-full flex items-center justify-center gap-2 border-2 border-slate-900 bg-[#eff6ff] hover:bg-slate-900 hover:text-white px-3 py-2 font-mono text-[10px] font-black uppercase text-slate-900 transition-all cursor-pointer active:translate-y-[2px]"
+            >
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+              </svg>
+              <span>Ver solicitud vinculada</span>
+            </button>
+          }
+
+          <!-- Document actions buttons -->
+          <div class="pt-3 border-t border-slate-200 space-y-2">
+            @if (doc.tipo === 'COLLABORATIVE') {
+              @if (!doc.bloqueadoPor) {
+                <button
+                  (click)="editarOnline(doc)"
+                  class="w-full flex items-center justify-center gap-2 border-2 border-slate-900 bg-[#10b981] hover:bg-slate-900 hover:text-white px-3 py-2 font-mono text-xs font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer"
+                >
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  <span>Editar Documento</span>
+                </button>
+              } @else if (doc.bloqueadoPor === authService.currentUser()?.username) {
+                <div class="flex gap-2">
+                  <button
+                    (click)="editarOnline(doc)"
+                    class="flex-1 flex items-center justify-center gap-2 border-2 border-slate-900 bg-[#10b981] hover:bg-slate-900 hover:text-white px-3 py-2 font-mono text-xs font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer"
+                  >
+                    Reanudar Escritura
+                  </button>
+                  <button
+                    (click)="desbloquear(doc.id)"
+                    class="border-2 border-slate-900 bg-[#fff1f2] hover:bg-slate-900 hover:text-white px-3 flex items-center justify-center cursor-pointer transition-all active:translate-y-[2px]"
+                    title="Liberar Bloqueo"
+                  >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                </div>
+              } @else {
+                <div class="border-2 border-amber-900 bg-amber-50 p-3 font-mono text-xs font-black text-amber-700 uppercase flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse animate-duration-1000"></span>
+                  <span>Edición en uso por {{ doc.bloqueadoPor }}</span>
+                </div>
+              }
+            } @else {
+              <div class="space-y-2">
+                <div class="flex gap-2">
+                  <a
+                    [href]="basePath + '/api/v1/archivos/' + doc.versiones[doc.versiones.length - 1].nombreAlmacenado"
+                    target="_blank"
+                    class="flex-1 flex items-center justify-center gap-2 border-2 border-slate-900 bg-[#10b981] hover:bg-slate-900 hover:text-white px-3 py-2 font-mono text-xs font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none text-center"
+                  >
+                    Descargar v{{ doc.versionActual }}
+                  </a>
+                  <button
+                    (click)="abrirModalNuevaVersion()"
+                    class="border-2 border-slate-900 bg-white hover:bg-slate-100 p-2.5 flex items-center justify-center cursor-pointer shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none"
+                    title="Cargar versión física actualizada"
+                  >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                  </button>
+                </div>
+                <button
+                  (click)="abrirVisorLimpio(doc)"
+                  class="w-full border-2 border-slate-900 bg-white hover:bg-slate-900 hover:text-white px-3 py-2 font-mono text-xs font-black uppercase text-slate-900 transition-all cursor-pointer"
+                >
+                  Abrir Vista Previa
+                </button>
+              </div>
+            }
+          </div>
+
+          <!-- Trace / Version history timeline (Collapsible/Modal UX enhancement) -->
+          <div class="pt-3 border-t border-slate-200">
+            <button
+              (click)="abrirHistorialTrazabilidad(doc)"
+              class="w-full flex items-center justify-center gap-2 border-2 border-slate-900 bg-white hover:bg-slate-50 px-3 py-2.5 font-mono text-xs font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer"
+            >
+              <svg class="h-4 w-4 stroke-[2.5px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Ver Trazabilidad ({{ doc.versiones.length }} {{ doc.versiones.length === 1 ? 'Versión' : 'Versiones' }})</span>
+            </button>
+          </div>
+
+          <!-- Delete permanent document button -->
+          <div class="pt-2">
+            <button
+              (click)="eliminar(doc.id)"
+              class="w-full flex items-center justify-center gap-2 border-2 border-slate-900 bg-[#fff1f2] hover:bg-red-500 hover:text-white px-3 py-2 font-mono text-xs font-black uppercase text-red-600 hover:border-slate-900 transition-all cursor-pointer"
+            >
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span>Eliminar Documento</span>
+            </button>
+          </div>
+        } @else {
+          <!-- Empty detail panel placeholder -->
+          <div class="flex flex-col items-center justify-center text-center py-12 px-4 gap-3">
+            <svg class="h-10 w-10 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+            <div class="space-y-1">
+              <h4 class="font-mono text-xs font-black text-slate-800 uppercase">[Ninguno seleccionado]</h4>
+              <p class="text-[10px] text-slate-400 max-w-[200px] mx-auto">Haz clic sobre un elemento del listado izquierdo para auditar su trazabilidad y control de versiones.</p>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- MODAL: CREAR DOCUMENTO (Stark Block) -->
+@if (modalCrear()) {
+  <div class="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="border-4 border-slate-900 bg-white p-6 shadow-[6px_6px_0_0_#0f172a] max-w-lg w-full max-h-[90vh] overflow-y-auto space-y-4 rounded-none">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-slate-900">
+        <h3 class="font-mono text-xs sm:text-sm font-black text-slate-900 uppercase tracking-tight">[Agregar nuevo documento]</h3>
+        <button (click)="cerrarModalCrear()" class="text-slate-400 hover:text-slate-900 font-mono text-xl font-black cursor-pointer leading-none">×</button>
+      </div>
+
+      <form [formGroup]="crearForm" (ngSubmit)="crearDocumento()" class="space-y-4">
+        <!-- Tipo de Creación Toggle -->
+        <div class="space-y-1">
+          <label class="font-mono text-[9px] font-black uppercase text-slate-400 tracking-wider">Tipo de Documento</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              (click)="setTipoCreacion('FILE')"
+              class="border-2 border-slate-900 px-3 py-2 font-mono text-xs font-black uppercase transition-all cursor-pointer"
+              [class.bg-slate-900]="tipoCreacion() === 'FILE'"
+              [class.text-white]="tipoCreacion() === 'FILE'"
+              [class.bg-white]="tipoCreacion() !== 'FILE'"
+              [class.text-slate-900]="tipoCreacion() !== 'FILE'"
+            >
+              Subir Archivo
+            </button>
+            <button
+              type="button"
+              (click)="setTipoCreacion('COLLABORATIVE')"
+              class="border-2 border-slate-900 px-3 py-2 font-mono text-xs font-black uppercase transition-all cursor-pointer"
+              [class.bg-slate-900]="tipoCreacion() === 'COLLABORATIVE'"
+              [class.text-white]="tipoCreacion() === 'COLLABORATIVE'"
+              [class.bg-white]="tipoCreacion() !== 'COLLABORATIVE'"
+              [class.text-slate-900]="tipoCreacion() !== 'COLLABORATIVE'"
+            >
+              Borrador Online
+            </button>
+          </div>
+        </div>
+
+        <!-- Solicitud Vinculada Select -->
+        <div class="space-y-1">
+          <label class="font-mono text-[9px] font-black uppercase text-slate-400 tracking-wider">Vincular a Solicitud de Trámite</label>
+          <select formControlName="solicitudId" class="w-full border-2 border-slate-900 px-3 py-2 font-mono text-xs text-slate-900 bg-white focus:outline-none rounded-none cursor-pointer">
+            <option value="" disabled selected>Selecciona una solicitud...</option>
+            @for (sol of solicitudes(); track sol.id) {
+              <option [value]="sol.id">{{ sol.codigoSeguimiento }} - {{ sol.titulo }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Nombre -->
+        <div class="space-y-1">
+          <label class="font-mono text-[9px] font-black uppercase text-slate-400 tracking-wider">Nombre del Documento</label>
+          <input
+            type="text"
+            formControlName="nombre"
+            class="w-full border-2 border-slate-900 px-3 py-2 font-mono text-xs text-slate-900 bg-white focus:outline-none rounded-none placeholder:text-slate-400 placeholder:font-sans"
+            placeholder="Ej. Pliego de Condiciones Técnicas"
+          />
+        </div>
+
+        <!-- Descripción -->
+        <div class="space-y-1">
+          <label class="font-mono text-[9px] font-black uppercase text-slate-400 tracking-wider">Descripción o Resumen</label>
+          <textarea
+            formControlName="descripcion"
+            rows="2"
+            class="w-full border-2 border-slate-900 px-3 py-2 font-mono text-xs text-slate-900 bg-white focus:outline-none rounded-none placeholder:text-slate-400 placeholder:font-sans resize-none"
+            placeholder="Escribe un breve resumen de los contenidos..."
+          ></textarea>
+        </div>
+
+        <!-- Conditional block contents -->
+        @if (tipoCreacion() === 'FILE') {
+          <div class="space-y-1">
+            <label class="font-mono text-[9px] font-black uppercase text-slate-400 tracking-wider">Archivo Físico</label>
+            <input type="file" (change)="onFileSelected($event)" class="w-full border-2 border-slate-900 bg-slate-50 p-2 font-mono text-[10px]" />
+          </div>
+        } @else {
+          <div class="space-y-1">
+            <label class="font-mono text-[9px] font-black uppercase text-slate-400 tracking-wider">Contenido Inicial / Borrador</label>
+            <textarea
+              formControlName="contenidoInicial"
+              rows="3"
+              class="w-full border-2 border-slate-900 p-2 font-mono text-xs text-slate-900 bg-white focus:outline-none rounded-none placeholder:text-slate-400 resize-none font-mono bg-slate-50"
+              placeholder="Comienza la redacción del borrador..."
+            ></textarea>
+          </div>
+        }
+
+        <!-- Actions footer -->
+        <div class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-200">
+          <button
+            type="button"
+            (click)="cerrarModalCrear()"
+            class="border-2 border-slate-900 bg-white hover:bg-slate-100 px-3 py-2 font-mono text-xs font-black uppercase text-slate-900 transition-all cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            [disabled]="crearForm.invalid || (tipoCreacion() === 'FILE' && !selectedFile) || submitting()"
+            class="border-2 border-slate-900 bg-[#10b981] hover:bg-slate-900 hover:text-white px-3 py-2 font-mono text-xs font-black uppercase text-slate-900 transition-all cursor-pointer disabled:opacity-50"
+          >
+            {{ submitting() ? 'Creando...' : 'Crear Documento' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- MODAL: CARGAR NUEVA VERSION FÍSICA -->
+@if (modalNuevaVersion()) {
+  <div class="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="border-4 border-slate-900 bg-white p-6 shadow-[6px_6px_0_0_#0f172a] max-w-sm w-full space-y-4 rounded-none">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-slate-900">
+        <h3 class="font-mono text-xs font-black text-slate-900 uppercase tracking-tight">[Cargar Nueva Versión]</h3>
+        <button (click)="cerrarModalNuevaVersion()" class="text-slate-400 hover:text-slate-900 font-mono text-xl font-black cursor-pointer leading-none">×</button>
+      </div>
+
+      <form [formGroup]="versionForm" (ngSubmit)="crearNuevaVersion()" class="space-y-4">
+        <div class="space-y-1">
+          <label class="font-mono text-[9px] font-black uppercase text-slate-400 tracking-wider">Archivo Físico Actualizado</label>
+          <input type="file" (change)="onFileSelected($event)" class="w-full border-2 border-slate-900 bg-slate-50 p-2 font-mono text-[10px]" />
+        </div>
+        <div class="space-y-1">
+          <label class="font-mono text-[9px] font-black uppercase text-slate-400 tracking-wider">Motivo del Cambio</label>
+          <input
+            type="text"
+            formControlName="comentario"
+            class="w-full border-2 border-slate-900 px-3 py-2 font-mono text-xs text-slate-900 bg-white focus:outline-none rounded-none placeholder:text-slate-400"
+            placeholder="Ej. Corrección de cláusula o firma digital"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-200">
+          <button
+            type="button"
+            (click)="cerrarModalNuevaVersion()"
+            class="border-2 border-slate-900 bg-white hover:bg-slate-100 px-3 py-2 font-mono text-xs font-black uppercase text-slate-900 transition-all cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            [disabled]="versionForm.invalid || !selectedFile || submitting()"
+            class="border-2 border-slate-900 bg-[#10b981] hover:bg-slate-900 hover:text-white px-3 py-2 font-mono text-xs font-black uppercase text-slate-900 transition-all cursor-pointer disabled:opacity-50"
+          >
+            {{ submitting() ? 'Subiendo...' : 'Actualizar Versión' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- MODAL: GUÍA DE LÓGICA DE NEGOCIO (Stark System Info) -->
+@if (mostrarGuiaNegocio()) {
+  <div class="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="border-4 border-slate-900 bg-white p-6 shadow-[6px_6px_0_0_#0f172a] max-w-lg w-full space-y-4 rounded-none">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-slate-900">
+        <div class="flex items-center gap-2">
+          <span class="bg-[#eff6ff] border-2 border-slate-900 px-1.5 py-0.5 font-mono text-[9px] font-black text-blue-700">[INFO]</span>
+          <h3 class="font-mono text-xs sm:text-sm font-black text-slate-900 uppercase tracking-tight">Guía de Flujo y Lógica</h3>
+        </div>
+        <button (click)="mostrarGuiaNegocio.set(false)" class="text-slate-400 hover:text-slate-900 font-mono text-xl font-black cursor-pointer leading-none">×</button>
+      </div>
+
+      <div class="space-y-3 max-h-[360px] overflow-y-auto pr-1">
+        <!-- Item 1 -->
+        <div class="border-2 border-slate-900 bg-slate-50 p-3 space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[10px] font-black text-purple-700">01 / REVISORES Y DEPARTAMENTOS</span>
+          </div>
+          <p class="font-mono text-[10px] text-slate-600 uppercase leading-relaxed">
+            Cada revisor pertenece a un departamento específico (Sistemas, Ventas, etc.). El sistema restringe la visibilidad del trámite basándose en estas responsabilidades departamentales configuradas.
+          </p>
+        </div>
+
+        <!-- Item 2 -->
+        <div class="border-2 border-slate-900 bg-slate-50 p-3 space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[10px] font-black text-indigo-700">02 / INTERACCIÓN CON BPMN</span>
+          </div>
+          <p class="font-mono text-[10px] text-slate-600 uppercase leading-relaxed">
+            Las tareas del flujo BPMN determinan qué departamento ejecuta la actividad. Al completar las etapas correspondientes, los documentos adquieren visibilidad para auditar el cumplimiento del workflow.
+          </p>
+        </div>
+
+        <!-- Item 3 -->
+        <div class="border-2 border-slate-900 bg-slate-50 p-3 space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[10px] font-black text-teal-700">03 / CONTROL DE VERSIONES (DMS)</span>
+          </div>
+          <p class="font-mono text-[10px] text-slate-600 uppercase leading-relaxed">
+            Cualquier documento cargado se vincula directamente a un folio o trámite activo. La edición colaborativa bloquea el documento para impedir colisiones entre usuarios que redactan borradores en tiempo real.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-3 border-t border-slate-200">
+        <button
+          type="button"
+          (click)="mostrarGuiaNegocio.set(false)"
+          class="border-2 border-slate-900 bg-white hover:bg-slate-100 px-4 py-1.5 font-mono text-[10px] font-black uppercase text-slate-900 transition-all cursor-pointer"
+        >
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- FULLSCREEN VISOR (Visor Enfoque Stark) -->
+@if (visorActivo()) {
+  <div class="fixed inset-0 z-[200] bg-slate-100 flex flex-col animate-fade-in">
+    <!-- Header -->
+    <header class="h-14 border-b-4 border-slate-900 bg-white px-4 flex items-center justify-between shadow-[0_2px_0_0_#0f172a] shrink-0">
+      <div class="flex items-center gap-3">
+        <button
+          (click)="cerrarVisor()"
+          class="w-8 h-8 border-2 border-slate-900 bg-white hover:bg-slate-100 flex items-center justify-center transition-all cursor-pointer active:translate-y-[2px]"
+          title="Volver"
+        >
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+          </svg>
+        </button>
+        <div>
+          <h3 class="font-mono text-xs sm:text-sm font-black text-slate-900 uppercase tracking-tight">{{ seleccionado()?.nombre }}</h3>
+          <p class="font-mono text-[9px] text-slate-400 font-extrabold uppercase mt-0.5">VISOR ENFOQUE · v{{ seleccionado()?.versionActual }}</p>
+        </div>
+      </div>
+
+      <a
+        [href]="basePath + '/api/v1/archivos/' + seleccionado()?.versiones?.[(seleccionado()?.versiones?.length || 1) - 1]?.nombreAlmacenado"
+        target="_blank"
+        class="border-2 border-slate-900 bg-[#10b981] hover:bg-slate-900 hover:text-white px-3 py-1.5 font-mono text-[10px] font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none"
+      >
+        Descargar Archivo
+      </a>
+    </header>
+
+    <!-- Body frame wrapper -->
+    <main class="flex-1 p-4 overflow-y-auto flex justify-center bg-slate-100">
+      <div class="w-full max-w-5xl border-4 border-slate-900 bg-white shadow-[6px_6px_0_0_#0f172a] overflow-hidden flex flex-col min-h-[75vh]">
+        @if (esPdf(seleccionado()?.versiones?.[(seleccionado()?.versiones?.length || 1) - 1]?.tipoContenido)) {
+          <iframe [src]="getPdfUrl(seleccionado()?.versiones?.[(seleccionado()?.versiones?.length || 1) - 1]?.nombreAlmacenado)" class="w-full flex-1 border-none min-h-[75vh]" frameborder="0"></iframe>
+        } @else {
+          <div class="flex-1 flex flex-col items-center justify-center p-8 gap-4 text-center">
+            <svg class="h-12 w-12 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+            <div class="space-y-1.5">
+              <h4 class="font-mono text-sm font-black text-slate-900 uppercase">[Vista previa no disponible]</h4>
+              <p class="font-mono text-[10px] text-slate-400 uppercase">MIME TYPE: {{ seleccionado()?.versiones?.[(seleccionado()?.versiones?.length || 1) - 1]?.tipoContenido }}</p>
+            </div>
+            <a
+              [href]="basePath + '/api/v1/archivos/' + seleccionado()?.versiones?.[(seleccionado()?.versiones?.length || 1) - 1]?.nombreAlmacenado"
+              target="_blank"
+              class="border-2 border-slate-900 bg-white hover:bg-slate-100 px-4 py-2 font-mono text-xs font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px]"
+            >
+              Abrir en Nueva Pestaña
+            </a>
+          </div>
+        }
+      </div>
+    </main>
+  </div>
+}
+
+<!-- MODAL: TRAZABILIDAD Y HISTORIAL DE VERSIONES (Widescreen Stark Modal) -->
+@if (modalTrazabilidad()) {
+  @if (seleccionado(); as doc) {
+    <div class="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in">
+      <div class="border-4 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#0f172a] max-w-2xl w-full space-y-4 rounded-none">
+        <div class="flex items-center justify-between pb-3 border-b-2 border-slate-900">
+          <div class="flex items-center gap-2">
+            <span class="bg-[#eff6ff] border-2 border-slate-900 px-1.5 py-0.5 font-mono text-[9px] font-black text-blue-700 uppercase">Trazabilidad</span>
+            <h3 class="font-mono text-xs sm:text-sm font-black text-slate-900 uppercase tracking-tight">Historial de Versiones: {{ doc.nombre }}</h3>
+          </div>
+          <button (click)="cerrarHistorialTrazabilidad()" class="text-slate-400 hover:text-slate-900 font-mono text-xl font-black cursor-pointer leading-none">×</button>
+        </div>
+
+        <div class="space-y-4 max-h-[400px] overflow-y-auto pr-1">
+          <div class="relative pl-6 space-y-6">
+            <!-- Backbone vertical line -->
+            <div class="absolute left-[7px] top-2.5 bottom-2.5 w-0.5 bg-slate-900"></div>
+
+            @for (ver of doc.versiones.slice().reverse(); track ver.version) {
+              <div class="relative space-y-1.5">
+                <!-- Timeline block bullet -->
+                <div
+                  class="absolute left-[-23px] top-1.5 w-3.5 h-3.5 border-2 border-slate-900 bg-white"
+                  [class.bg-slate-900]="ver.version === doc.versionActual"
+                ></div>
+
+                <!-- Version Card Detail -->
+                <div class="border-2 border-slate-900 bg-slate-50 p-3.5 shadow-[2px_2px_0_0_#0f172a] space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2 font-mono">
+                    <span class="text-xs font-black text-slate-900 uppercase">Versión {{ ver.version }} @if(ver.version === doc.versionActual) { (Actual) }</span>
+                    <span class="text-[10px] font-extrabold text-slate-400">{{ ver.fechaSubida | date:'dd/MM/yyyy HH:mm' }}</span>
+                  </div>
+                  <p class="font-mono text-[9px] font-extrabold text-slate-500 uppercase leading-none">Subido por: {{ ver.subidoPor }}</p>
+                  
+                  @if (ver.comentarioCambio) {
+                    <p class="border-l-2 border-slate-900 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 italic">
+                      "{{ ver.comentarioCambio }}"
+                    </p>
+                  }
+
+                  @if (doc.tipo === 'FILE' && ver.nombreAlmacenado) {
+                    <div class="pt-1 flex justify-start">
+                      <a
+                        [href]="basePath + '/api/v1/archivos/' + ver.nombreAlmacenado"
+                        target="_blank"
+                        class="inline-flex items-center gap-1 border border-slate-900 bg-white px-2 py-1 font-mono text-[9px] font-black uppercase text-slate-900 shadow-[1px_1px_0_0_#0f172a] hover:bg-slate-50 transition cursor-pointer"
+                      >
+                        Descargar archivo de esta versión
+                      </a>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-3 border-t border-slate-200">
+          <button
+            type="button"
+            (click)="cerrarHistorialTrazabilidad()"
+            class="border-2 border-slate-900 bg-white hover:bg-slate-50 px-4 py-1.5 font-mono text-xs font-black uppercase text-slate-900 transition-all cursor-pointer shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px]"
+          >
+            Cerrar Historial
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+}

@@ -1,171 +1,401 @@
-<div class="mx-auto max-w-2xl flex-col gap-8 flex pb-12">
-  
-  <div class="flex flex-col gap-3 border-b-2 border-slate-900 pb-4">
-    <button class="w-fit text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-900 transition-colors" [routerLink]="['/']">
-      &larr; BACK_TO_SYS
-    </button>
-    <div class="flex items-center gap-3">
-      <div class="h-4 w-4 bg-blue-600 border-2 border-slate-900"></div>
-      <h2 class="text-2xl font-black uppercase tracking-widest text-slate-900">INIT_REQUEST_</h2>
+<div class="wf-page wf-view-body wf-animate-in">
+
+  <!-- Minimalist Stark Underlined Header -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 mb-6 border-b-4 border-slate-900">
+    <div>
+      <h1 class="font-mono text-2xl sm:text-3xl font-black text-slate-900 uppercase tracking-tight">
+        Crear Solicitud
+      </h1>
+      <p
+        class="font-mono text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mt-1.5 flex items-center gap-2">
+        <span class="bg-[#ecfdf5] border-2 border-slate-900 px-1.5 py-0.5 font-black">[REGISTRO]</span>
+        <span>FORMULARIO DE REGISTRO EN TRES ETAPAS</span>
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="font-mono text-xs font-black text-slate-900 uppercase">[ETAPA {{ currentStep() }} / 3]</span>
     </div>
   </div>
 
-  <form (submit)="onSubmit(); $event.preventDefault()" class="flex flex-col gap-6 border-2 border-slate-900 bg-white p-8 shadow-[8px_8px_0_0_var(--theme-border-text-color)]">
-    
-    <!-- Title -->
-    <div class="flex flex-col gap-2 relative">
-      <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">TITLE_</label>
-      <input type="text" [formField]="solicitudForm.titulo" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-sm text-slate-900 font-bold placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono" placeholder="INPUT TITLE_..." />
-      @if (solicitudForm.titulo().touched() && solicitudForm.titulo().invalid()) {
-        <p class="text-[12px] font-bold uppercase tracking-wider text-red-600">TITLE_INVALID_ (5-200)</p>
-      }
-    </div>
+  <!-- Progress Bar Top -->
+  <div class="crear-progress-bar">
+    <div class="crear-progress-fill" [style.width.%]="formCompleteness()"></div>
+  </div>
 
-    <!-- Description -->
-    <div class="flex flex-col gap-2 relative">
-      <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">DESCRIPTION_PAYLOAD_</label>
-      <textarea rows="4" [formField]="solicitudForm.descripcion" class="border-2 border-slate-900 bg-slate-50 px-4 py-3 text-sm text-slate-900 font-medium placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 transition-all resize-none font-mono" placeholder="DETAILS_..."></textarea>
-      @if (solicitudForm.descripcion().touched() && solicitudForm.descripcion().invalid()) {
-        <p class="text-[12px] font-bold uppercase tracking-wider text-red-600">DESCRIPTION_INVALID_ (10-2000)</p>
-      }
+  <!-- Step Indicator -->
+  <div class="crear-step-indicator">
+    @for (step of [1,2,3]; track step) {
+    <div class="crear-step-dot" [class.is-active]="currentStep() === step"
+      [class.is-done]="currentStep() > step || (step === 3 && formCompleteness() === 100)">
+      <span class="crear-step-num">{{ step }}</span>
     </div>
+    @if (step < 3) { <div class="crear-step-line" [class.is-done]="currentStep() > step">
+  </div>
+  }
+  }
+  <div class="crear-step-labels">
+    <span [class.is-active]="currentStep() === 1">Información</span>
+    <span [class.is-active]="currentStep() === 2">Configuración</span>
+    <span [class.is-active]="currentStep() === 3">Adjuntos y Envío</span>
+  </div>
+</div>
 
-    <!-- Priority + Department Row -->
-    <div class="grid grid-cols-2 gap-6">
-      <div class="flex flex-col gap-2 relative">
-        <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">PRIORITY_LEVEL_</label>
-        <select [formField]="solicitudForm.prioridad" class="appearance-none border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono">
-          <option value="BAJA">L1_BAJA</option>
-          <option value="MEDIA">L2_MEDIA</option>
-          <option value="ALTA">L3_ALTA</option>
-          <option value="URGENTE">L4_CRITICAL</option>
-        </select>
-      </div>
-      
-      <div class="flex flex-col gap-2 relative">
-        <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">TARGET_NODE_</label>
-        <select [formField]="solicitudForm.departamentoDestino" class="appearance-none border-2 border-slate-900 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600 transition-all font-mono">
-          @for (departamento of departamentosCatalogo; track departamento) {
-            <option [value]="departamento">{{ departamento }}</option>
-          }
-        </select>
-      </div>
-    </div>
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="crear-form-layout">
 
-    <!-- SLA Time Preview -->
-    <div class="border-2 border-slate-900 bg-slate-50 p-4">
-      <div class="flex items-center justify-between mb-2">
-        <span class="text-[12px] font-bold uppercase tracking-widest text-slate-500">SLA_TIME_ESTIMATE_</span>
-        <span class="text-[12px] font-bold uppercase tracking-widest text-blue-600">TIEMPO_LIMITE</span>
-      </div>
-      <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2">
-          <svg class="w-4 h-4 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="12 6 12 12 16 14" />
-          </svg>
-          <span class="text-lg font-black text-slate-900 tabular-nums">{{ slaPreview().horas }}h</span>
+  <!-- ═══ STEP 1: INFORMACIÓN PRINCIPAL ═══ -->
+  @if (currentStep() === 1) {
+  <div class="crear-step-content wf-animate-in">
+    <div class="crear-main-card">
+      <div class="crear-card-header">
+        <div class="crear-card-icon">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">edit_note</mat-icon>
         </div>
-        <div class="h-6 w-px bg-slate-300"></div>
-        <div class="flex flex-col">
-          <span class="text-[12px] font-bold uppercase tracking-wider text-slate-500">PLAZO_</span>
-          <span class="text-xs font-bold text-slate-700">{{ slaPreview().etiqueta }}</span>
-        </div>
-        <div class="h-6 w-px bg-slate-300"></div>
-        <div class="flex flex-col">
-          <span class="text-[12px] font-bold uppercase tracking-wider text-slate-500">VENCE_APROX_</span>
-          <span class="text-xs font-bold text-slate-700 tabular-nums">{{ slaPreview().fechaLimite | date:'dd/MM HH:mm' }}</span>
+        <div>
+          <h2 class="crear-card-title">Información de la Solicitud</h2>
+          <p class="crear-card-subtitle">Proporciona un título claro y una descripción detallada para que el equipo
+            pueda procesar tu solicitud de manera eficiente.</p>
         </div>
       </div>
-      <!-- SLA visual bar -->
-      <div class="mt-3 flex gap-1">
-        @for (step of [1,2,3,4]; track step) {
-          <div
-            class="h-1.5 flex-1 transition-all"
-            [class]="step <= (slaPreview().horas <= 8 ? 4 : slaPreview().horas <= 24 ? 2 : 1)
-              ? 'bg-blue-600'
-              : 'bg-slate-200'">
-          </div>
+
+      <!-- Title -->
+      <div class="crear-field">
+        <label class="crear-label">Título de la solicitud</label>
+        <input type="text" formControlName="titulo" class="crear-title-input"
+          placeholder="Ej. Solicitud de acceso a servidor de producción..." />
+        @if (form.controls.titulo.touched && form.controls.titulo.invalid) {
+        <p class="crear-error">El título debe tener entre 5 y 200 caracteres</p>
         }
+        <span class="crear-char-count" [class.is-warning]="form.controls.titulo.value.length > 180">
+          {{ form.controls.titulo.value.length }}/200
+        </span>
+      </div>
+
+      <!-- Description -->
+      <div class="crear-field">
+        <label class="crear-label">Detalles y contexto</label>
+        <textarea rows="8" formControlName="descripcion" class="crear-textarea"
+          placeholder="Describe detalladamente lo que necesitas. Un buen contexto ayuda al equipo a procesar tu solicitud más rápido..."></textarea>
+        @if (form.controls.descripcion.touched && form.controls.descripcion.invalid) {
+        <p class="crear-error">La descripción debe tener entre 10 y 2000 caracteres</p>
+        }
+        <span class="crear-char-count" [class.is-warning]="form.controls.descripcion.value.length > 1800">
+          {{ form.controls.descripcion.value.length }}/2000
+        </span>
+      </div>
+
+      <!-- Navigation -->
+      <div class="crear-nav-actions">
+        <div></div>
+        <button type="button" (click)="nextStep()" [disabled]="!canProceedStep1()"
+          class="crear-nav-btn crear-nav-btn-next">
+          Siguiente: Configuración
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="scale-75">arrow_forward</mat-icon>
+        </button>
       </div>
     </div>
+  </div>
+  }
 
-    <!-- File Upload Area -->
-    <div class="flex flex-col gap-3">
-      <label class="text-[12px] font-bold text-slate-700 uppercase tracking-widest">ARCHIVOS_ADJUNTOS_ (OPCIONAL)</label>
-      
-      <!-- Dropzone -->
-      <div class="border-2 border-dashed border-slate-400 hover:border-blue-600 hover:bg-blue-50/30 transition-all p-6 text-center cursor-pointer relative">
-        <input
-          type="file"
-          multiple
-          accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.txt"
-          (change)="onFilesSelected($event)"
-          class="absolute inset-0 opacity-0 cursor-pointer" />
-        <div class="flex flex-col items-center gap-2">
-          <svg class="w-6 h-6 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">CLICK O ARRASTRA ARCHIVOS AQUI</span>
-          <span class="text-[13px] font-bold uppercase tracking-wider text-slate-400">PDF, IMG, WORD, EXCEL, TXT — MAX 10MB</span>
-        </div>
-      </div>
+  <!-- ═══ STEP 2: CONFIGURACIÓN (Dept + Priority) ═══ -->
+  @if (currentStep() === 2) {
+  <div class="crear-step-content wf-animate-in">
+    <div class="crear-split-layout">
 
-      <!-- Error -->
-      @if (errorArchivo()) {
-        <div class="border-2 border-red-600 bg-red-50 px-3 py-2 text-[12px] font-bold text-red-700 uppercase tracking-wider">
-          {{ errorArchivo() }}
-        </div>
-      }
-
-      <!-- File list -->
-      @if (archivosSeleccionados().length > 0) {
-        <div class="flex flex-col gap-2">
-          @for (archivo of archivosSeleccionados(); track $index) {
-            <div class="flex items-center gap-3 border-2 border-slate-900 bg-white p-2.5">
-              <div class="border-2 border-slate-900 bg-slate-100 px-2 py-1">
-                <span class="text-[13px] font-black text-slate-700">{{ getFileTypeLabel(archivo.type) }}</span>
-              </div>
-              <div class="flex flex-col flex-1 min-w-0">
-                <span class="text-xs font-bold text-slate-900 truncate">{{ archivo.name }}</span>
-                <span class="text-[13px] font-bold text-slate-500 uppercase">{{ formatFileSize(archivo.size) }}</span>
-              </div>
-              <button type="button" (click)="removeFile($index)" class="border-2 border-slate-900 bg-white hover:bg-red-50 hover:border-red-600 p-1 transition-all">
-                <svg class="w-3 h-3 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-          }
-          <div class="text-[13px] font-bold text-slate-500 uppercase tracking-wider text-right">
-            TOTAL: {{ archivosSeleccionados().length }} archivo(s) — {{ formatFileSize(totalSize()) }}
+      <!-- Left: Department Selection -->
+      <div class="crear-main-card">
+        <div class="crear-card-header">
+          <div class="crear-card-icon" style="background: rgba(99, 102, 241, 0.08);">
+            <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" style="color: #6366f1;">domain</mat-icon>
+          </div>
+          <div>
+            <h2 class="crear-card-title">Departamento Destino</h2>
+            <p class="crear-card-subtitle">Selecciona el área responsable de atender tu solicitud.</p>
           </div>
         </div>
-      }
-    </div>
 
-    <!-- Submit error -->
-    @if (submitError) {
-      <div class="border-2 border-red-600 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
-        {{ submitError }}
-      </div>
-    }
-    
-    <!-- Submit button -->
-    <div class="mt-6 flex justify-end">
-      <button type="submit" [disabled]="solicitudForm().invalid() || isSubmitting" class="border-2 border-slate-900 bg-slate-900 px-6 py-3 text-xs font-bold tracking-widest text-white transition-all hover:bg-slate-800 disabled:opacity-50 disabled:pointer-events-none hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#3b82f6]">
-        @if(isSubmitting) {
-          PROCESSING...
+        @if (loadingDepts()) {
+        <div class="crear-loading-state">
+          <span class="crear-spinner"></span>
+          <span class="crear-loading-text">Cargando departamentos...</span>
+        </div>
         } @else {
-          @if (archivosSeleccionados().length > 0) {
-            CREAR_SOLICITUD + {{ archivosSeleccionados().length }} ARCHIVO(S)
-          } @else {
-            CREAR_SOLICITUD
+        <div class="crear-dept-grid">
+          @for (dept of departamentosCatalogo; track dept) {
+          <label class="crear-dept-option" [class.is-selected]="form.controls.departamentoDestino.value === dept">
+            <input type="radio" formControlName="departamentoDestino" [value]="dept" class="sr-only">
+            <div class="crear-dept-option-content">
+              <div class="crear-dept-icon-box">
+                <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">business</mat-icon>
+              </div>
+              <div class="crear-dept-text">
+                <span class="crear-dept-name">{{ dept }}</span>
+                @if (selectedDept()?.descripcion && form.controls.departamentoDestino.value === dept) {
+                <span class="crear-dept-desc">{{ selectedDept()?.descripcion }}</span>
+                }
+              </div>
+              <div class="crear-dept-check">
+                @if (form.controls.departamentoDestino.value === dept) {
+                <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">check_circle</mat-icon>
+                }
+              </div>
+            </div>
+          </label>
           }
+        </div>
         }
+      </div>
+
+      <!-- Right: Priority + SLA -->
+      <div class="crear-side-panel">
+        <!-- Priority Selection -->
+        <div class="crear-main-card">
+          <div class="crear-card-header">
+            <div class="crear-card-icon" style="background: rgba(234, 88, 12, 0.08);">
+              <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" style="color: #ea580c;">flag</mat-icon>
+            </div>
+            <div>
+              <h2 class="crear-card-title">Nivel de Prioridad</h2>
+              <p class="crear-card-subtitle">Define la urgencia para estimar el SLA.</p>
+            </div>
+          </div>
+
+          <div class="crear-priority-grid">
+            @for (p of ['BAJA', 'MEDIA', 'ALTA', 'URGENTE']; track p) {
+            <label class="crear-priority-option" [class.is-selected]="form.controls.prioridad.value === p"
+              [style.--priority-color]="PRIORITY_CONFIG[p].color" [style.--priority-bg]="PRIORITY_CONFIG[p].bgColor">
+              <input type="radio" formControlName="prioridad" [value]="p" class="sr-only">
+              <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+                [style.color]="PRIORITY_CONFIG[p].color">{{ PRIORITY_CONFIG[p].icon }}</mat-icon>
+              <div class="crear-priority-text">
+                <span class="crear-priority-label">{{ PRIORITY_CONFIG[p].label }}</span>
+                <span class="crear-priority-desc">{{ PRIORITY_CONFIG[p].description }}</span>
+              </div>
+            </label>
+            }
+          </div>
+        </div>
+
+        <!-- SLA Preview Card -->
+        <div class="crear-sla-card">
+          <div class="crear-sla-header">
+            <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">timer</mat-icon>
+            <span>Tiempo estimado (SLA)</span>
+          </div>
+          <div class="crear-sla-body">
+            <div class="crear-sla-number">
+              <span class="crear-sla-value">{{ slaPreview().horas }}</span>
+              <span class="crear-sla-unit">hrs</span>
+            </div>
+            <div class="crear-sla-meta">
+              <span class="crear-sla-label">{{ slaPreview().etiqueta }} hábiles</span>
+              <span class="crear-sla-deadline">Vence aprox. {{ slaPreview().fechaLimite | date:'dd/MM HH:mm' }}</span>
+            </div>
+          </div>
+          <div class="crear-sla-bar">
+            @for (step of [1,2,3,4]; track step) {
+            <div class="crear-sla-bar-segment"
+              [class.is-active]="step <= (slaPreview().horas <= 8 ? 4 : slaPreview().horas <= 24 ? 2 : 1)">
+            </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="crear-nav-actions">
+      <button type="button" (click)="prevStep()" class="crear-nav-btn crear-nav-btn-back">
+        <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="scale-75">arrow_back</mat-icon>
+        Información
+      </button>
+      <button type="button" (click)="nextStep()" [disabled]="!canProceedStep2()"
+        class="crear-nav-btn crear-nav-btn-next">
+        Siguiente: Adjuntos
+        <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="scale-75">arrow_forward</mat-icon>
       </button>
     </div>
-  </form>
+  </div>
+  }
+
+  <!-- ═══ STEP 3: ADJUNTOS + SUBMIT ═══ -->
+  @if (currentStep() === 3) {
+  <div class="crear-step-content wf-animate-in">
+    <div class="crear-split-layout">
+
+      <!-- Left: File Upload -->
+      <div class="crear-main-card">
+        <div class="crear-card-header">
+          <div class="crear-card-icon" style="background: rgba(124, 58, 237, 0.08);">
+            <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+              style="color: #7c3aed;">attach_file</mat-icon>
+          </div>
+          <div>
+            <h2 class="crear-card-title">Archivos Adjuntos</h2>
+            <p class="crear-card-subtitle">Adjunta documentos de soporte para tu solicitud. Estos archivos quedarán
+              vinculados al flujo de trabajo y visibles en el DMS.</p>
+          </div>
+        </div>
+
+        <!-- Dropzone -->
+        <div class="crear-dropzone" [class.is-dragging]="isDragging()" (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+          <input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.txt"
+            (change)="onFilesSelected($event)" class="crear-dropzone-input" />
+          <div class="crear-dropzone-content">
+            <div class="crear-dropzone-icon">
+              <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">cloud_upload</mat-icon>
+            </div>
+            <span class="crear-dropzone-label">Arrastra archivos o haz clic para seleccionar</span>
+            <span class="crear-dropzone-hint">PDF, Word, Excel, TXT, Imágenes — Máximo 10MB por archivo</span>
+          </div>
+        </div>
+
+        <!-- Error -->
+        @if (errorArchivo()) {
+        <div class="crear-file-error">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">error</mat-icon>
+          {{ errorArchivo() }}
+        </div>
+        }
+
+        <!-- File List -->
+        @if (archivosSeleccionados().length > 0) {
+        <div class="crear-file-list">
+          @for (archivo of archivosSeleccionados(); track $index) {
+          <div class="crear-file-item">
+            <div class="crear-file-type-badge" [style.background]="getFileTypeColor(archivo.type) + '12'"
+              [style.color]="getFileTypeColor(archivo.type)">
+              {{ getFileTypeLabel(archivo.type) }}
+            </div>
+            <div class="crear-file-info">
+              <span class="crear-file-name">{{ archivo.name }}</span>
+              <span class="crear-file-size">{{ formatFileSize(archivo.size) }}</span>
+            </div>
+            <button type="button" (click)="removeFile($index)" class="crear-file-remove">
+              <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">close</mat-icon>
+            </button>
+          </div>
+          }
+          <div class="crear-file-total">
+            {{ archivosSeleccionados().length }} archivo(s) — {{ formatFileSize(totalSize()) }}
+          </div>
+        </div>
+        }
+
+        <div class="crear-optional-badge">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="scale-75">info</mat-icon>
+          Los archivos adjuntos son opcionales. Se vincularán automáticamente a la solicitud en el DMS.
+        </div>
+      </div>
+
+      <!-- Right: Summary + Submit -->
+      <div class="crear-side-panel">
+        <!-- Summary Card -->
+        <div class="crear-summary-card">
+          <h3 class="crear-summary-title">
+            <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">summarize</mat-icon>
+            Resumen de la solicitud
+          </h3>
+
+          <div class="crear-summary-rows">
+            <div class="crear-summary-row">
+              <span class="crear-summary-label">Título</span>
+              <span class="crear-summary-value">{{ form.controls.titulo.value || '—' }}</span>
+            </div>
+            <div class="crear-summary-row">
+              <span class="crear-summary-label">Departamento</span>
+              <span class="crear-summary-value crear-summary-badge">{{ form.controls.departamentoDestino.value || '—'
+                }}</span>
+            </div>
+            <div class="crear-summary-row">
+              <span class="crear-summary-label">Prioridad</span>
+              <span class="crear-summary-value" [style.color]="PRIORITY_CONFIG[form.controls.prioridad.value]?.color">
+                {{ PRIORITY_CONFIG[form.controls.prioridad.value]?.label || '—' }}
+              </span>
+            </div>
+            <div class="crear-summary-row">
+              <span class="crear-summary-label">SLA</span>
+              <span class="crear-summary-value">{{ slaPreview().etiqueta }}</span>
+            </div>
+            <div class="crear-summary-row">
+              <span class="crear-summary-label">Adjuntos</span>
+              <span class="crear-summary-value">{{ archivosSeleccionados().length }} archivo(s)</span>
+            </div>
+          </div>
+
+          <!-- Workflow path hint -->
+          <div class="crear-workflow-hint">
+            <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">account_tree</mat-icon>
+            <span>Tu solicitud seguirá el flujo: <strong>PENDIENTE → EN_REVISIÓN → APROBADO/RECHAZADO</strong> dentro
+              del departamento seleccionado.</span>
+          </div>
+        </div>
+
+        <!-- Submit Error -->
+        @if (submitError) {
+        <div class="crear-submit-error">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">error_outline</mat-icon>
+          {{ submitError }}
+        </div>
+        }
+
+        <!-- Submit Button -->
+        <button type="submit" [disabled]="form.invalid || isSubmitting" class="crear-submit-btn">
+          @if(isSubmitting) {
+          <span class="crear-spinner-white"></span>
+          <span>Procesando...</span>
+          } @else {
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">send</mat-icon>
+          <span>
+            @if (archivosSeleccionados().length > 0) {
+            Crear solicitud + {{ archivosSeleccionados().length }} archivo(s)
+            } @else {
+            Enviar nueva solicitud
+            }
+          </span>
+          }
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="crear-nav-actions">
+      <button type="button" (click)="prevStep()" class="crear-nav-btn crear-nav-btn-back">
+        <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="scale-75">arrow_back</mat-icon>
+        Configuración
+      </button>
+      <div></div>
+    </div>
+  </div>
+  }
+</form>
+
+<!-- ═══ SUCCESS OVERLAY ═══ -->
+@if (showSuccessOverlay()) {
+<div class="crear-success-overlay wf-animate-scale">
+  <div class="crear-success-card">
+    <div class="crear-success-icon">
+      <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">check_circle</mat-icon>
+    </div>
+    <h2 class="crear-success-title">¡Solicitud creada exitosamente!</h2>
+    <p class="crear-success-text">Tu solicitud ha sido registrada y está lista para ser procesada por el departamento
+      asignado.</p>
+
+    <div class="crear-success-actions">
+      <button (click)="navigateToDetail()" class="crear-success-btn crear-success-btn-primary">
+        <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">visibility</mat-icon>
+        Ver detalle de la solicitud
+      </button>
+      <button (click)="navigateToDocuments()" class="crear-success-btn crear-success-btn-secondary">
+        <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">folder_open</mat-icon>
+        Ir a Gestión Documental
+      </button>
+      <button (click)="navigateToWorkspace()" class="crear-success-btn crear-success-btn-secondary">
+        <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">schema</mat-icon>
+        Ver en BPMN Workspace
+      </button>
+    </div>
+  </div>
+</div>
+}
 </div>

@@ -19,8 +19,9 @@ interface ChatMessage {
 @Component({
   selector: 'app-ai-assistant-page',
   standalone: true,
-  imports: [FormsModule, DatePipe, NgClass, UpperCasePipe],
-  templateUrl: './ai-assistant.component.html'
+  imports: [FormsModule, DatePipe, NgClass],
+  templateUrl: './ai-assistant.component.html',
+  styleUrl: './ai-assistant.component.css'
 })
 export class AiAssistantComponent implements AfterViewChecked {
   private readonly aiService = inject(AsistenteIAService);

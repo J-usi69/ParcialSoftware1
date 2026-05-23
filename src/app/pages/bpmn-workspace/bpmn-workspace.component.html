@@ -1,0 +1,1147 @@
+<div class="wf-ws-shell">
+
+  <!-- Minimalist Premium Header -->
+  <header class="wf-ws-header">
+    <div class="wf-ws-brand">
+      <div class="wf-ws-logo-mark">WF</div>
+      <div>
+        <h1 class="wf-ws-brand-title">Diseñador de Procesos</h1>
+        <span class="wf-ws-brand-subtitle">BPMN Workspace · {{ activeWorkflow().name }}</span>
+      </div>
+    </div>
+
+    <!-- Workflow Definition Selector -->
+    <div style="display: flex; align-items: center; gap: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
+      <div
+        style="display: flex; align-items: center; gap: 6px; background-color: #ffffff; border: 2px solid #0f172a; padding: 4px 10px; box-shadow: 2px 2px 0 0 #0f172a;">
+        <mat-icon fontSet="material-symbols-rounded"
+          style="font-size: 14px; width: 14px; height: 14px; color: #0f172a;">account_tree</mat-icon>
+        <select [ngModel]="selectedWorkflowKey()" (ngModelChange)="cambiarWorkflowSeleccionado($event)"
+          style="border: none; background: none; font-size: 11px; font-weight: 850; color: #0f172a; outline: none; cursor: pointer; min-width: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
+          @for (def of definitions(); track def.key) {
+          <option [value]="def.key">{{ def.name }} (v{{ def.version }})</option>
+          }
+        </select>
+      </div>
+      @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
+      <button (click)="abrirModalNuevoProceso()" title="Crear nuevo proceso"
+        style="border: 2px dashed #0f172a; background: #fff; padding: 4px 10px; cursor: pointer; display: flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 900; color: #0f172a; box-shadow: 2px 2px 0 0 #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"
+        class="hover:bg-slate-100 transition-colors">
+        <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px;">add</mat-icon>
+        <span class="wf-ws-btn-text">Nuevo</span>
+      </button>
+      }
+    </div>
+
+    <!-- Live Collaborators avatar list -->
+    @if (collaboratorsList().length > 0) {
+    <div class="wf-ws-collabs">
+      <span class="wf-ws-collab-dot"></span>
+      <span class="wf-ws-collab-label text-[10px] font-bold text-slate-500 mr-1.5 uppercase">Trabajando:</span>
+      <div class="wf-ws-collabs-avatars">
+        @for (c of collaboratorsList(); track c.username) {
+        <div class="wf-ws-avatar-badge"
+          [style.background]="c.rol === 'ADMINISTRADOR' ? 'var(--theme-primary-color)' : 'var(--theme-secondary-dark-color)'"
+          [title]="c.name + ' (' + c.rol + ') · Departamento: ' + c.depto">
+          {{ c.username.substring(0, 2).toUpperCase() }}
+        </div>
+        }
+      </div>
+    </div>
+    } @else {
+    <div class="wf-ws-collabs">
+      <span class="wf-ws-collab-dot" style="background-color: #cbd5e1; animation: none;"></span>
+      <span class="wf-ws-collab-label text-[10px] font-bold text-slate-400 uppercase">Solitario</span>
+    </div>
+    }
+
+    <!-- Collaborative Action Center -->
+    <div class="wf-ws-controls">
+      <!-- Premium Integrated Save Status Panel -->
+      <div class="wf-ws-save-status-container flex flex-col justify-center">
+        <!-- Status Label and Version -->
+        <span class="wf-ws-save-status-label"
+          [style.color]="hasUnsavedChanges() ? '#d97706' : '#0d9488'">
+          {{ hasUnsavedChanges() ? 'Borrador sin guardar' : 'Guardado' }}
+        </span>
+        <span class="wf-ws-save-status-text">
+          v{{ diagramVersion() }} · {{ lastEditor() ? lastEditor() : 'Sincronizado' }}
+        </span>
+      </div>
+
+      <!-- Action Saving Buttons (Restricted by Role) -->
+      @if (authService.currentUser()?.rol === 'ADMINISTRADOR' || authService.currentUser()?.rol === 'REVISOR') {
+      <!-- Commentary slide-in and Save Button -->
+      <div class="flex items-center gap-1.5 mr-2">
+        @if (hasUnsavedChanges()) {
+        <input type="text" [(ngModel)]="saveComment" placeholder="Comentario..." class="wf-ws-input"
+          style="width: 120px; font-size: 10px; padding: 6px 10px;" />
+        }
+
+        <button (click)="guardarDiagrama()" [disabled]="saving() || !hasUnsavedChanges()"
+          class="wf-ws-btn wf-ws-btn-primary"
+          [style.background-color]="hasUnsavedChanges() ? 'var(--theme-primary-color)' : '#94a3b8'"
+          [style.border-color]="hasUnsavedChanges() ? 'var(--theme-primary-color)' : '#94a3b8'">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="scale-75">cloud_upload</mat-icon>
+          <span>Publicar</span>
+        </button>
+      </div>
+      }
+
+      <!-- Export drop menu -->
+      <div class="relative">
+        <button (click)="exportMenuOpen.set(!exportMenuOpen())" class="wf-ws-btn wf-ws-btn-secondary">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="scale-75">download</mat-icon>
+          <span>Exportar</span>
+        </button>
+        @if (exportMenuOpen()) {
+        <div class="absolute right-0 mt-2 w-48 rounded-xl bg-white border border-slate-200 py-1.5 shadow-xl z-50">
+          <button (click)="exportPDF()"
+            class="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+            <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+              class="text-red-500 scale-75">picture_as_pdf</mat-icon> Descargar PDF Reporte
+          </button>
+          <button (click)="exportSVG()"
+            class="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+            <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+              class="text-indigo-500 scale-75">image</mat-icon> Descargar imagen SVG
+          </button>
+          <button (click)="exportXML()"
+            class="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+            <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+              class="text-teal-500 scale-75">code</mat-icon> Descargar XML BPMN
+          </button>
+        </div>
+        }
+      </div>
+
+      <!-- Salir al panel central button -->
+      <button routerLink="/" class="wf-ws-btn wf-ws-btn-danger">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="scale-75">logout</mat-icon>
+          <span>Volver</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Split Body Layout -->
+  <main class="wf-ws-body">
+    <!-- Live Cursor Overlays for collaborators -->
+    @for (c of collaboratorsList(); track c.username) {
+    <div class="collaborator-cursor" [style.left.px]="c.x" [style.top.px]="c.y">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 4l16 11.5-6.5 1.5 5 8-3.5 2-5-8.5-6 5.5z" />
+      </svg>
+      <div class="cursor-label"
+        [style.border-left]="'3px solid ' + (c.rol === 'ADMINISTRADOR' ? 'var(--theme-primary-color)' : 'var(--theme-secondary-color)')">
+        {{ c.name }} ({{ c.depto }})
+      </div>
+    </div>
+    }
+
+    <!-- BPMN Canvas Space (Left) -->
+    <section class="wf-ws-canvas-panel" (mousemove)="onMouseMove($event)" style="position: relative;">
+      <div #bpmnContainer class="bpmn-canvas-host"></div>
+
+      <!-- FLOATING TASK ACTIONS HUD (High visibility contextual actions bar!) -->
+      @if (selectedElement(); as el) {
+      <div class="absolute top-6 left-6 right-6 flex justify-center z-50 pointer-events-none animate-slide-down">
+        <div class="bg-white border-2 border-slate-900 shadow-[6px_6px_0_0_#0f172a] px-6 py-4 flex items-center justify-between gap-6 pointer-events-auto max-w-2xl w-full"
+             style="border-radius: 4px;">
+          <div class="flex items-center gap-4">
+            <div class="p-3 bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center rounded-lg">
+              <mat-icon fontSet="material-symbols-rounded" style="font-size: 24px; width: 24px; height: 24px;">task</mat-icon>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[9px] font-black uppercase tracking-wider bg-teal-100 text-teal-800 px-2 py-0.5 rounded">
+                  {{ el.type.replace('bpmn:', '') }}
+                </span>
+                <span class="text-[9px] font-mono text-slate-400 font-extrabold">ID: {{ el.id }}</span>
+              </div>
+              <h3 class="text-xs font-black text-slate-900 mt-1 font-mono tracking-tight">{{ el.name || 'Tarea sin título' }}</h3>
+            </div>
+          </div>
+          <button (click)="openDrillDown()"
+            class="flex items-center gap-2 px-5 py-2.5 bg-teal-600 border-2 border-slate-900 shadow-[3px_3px_0_0_#0f172a] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[1px_1px_0_0_#0f172a] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none text-white font-mono text-xs font-black tracking-wider uppercase transition-all duration-100 cursor-pointer">
+            <mat-icon fontSet="material-symbols-rounded" style="font-size: 16px; width: 16px; height: 16px;">analytics</mat-icon>
+            <span>Ver Panel Operacional</span>
+          </button>
+        </div>
+      </div>
+      }
+
+      <!-- Sticky Mini Zoom Fit Button -->
+      <div class="absolute bottom-6 left-6 flex flex-col gap-2 z-50">
+        <button (click)="zoomFit()"
+          class="p-2.5 bg-white border-2 border-slate-900 shadow-[3px_3px_0_0_#0f172a] hover:bg-slate-50 text-slate-900 transition flex items-center justify-center cursor-pointer"
+          title="Ajustar diagrama a pantalla">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="scale-90">zoom_out_map</mat-icon>
+        </button>
+      </div>
+    </section>
+
+    <!-- ─── Operational Drill-Down Drawer ──────────────────────── -->
+    <div class="drill-down-drawer" [class.dd-open]="drillDownOpen()">
+      @if (selectedElement(); as el) {
+      <div class="dd-header">
+        <div class="dd-header-left">
+          <h3>{{ el.name }}</h3>
+          <span>
+            {{ el.type.replace('bpmn:', '') }} · {{ el.id }}
+            @if (getEstadoFromElementId(el.id)) {
+              — <strong style="color: var(--theme-primary-color);">Etapa de Workflow</strong>
+            } @else {
+              — <em>Tarea Operacional</em>
+            }
+          </span>
+        </div>
+        <button (click)="closeDrillDown()" class="dd-close-btn">
+          <mat-icon fontSet="material-symbols-rounded">close</mat-icon>
+        </button>
+      </div>
+
+      @if (getEstadoFromElementId(el.id)) {
+      <!-- Metrics Summary Bar (only for workflow stages) -->
+      <div class="dd-metrics-bar">
+        <div class="dd-metric-card">
+          <span class="dd-metric-value">{{ drillDownMetrics().total }}</span>
+          <span class="dd-metric-label">Total</span>
+        </div>
+        <div class="dd-metric-card" [class.is-danger]="drillDownMetrics().slaCritico > 0">
+          <span class="dd-metric-value">{{ drillDownMetrics().slaCritico }}</span>
+          <span class="dd-metric-label">SLA Crítico</span>
+        </div>
+        <div class="dd-metric-card" [class.is-warn]="drillDownMetrics().urgentes > 0">
+          <span class="dd-metric-value">{{ drillDownMetrics().urgentes }}</span>
+          <span class="dd-metric-label">Urgentes</span>
+        </div>
+        <div class="dd-metric-card is-info">
+          <span class="dd-metric-value">{{ drillDownMetrics().promedioLabel || '—' }}</span>
+          <span class="dd-metric-label">Promedio</span>
+        </div>
+      </div>
+      } @else {
+      <!-- Simplified view for operational tasks -->
+      <div style="padding: 12px 16px; background: #ffffff; border-left: 3.5px solid #6366f1; margin: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+        <p style="margin: 0; font-size: 10.5px; font-weight: 700; color: #475569; line-height: 1.5;">
+          Esta es una <strong style="color: #4f46e5;">Tarea Operacional</strong> en el flujo.<br>
+          Usa la pestaña <strong>Solicitudes</strong> para vincular manualmente tickets de tu departamento.
+        </p>
+      </div>
+      }
+
+      <!-- Full Tabs -->
+      <div class="dd-tabs">
+        <button class="dd-tab" [class.active]="drillDownTab() === 'solicitudes'" (click)="drillDownTab.set('solicitudes')">Solicitudes</button>
+        <button class="dd-tab" [class.active]="drillDownTab() === 'documentos'" (click)="drillDownTab.set('documentos')">Documentos</button>
+        @if (getEstadoFromElementId(el.id)) {
+        <button class="dd-tab" [class.active]="drillDownTab() === 'backlog'" (click)="drillDownTab.set('backlog')">Backlog</button>
+        <button class="dd-tab" [class.active]="drillDownTab() === 'usuarios'" (click)="drillDownTab.set('usuarios')">Usuarios</button>
+        <button class="dd-tab" [class.active]="drillDownTab() === 'tiempos'" (click)="drillDownTab.set('tiempos')">Tiempos</button>
+        }
+      </div>
+
+      <!-- Tab Content -->
+      <div class="dd-body">
+
+        <!-- TAB: SOLICITUDES -->
+        @if (drillDownTab() === 'solicitudes') {
+          @if (drillDownTickets().length === 0) {
+            <div class="dd-empty">No hay solicitudes {{ getEstadoFromElementId(el.id) ? 'activas en esta etapa' : 'vinculadas a esta tarea' }}.</div>
+          } @else {
+            <table class="dd-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Título</th>
+                  <th>Prioridad</th>
+                  <th>SLA</th>
+                  @if (!getEstadoFromElementId(el.id)) {
+                    <th style="text-align: right;">Acción</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of drillDownTickets(); track t.id) {
+                <tr>
+                  <td><a class="td-link" [routerLink]="['/detalle', t.id]" target="_blank">{{ t.codigoSeguimiento }}</a></td>
+                  <td style="max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" [title]="t.titulo">{{ t.titulo }}</td>
+                  <td>
+                    <span class="dd-priority-dot" [class]="t.prioridad?.toLowerCase()"></span>
+                    {{ t.prioridad }}
+                  </td>
+                  <td>
+                    <span class="dd-sla-badge"
+                      [class.vencido]="t.estadoSla === 'VENCIDO'"
+                      [class.por-vencer]="t.estadoSla === 'POR_VENCER'"
+                      [class.en-tiempo]="t.estadoSla === 'EN_TIEMPO' || t.estadoSla === 'CERRADO'">
+                      {{ t.estadoSla || '—' }}
+                    </span>
+                  </td>
+                  @if (!getEstadoFromElementId(el.id)) {
+                    <td style="text-align: right;">
+                      <button (click)="desasignarTicketDeTarea(t.codigoSeguimiento!)" 
+                        style="border: 1px solid #fca5a5; background: #fff1f2; color: #ef4444; border-radius: 4px; cursor: pointer; padding: 4px; display: inline-flex; align-items: center; justify-content: center; transition: all 100ms ease;"
+                        class="hover:bg-red-50"
+                        title="Desasignar de esta tarea">
+                        <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px;">link_off</mat-icon>
+                      </button>
+                    </td>
+                  }
+                </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          <!-- Assignment UI for operational tasks -->
+          @if (!getEstadoFromElementId(el.id)) {
+            <div class="dd-assignment-section" style="margin-top: 20px; border-top: 1.5px dashed #cbd5e1; padding-top: 16px;">
+              <h4 style="margin: 0 0 10px 0; font-size: 10px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px;">
+                <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px; color: #0f172a;">playlist_add</mat-icon>
+                [Asignar Cola]: ({{ obtenerSolicitudesSinAsignarDeDepto().length }})
+              </h4>
+              
+              @if (obtenerSolicitudesSinAsignarDeDepto().length === 0) {
+                <p style="margin: 4px 0 0; font-size: 10px; color: #94a3b8; font-style: italic;">
+                  No hay solicitudes sin asignar en la cola de este departamento.
+                </p>
+              } @else {
+                <div style="display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; padding-right: 4px;" class="wf-custom-scrollbar">
+                  @for (s of obtenerSolicitudesSinAsignarDeDepto(); track s.id) {
+                    <div style="display: flex; justify-content: space-between; align-items: center; background-color: #ffffff; border-left: 3.5px solid #0d9488; padding: 8px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); margin-bottom: 6px;">
+                      <div style="display: flex; flex-direction: column; gap: 2px; max-width: 70%;">
+                        <span style="font-size: 11px; font-weight: 900; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" [title]="s.titulo">{{ s.titulo }}</span>
+                        <span style="font-size: 8px; font-weight: 800; color: #64748b; text-transform: uppercase;">{{ s.codigoSeguimiento }} · {{ s.prioridad }}</span>
+                      </div>
+                      <button (click)="asignarTicketATarea(s.codigoSeguimiento!)" 
+                        style="display: flex; align-items: center; gap: 2px; font-size: 9px; padding: 4px 8px; border: 1.5px solid #0d9488; background-color: #f0fdf4; color: #0f766e; font-weight: 900; cursor: pointer; transition: all 100ms ease; text-transform: uppercase; box-shadow: 1.5px 1.5px 0 0 #0d9488;"
+                        class="hover:bg-teal-100">
+                        <mat-icon fontSet="material-symbols-rounded" style="font-size: 11px; width: 11px; height: 11px; color: #0f766e;">add</mat-icon>
+                        Asignar
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        }
+
+        <!-- TAB: BACKLOG -->
+        @if (drillDownTab() === 'backlog') {
+          <div class="dd-backlog-grid">
+            <div class="dd-backlog-item" style="border-left-color: #ef4444;">
+              <span class="dd-backlog-count" style="color: #ef4444;">{{ countByPriority('URGENTE') }}</span>
+              <span class="dd-backlog-label">Urgente</span>
+            </div>
+            <div class="dd-backlog-item" style="border-left-color: #f97316;">
+              <span class="dd-backlog-count" style="color: #f97316;">{{ countByPriority('ALTA') }}</span>
+              <span class="dd-backlog-label">Alta</span>
+            </div>
+            <div class="dd-backlog-item" style="border-left-color: #22c55e;">
+              <span class="dd-backlog-count" style="color: #22c55e;">{{ countByPriority('MEDIA') }}</span>
+              <span class="dd-backlog-label">Media</span>
+            </div>
+            <div class="dd-backlog-item" style="border-left-color: #94a3b8;">
+              <span class="dd-backlog-count" style="color: #94a3b8;">{{ countByPriority('BAJA') }}</span>
+              <span class="dd-backlog-label">Baja</span>
+            </div>
+          </div>
+          <div style="margin-top: 8px;">
+            <div class="dd-backlog-grid">
+              <div class="dd-backlog-item" style="border-left-color: #dc2626;">
+                <span class="dd-backlog-count" style="color: #dc2626;">{{ drillDownMetrics().slaCritico }}</span>
+                <span class="dd-backlog-label">SLA Vencido</span>
+              </div>
+              <div class="dd-backlog-item" style="border-left-color: #d97706;">
+                <span class="dd-backlog-count" style="color: #d97706;">{{ drillDownMetrics().slaPorVencer }}</span>
+                <span class="dd-backlog-label">SLA Por Vencer</span>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- TAB: DOCUMENTOS -->
+        @if (drillDownTab() === 'documentos') {
+          @if (obtenerDocumentosEtapaFiltrados().length === 0) {
+            <div class="dd-empty">No hay documentos vinculados a esta etapa.</div>
+          } @else {
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              @for (doc of obtenerDocumentosEtapaFiltrados(); track doc.id) {
+              <div style="display: flex; align-items: center; justify-content: space-between; background: #ffffff; border: 1px solid #f1f5f9; border-left: 4px solid #0d9488; padding: 12px 14px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.01); transition: all 150ms ease;" class="hover:shadow-md hover:border-slate-200">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <mat-icon fontSet="material-symbols-rounded" style="font-size: 18px; width: 18px; height: 18px; color: #0d9488;">{{ doc.tipo === 'COLLABORATIVE' ? 'article' : 'description' }}</mat-icon>
+                  <div>
+                    <div style="font-size: 12px; font-weight: 800; color: #0f172a;">{{ doc.nombre }}</div>
+                    <div style="font-size: 9px; color: #64748b; font-weight: 700; text-transform: uppercase; margin-top: 1px;">v{{ doc.versionActual }} · {{ doc.creadoPor }}</div>
+                  </div>
+                </div>
+                @if (doc.tipo === 'COLLABORATIVE') {
+                <a [routerLink]="['/documentos/editar', doc.id]" target="_blank"
+                  style="font-size: 9px; font-weight: 800; color: #0d9488; text-decoration: none; border: 1px solid #e2e8f0; background: #f0fdf4; padding: 4px 10px; border-radius: 6px; text-transform: uppercase; transition: all 100ms ease;"
+                  class="hover:bg-teal-600 hover:text-white hover:border-teal-600">Editar</a>
+                }
+              </div>
+              }
+            </div>
+          }
+
+          <!-- Link new doc -->
+          @if (authService.currentUser()?.rol !== 'SOLICITANTE') {
+          <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 10px; background: #f8fafc; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0;">
+            <label style="font-size: 9px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 4px;">
+              <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px; color: #475569;">link</mat-icon>
+              Vincular Nuevo Documento
+            </label>
+            
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <select #ddTipoVinculo (change)="0" style="width: 100%; font-size: 11px; font-weight: 700; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 12px; border-radius: 8px; outline: none; background: #fff; cursor: pointer; transition: all 150ms;" class="focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                <option value="TAREA" selected>1. Vincular a esta Etapa (Evidencia)</option>
+                <option value="SOLICITUD">1. Vincular a Expediente Global</option>
+              </select>
+
+              <select #ddTicketSelect 
+                [style.display]="ddTipoVinculo.value === 'SOLICITUD' ? 'block' : 'none'"
+                style="width: 100%; font-size: 11px; font-weight: 700; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 12px; border-radius: 8px; outline: none; background: #fff; cursor: pointer; transition: all 150ms;" class="focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                <option value="" disabled selected>2. Seleccione el ticket en cola...</option>
+                @for (t of drillDownTickets(); track t.id) {
+                  <option [value]="t.id">{{ t.codigoSeguimiento }} - {{ t.titulo }}</option>
+                }
+              </select>
+
+              <select #ddLinkSelect (change)="ddLinkSelect.value && vincularDocumento(ddLinkSelect.value, ddTipoVinculo.value === 'SOLICITUD' ? 'SOLICITUD' : 'TAREA', ddTipoVinculo.value === 'SOLICITUD' ? ddTicketSelect.value : undefined); ddLinkSelect.value = ''"
+                style="width: 100%; font-size: 11px; font-weight: 700; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 12px; cursor: pointer; background-color: #ffffff; border-radius: 8px; outline: none; transition: all 150ms;" class="focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                <option value="" disabled selected>{{ ddTipoVinculo.value === 'SOLICITUD' ? '3. Seleccione el documento...' : '2. Seleccione el documento...' }}</option>
+                @for (doc of documentos(); track doc.id) {
+                  @if (!getLinkedDocIds(el.id).includes(doc.id)) {
+                  <option [value]="doc.id">{{ doc.nombre }}</option>
+                  }
+                }
+              </select>
+            </div>
+          </div>
+          }
+        }
+
+        <!-- TAB: USUARIOS -->
+        @if (drillDownTab() === 'usuarios') {
+          @if (drillDownUsers().length === 0) {
+            <div class="dd-empty">No hay usuarios asignados a solicitudes en esta etapa.</div>
+          } @else {
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              @for (user of drillDownUsers(); track user.name) {
+              <div class="dd-user-row">
+                <div class="dd-user-info">
+                  <div class="dd-user-avatar">{{ user.name.substring(0, 2).toUpperCase() }}</div>
+                  <span class="dd-user-name">{{ user.name }}</span>
+                </div>
+                <span class="dd-user-badge">{{ user.count }} ticket{{ user.count !== 1 ? 's' : '' }}</span>
+              </div>
+              }
+            </div>
+          }
+        }
+
+        <!-- TAB: TIEMPOS -->
+        @if (drillDownTab() === 'tiempos') {
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="dd-backlog-item" style="border-left-color: #0d9488;">
+              <span class="dd-backlog-count" style="color: #0d9488;">~{{ drillDownMetrics().promedioLabel || '0m' }}</span>
+              <span class="dd-backlog-label">Tiempo promedio en esta etapa</span>
+            </div>
+            <div class="dd-backlog-item" style="border-left-color: #6366f1;">
+              <span class="dd-backlog-count">{{ drillDownMetrics().total }}</span>
+              <span class="dd-backlog-label">Solicitudes procesándose ahora</span>
+            </div>
+            @if (drillDownTickets().length > 0) {
+              <div style="font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-top: 12px; letter-spacing: 0.05em;">Más antiguas en cola</div>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                @for (t of drillDownTickets().slice(0, 5); track t.id) {
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-left: 3.5px solid #0d9488; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.02); margin-bottom: 6px;">
+                  <div>
+                    <div style="font-size: 11px; font-weight: 900; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">{{ t.codigoSeguimiento }}</div>
+                    <div style="font-size: 8px; color: #475569; font-weight: 800;">{{ t.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</div>
+                  </div>
+                  <span class="dd-sla-badge"
+                    [class.vencido]="t.estadoSla === 'VENCIDO'"
+                    [class.por-vencer]="t.estadoSla === 'POR_VENCER'"
+                    [class.en-tiempo]="t.estadoSla === 'EN_TIEMPO'">
+                    {{ t.minutosRestantesSla != null ? t.minutosRestantesSla + 'min' : '—' }}
+                  </span>
+                </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+      </div>
+      }
+    </div>
+
+    <!-- Tabbed Control Sidebar (Right) -->
+    <aside class="wf-ws-sidebar">
+
+      <!-- Tab Controls -->
+      <div class="wf-ws-tabs">
+        <button (click)="activeTab.set(0)" class="wf-ws-tab-btn" [class.is-active]="activeTab() === 0">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">business</mat-icon>
+          Departamentos
+        </button>
+        <button (click)="activeTab.set(1)" class="wf-ws-tab-btn" [class.is-active]="activeTab() === 1">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">folder_open</mat-icon>
+          Repositorio DMS
+        </button>
+      </div>
+
+      <!-- Scrollable Tab Content Panel -->
+      <div class="wf-ws-panel-content">
+
+        <!-- Tab 0: Departamentos (Lanes & Queues) -->
+        @if (activeTab() === 0) {
+        <div class="wf-ws-section">
+          <div class="wf-ws-section-title-bar">
+            <h2 class="wf-ws-section-title">
+              <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="text-teal-600">domain</mat-icon>
+              Flujo Departamental
+            </h2>
+            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Lanes BPMN</span>
+          </div>
+
+          <div style="background-color: #eff6ff; border-left: 3.5px solid #2563eb; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; font-weight: 800; color: #1e3a8a; text-transform: uppercase;">
+            <p style="margin: 0 0 6px;"><span style="text-decoration: underline;">Etapas de Proceso</span>: Pasos diagramados en BPMN 2.0.</p>
+            <p style="margin: 0;"><span style="text-decoration: underline;">Cola de Trabajo</span>: Solicitudes reales activas.</p>
+          </div>
+
+          <!-- Loading depts state -->
+          @if (loadingDepts()) {
+          <div class="py-8 text-center flex flex-col items-center justify-center gap-2">
+            <span class="h-6 w-6 border-2 border-teal-200 border-t-teal-600 rounded-full animate-spin"></span>
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Cargando organización...</span>
+          </div>
+          } @else {
+          <div class="wf-ws-dept-list">
+            @for (d of departamentos(); track d.id || d.nombre || $index) {
+            <div class="wf-ws-dept-card" [class.opacity-60]="!d.activo" style="margin-bottom: 12px;">
+              <div class="wf-ws-dept-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 class="wf-ws-dept-name" style="margin: 0; font-size: 13px; font-weight: 900; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; text-transform: uppercase;">{{
+                  d.nombre }}</h3>
+                <span class="inline-block h-2.5 w-2.5 rounded-full"
+                  [style.background-color]="d.activo ? '#10b981' : '#64748b'"></span>
+              </div>
+              @if (d.descripcion) {
+              <p class="wf-ws-dept-desc" style="margin: 6px 0 10px; font-size: 11px; color: #475569; line-height: 1.45; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
+                {{ d.descripcion }}</p>
+              }
+
+              <!-- Department workload summary -->
+              <div
+                style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 6px;">
+                <span class="px-2.5 py-1 text-[9px] font-black tracking-wider uppercase"
+                  [style.background-color]="getDeptWorkloadCount(d.nombre) > 0 ? '#fff1f2' : '#e2e8f0'"
+                  [style.color]="getDeptWorkloadCount(d.nombre) > 0 ? '#e11d48' : '#475569'"
+                  [style.border-left]="getDeptWorkloadCount(d.nombre) > 0 ? '2px solid #e11d48' : '2px solid #475569'">
+                  {{ getDeptWorkloadCount(d.nombre) }} en cola
+                </span>
+
+                <div style="display: flex; gap: 6px;">
+                  @if (authService.currentUser()?.rol === 'ADMINISTRADOR' || authService.currentUser()?.rol ===
+                  'REVISOR') {
+                  <button (click)="crearYColocarTarea(d.nombre)"
+                    style="border: 2px dashed #0f172a; background-color: #ffffff; color: #0f172a; padding: 4px 8px; font-size: 9px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; box-shadow: 2px 2px 0 0 #0f172a; text-transform: uppercase;"
+                    class="hover:bg-slate-100 transition-colors"
+                    title="Crear y colocar una nueva Cajita/Tarea de proceso en el diagrama">
+                    <mat-icon fontSet="material-symbols-rounded" style="font-size: 11px; width: 11px; height: 11px;">add</mat-icon>
+                    <span>Tarea BPMN</span>
+                  </button>
+                  }
+                  <button (click)="navigateToCrear(d.nombre)"
+                    style="border: 2px solid #0f172a; background-color: #ffffff; color: #0f172a; padding: 4px 8px; font-size: 9px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; box-shadow: 2px 2px 0 0 #0f172a; text-transform: uppercase;"
+                    class="hover:bg-slate-100 transition-colors">
+                    <mat-icon fontSet="material-symbols-rounded" style="font-size: 11px; width: 11px; height: 11px;">add_circle</mat-icon>
+                    <span>Solicitar</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- BPMN Tasks Linked to Department (Collapsible) -->
+              <div class="mt-2.5 border-t border-slate-200 pt-2.5">
+                <button (click)="toggleDeptExpand(d.nombre)"
+                  style="display: flex; justify-content: space-between; align-items: center; width: 100%; border: none; background: none; padding: 4px 0; cursor: pointer;"
+                  class="hover:opacity-80 transition-opacity">
+                  <h4
+                    style="margin: 0; font-size: 9px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 4px;">
+                    <mat-icon fontSet="material-symbols-rounded"
+                      style="font-size: 12px; width: 12px; height: 12px; color: #0f172a;">account_tree</mat-icon>
+                    Etapas del Proceso ({{ obtenerTareasDeDepto(d.nombre).length }})
+                  </h4>
+                  <div style="display: flex; align-items: center; gap: 4px;">
+                    <span style="font-size: 9px; font-weight: 900; color: #0f172a;">{{ expandedDepts()[d.nombre] ?
+                      'Contraer' : 'Expandir' }}</span>
+                    <mat-icon fontSet="material-symbols-rounded"
+                      style="font-size: 14px; width: 14px; height: 14px; color: #0f172a; transition: transform 0.2s;"
+                      [style.transform]="expandedDepts()[d.nombre] ? 'rotate(180deg)' : 'rotate(0deg)'">expand_more</mat-icon>
+                  </div>
+                </button>
+
+                @if (expandedDepts()[d.nombre]) {
+                <div
+                  style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px; max-height: 150px; overflow-y: auto; padding-right: 4px;"
+                  class="wf-custom-scrollbar">
+                  @if (obtenerTareasDeDepto(d.nombre).length === 0) {
+                  <p style="margin: 4px 0 0; font-size: 10px; color: #94a3b8; font-style: italic;">
+                    No hay etapas definidas para este departamento en el diagrama.
+                  </p>
+                  } @else {
+                  @for (t of obtenerTareasDeDepto(d.nombre); track t.id || t.name || $index) {
+                  <div (click)="focusTask(t.id)" class="wf-ws-inner-task-row group">
+                    <div style="display: flex; flex-direction: column; gap: 2px;">
+                      <span style="font-size: 11px; font-weight: 900; color: #0f172a;"
+                        class="group-hover:text-slate-900 transition-colors">{{ t.name }}</span>
+                      <span style="font-size: 8px; font-weight: 800; color: #64748b; text-transform: uppercase;">ID: {{
+                        t.id }}</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                      <span class="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider"
+                        [style.background-color]="t.estado === 'BLOQUEADO' ? '#fff1f2' : t.estado === 'SLA_CRITICO' ? '#fff1f2' : t.estado === 'APROBADO' ? '#f0fdf4' : '#fffbeb'"
+                        [style.color]="t.estado === 'BLOQUEADO' ? '#e11d48' : t.estado === 'SLA_CRITICO' ? '#e11d48' : t.estado === 'APROBADO' ? '#15803d' : '#b45309'">
+                        {{ t.estado }}
+                      </span>
+                    </div>
+                  </div>
+                  }
+                  }
+                </div>
+                }
+              </div>
+
+              <!-- Solicitudes en Cola (Active Requests) (Collapsible) -->
+              <div class="mt-2.5 border-t border-slate-200 pt-2.5">
+                <button (click)="toggleDeptSolicitudesExpand(d.nombre)"
+                  style="display: flex; justify-content: space-between; align-items: center; width: 100%; border: none; background: none; padding: 4px 0; cursor: pointer;"
+                  class="hover:opacity-80 transition-opacity">
+                  <h4
+                    style="margin: 0; font-size: 9px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 4px;">
+                    <mat-icon fontSet="material-symbols-rounded" style="font-size: 12px; width: 12px; height: 12px; color: #0f172a;">inbox</mat-icon>
+                    Cola de Trabajo ({{ obtenerSolicitudesDeDepto(d.nombre).length }})
+                  </h4>
+                  <div style="display: flex; align-items: center; gap: 4px;">
+                    <span style="font-size: 9px; font-weight: 900; color: #0f172a;">{{
+                      expandedDeptsSolicitudes()[d.nombre] ? 'Contraer' : 'Expandir' }}</span>
+                    <mat-icon fontSet="material-symbols-rounded"
+                      style="font-size: 14px; width: 14px; height: 14px; color: #0f172a; transition: transform 0.2s;"
+                      [style.transform]="expandedDeptsSolicitudes()[d.nombre] ? 'rotate(180deg)' : 'rotate(0deg)'">expand_more</mat-icon>
+                  </div>
+                </button>
+
+                @if (expandedDeptsSolicitudes()[d.nombre]) {
+                <div
+                  style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px; max-height: 150px; overflow-y: auto; padding-right: 4px;"
+                  class="wf-custom-scrollbar">
+                  @if (obtenerSolicitudesDeDepto(d.nombre).length === 0) {
+                  <p style="margin: 4px 0 0; font-size: 10px; color: #94a3b8; font-style: italic;">
+                    Sin solicitudes activas.
+                  </p>
+                  } @else {
+                  @for (s of obtenerSolicitudesDeDepto(d.nombre); track s.id || $index) {
+                  <div (click)="navigateToDetalle(s.id!)" class="wf-ws-inner-request-row group">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 4px;">
+                      <span style="font-size: 11px; font-weight: 900; color: #0f172a;"
+                        class="group-hover:text-slate-900 transition-colors line-clamp-1">{{ s.titulo }}</span>
+                      <span class="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider flex-shrink-0"
+                        [style.background-color]="s.estado === 'PENDIENTE' ? '#fffbeb' : s.estado === 'EN_REVISION' ? '#eff6ff' : s.estado === 'APROBADO' ? '#f0fdf4' : s.estado === 'RECHAZADO' ? '#fff1f2' : '#f1f5f9'"
+                        [style.color]="s.estado === 'PENDIENTE' ? '#b45309' : s.estado === 'EN_REVISION' ? '#1d4ed8' : s.estado === 'APROBADO' ? '#15803d' : s.estado === 'RECHAZADO' ? '#e11d48' : '#475569'">
+                        {{ s.estado }}
+                      </span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2px;"
+                      class="text-[8px] font-bold text-slate-500">
+                      <span>{{ s.codigoSeguimiento }} · {{ s.usuarioCreador }}</span>
+                      <div style="display: flex; align-items: center; gap: 4px;">
+                        @if (isTicketAssigned(s.codigoSeguimiento!)) {
+                          <span style="color: #0f766e; font-weight: 900; background-color: #f0fdf4; padding: 1px 5px; display: inline-flex; align-items: center; gap: 2px;">
+                            <mat-icon fontSet="material-symbols-rounded" style="font-size: 8px; width: 8px; height: 8px; color: #0f766e;">link</mat-icon> En Etapa
+                          </span>
+                        } @else {
+                          <span style="color: #e11d48; font-weight: 900; background-color: #fff1f2; padding: 1px 5px; display: inline-flex; align-items: center; gap: 2px;">
+                            <mat-icon fontSet="material-symbols-rounded" style="font-size: 8px; width: 8px; height: 8px; color: #e11d48;">link_off</mat-icon> Sin Asignar
+                          </span>
+                        }
+                        <span style="color: #0f172a; font-weight: 900; margin-left: 2px; text-decoration: underline;">Ver Detalle →</span>
+                      </div>
+                    </div>
+                  </div>
+                  }
+                  }
+                </div>
+                }
+              </div>
+
+              <!-- Main Canvas Lane Focus action -->
+              <div
+                style="display: flex; justify-content: flex-end; margin-top: 12px; border-top: 1px solid #e2e8f0; padding-top: 8px; gap: 6px; align-items: center;">
+                <button (click)="enviarSolicitudesAlDiagrama(d.nombre)" class="wf-ws-dept-action-btn"
+                  style="display: flex; align-items: center; gap: 4px; font-size: 10px; padding: 5px 10px; border: 1.5px solid #0f172a; background-color: #f0fdf4; color: #0f766e; font-weight: bold; cursor: pointer; transition: all 100ms ease; box-shadow: 2px 2px 0 0 #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; text-transform: uppercase;">
+                  <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+                    style="font-size: 14px; width: 14px; height: 14px;">publish</mat-icon>
+                  <span>Importar</span>
+                </button>
+                <button (click)="highlightLane(d.nombre)" class="wf-ws-dept-action-btn"
+                  style="display: flex; align-items: center; gap: 4px; font-size: 10px; padding: 5px 10px; border: 1.5px solid #0f172a; background-color: #ffffff; color: #0f172a; font-weight: bold; cursor: pointer; transition: all 100ms ease; box-shadow: 2px 2px 0 0 #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; text-transform: uppercase;">
+                  <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+                    style="font-size: 14px; width: 14px; height: 14px;">center_focus_strong</mat-icon>
+                  <span>Enfocar</span>
+                </button>
+              </div>
+            </div>
+            }
+          </div>
+          }
+
+          <!-- Quick Create Department for administrators inline -->
+          @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
+          <div class="pt-4 border-t-2 border-slate-900 flex flex-col gap-3">
+            <h3 class="text-[10px] font-black text-slate-900 uppercase tracking-wider">Crear nuevo departamento</h3>
+            <div class="flex flex-col gap-1">
+              <label class="text-[9px] font-black text-slate-900 uppercase">Nombre de departamento</label>
+              <input type="text" [(ngModel)]="newDeptNombre" placeholder="Ej. Ventas, Legal..."
+                class="wf-ws-input w-full bg-white text-slate-900" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-[9px] font-black text-slate-900 uppercase">Descripción breve (opcional)</label>
+              <textarea [(ngModel)]="newDeptDesc" rows="2" placeholder="Descripción breve..."
+                class="wf-ws-input w-full bg-white text-slate-900 resize-none"></textarea>
+            </div>
+            <button (click)="crearDepartamento()" [disabled]="!newDeptNombre().trim() || creatingDept()"
+              class="wf-ws-btn wf-ws-btn-primary py-2 text-center flex justify-center items-center font-mono text-[10px]">
+              @if (creatingDept()) {
+              <span class="h-3.5 w-3.5 border-2 border-slate-900 border-t-transparent rounded-full animate-spin"></span>
+              } @else {
+              <span>Registrar Departamento</span>
+              }
+            </button>
+          </div>
+          }
+        </div>
+        }
+
+        <!-- Tab 1: Repositorio DMS (DMS Integrations with selections) -->
+        @if (activeTab() === 1) {
+        <div class="wf-ws-section">
+          <div class="wf-ws-section-title-bar">
+            <h2 class="wf-ws-section-title">
+              <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+                class="text-teal-600">folder_special</mat-icon>
+              Documentos Workflow
+            </h2>
+            @if (authService.currentUser()?.rol !== 'SOLICITANTE') {
+            <button (click)="showModalCrearDoc.set(true)" class="wf-ws-dept-action-btn">
+              <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="scale-75">add</mat-icon> Nuevo
+            </button>
+            }
+          </div>
+
+          <!-- Lightweight selected element summary card -->
+          @if (selectedElement(); as el) {
+          <div style="background-color: #f8fafc; border-left: 3.5px solid #0f766e; padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="background-color: #f0fdf4; color: #0f766e; padding: 2px 7px; font-size: 8px; font-weight: 900; text-transform: uppercase;">
+                {{ el.type.replace('bpmn:', '') }}
+              </span>
+              <span style="font-size: 8px; font-weight: 800; color: #0f172a; text-transform: uppercase;">ID: {{ el.id }}</span>
+            </div>
+
+            <h4 style="margin: 0; font-size: 13px; font-weight: 900; color: #0f172a; line-height: 1.3; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">{{ el.name }}</h4>
+
+
+            <button (click)="openDrillDown()"
+              style="width: 100%; padding: 8px; border: 1.5px solid #0f172a; background: #ffffff; color: #0f172a; font-size: 11px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 100ms ease; box-shadow: 2px 2px 0 0 #0f172a; text-transform: uppercase; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"
+              class="hover:bg-slate-100">
+              <mat-icon fontSet="material-symbols-rounded" style="font-size: 15px; width: 15px; height: 15px;">analytics</mat-icon>
+              Ver Panel Operacional
+            </button>
+          </div>
+          } @else {
+          <div style="background-color: #f8fafc; border-left: 3.5px dashed #94a3b8; padding: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
+            <p style="margin: 0; font-size: 10.5px; color: #64748b; font-weight: 800; line-height: 1.5; text-align: center; text-transform: uppercase;">
+              Seleccione una tarea en el lienzo para desplegar el panel operacional, gestionar solicitudes y vincular archivos del repositorio.
+            </p>
+          </div>
+          }
+
+          <!-- Loading documents state -->
+          @if (loadingDocs()) {
+          <div class="py-8 text-center flex flex-col items-center justify-center gap-2">
+            <span class="h-6 w-6 border-2 border-teal-200 border-t-teal-600 rounded-full animate-spin"></span>
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Cargando repositorio
+              documental...</span>
+          </div>
+          } @else {
+          <div class="flex flex-col gap-2">
+            <span class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Archivos del Repositorio
+              Central</span>
+
+            <!-- Search bar -->
+            <div class="relative mb-2">
+              <input type="text" [ngModel]="filterQuery()" (ngModelChange)="filterQuery.set($event)"
+                placeholder="Buscar documentos..."
+                style="width: 100%; font-size: 11px; padding: 6px 10px 6px 28px; border: 2px solid #0f172a; outline: none; background-color: #ffffff; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 900;"
+                class="focus:bg-slate-50 transition-colors" />
+              <mat-icon fontSet="material-symbols-rounded"
+                style="position: absolute; left: 8px; top: 8px; font-size: 14px; width: 14px; height: 14px; color: #0f172a;">search</mat-icon>
+              @if (filterQuery()) {
+              <button (click)="filterQuery.set('')"
+                style="position: absolute; right: 8px; top: 8px; border: none; background: none; cursor: pointer; padding: 0;">
+                <mat-icon fontSet="material-symbols-rounded"
+                  style="font-size: 14px; width: 14px; height: 14px; color: #0f172a;">close</mat-icon>
+              </button>
+              }
+            </div>
+
+            <div class="wf-ws-doc-list">
+              @for (doc of filteredDocumentos(); track doc.id) {
+              <div class="wf-ws-doc-card" [class.is-selected]="selectedDoc()?.id === doc.id"
+                (click)="selectedDoc.set(doc)">
+                <div class="wf-ws-doc-icon-wrapper">
+                  @if (doc.tipo === 'COLLABORATIVE') {
+                  <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+                    class="text-indigo-500">article</mat-icon>
+                  } @else {
+                  <span class="text-[9px] font-extrabold text-slate-500 uppercase">{{
+                    getFileTypeLabel(doc.versiones[doc.versiones.length - 1]?.tipoContenido) }}</span>
+                  }
+                </div>
+
+                <div class="wf-ws-doc-info">
+                  <h4 class="wf-ws-doc-title" [title]="doc.nombre">{{ doc.nombre }}</h4>
+                  <span class="wf-ws-doc-meta">v{{ doc.versionActual }} · por {{ doc.creadoPor }}</span>
+                </div>
+
+                <div class="wf-ws-doc-actions" (click)="$event.stopPropagation()">
+                  @if (doc.tipo === 'COLLABORATIVE' && authService.currentUser()?.rol !== 'SOLICITANTE') {
+                  @if (!doc.bloqueadoPor || doc.bloqueadoPor === authService.currentUser()?.username) {
+                  <button (click)="abrirEditorEnfoque(doc)" class="wf-ws-mini-action-btn btn-teal"
+                    title="Editar en pantalla completa">
+                    <mat-icon fontSet="material-symbols-rounded" aria-hidden="true" class="scale-75">edit</mat-icon>
+                  </button>
+                  } @else {
+                  <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+                    class="text-amber-500 scale-75 animate-pulse"
+                    [title]="'Bloqueado por: ' + doc.bloqueadoPor">lock</mat-icon>
+                  }
+                  }
+
+                  <button (click)="abrirVisorEnfoque(doc)" class="wf-ws-mini-action-btn" title="Visualizar borrador">
+                    <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+                      class="scale-75">visibility</mat-icon>
+                  </button>
+                </div>
+              </div>
+              } @empty {
+              <div class="p-8 text-center text-xs text-slate-400 italic">No hay documentos registrados.</div>
+              }
+            </div>
+          </div>
+          }
+        </div>
+        }
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL: CREAR DOCUMENTO -->
+  @if (showModalCrearDoc()) {
+  <div class="wf-ws-modal-overlay">
+    <div class="wf-ws-modal-card">
+
+      <div class="wf-ws-modal-header">
+        <h3 class="wf-ws-modal-title">Subir o Registrar Documento</h3>
+        <button (click)="showModalCrearDoc.set(false)" class="text-slate-400 hover:text-slate-600 p-0.5">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      <form [formGroup]="docForm" (ngSubmit)="crearDocumento()" class="flex flex-col gap-4">
+        <!-- Document Type Switcher -->
+        <div>
+          <label class="block text-[10px] font-black text-slate-900 uppercase tracking-wider mb-2">Formato de almacenamiento</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" (click)="tipoCreacion.set('FILE')"
+              class="py-2.5 border-2 border-slate-900 font-mono text-xs font-black uppercase text-slate-900 transition cursor-pointer"
+              [style.box-shadow]="tipoCreacion() === 'FILE' ? '1px 1px 0 0 #0f172a' : '3px 3px 0 0 #0f172a'"
+              [style.transform]="tipoCreacion() === 'FILE' ? 'translate(1px, 1px)' : 'none'"
+              [class.bg-teal-100]="tipoCreacion() === 'FILE'"
+              [class.bg-white]="tipoCreacion() !== 'FILE'">
+              Archivo local
+            </button>
+            <button type="button" (click)="tipoCreacion.set('COLLABORATIVE')"
+              class="py-2.5 border-2 border-slate-900 font-mono text-xs font-black uppercase text-slate-900 transition cursor-pointer"
+              [style.box-shadow]="tipoCreacion() === 'COLLABORATIVE' ? '1px 1px 0 0 #0f172a' : '3px 3px 0 0 #0f172a'"
+              [style.transform]="tipoCreacion() === 'COLLABORATIVE' ? 'translate(1px, 1px)' : 'none'"
+              [class.bg-teal-100]="tipoCreacion() === 'COLLABORATIVE'"
+              [class.bg-white]="tipoCreacion() !== 'COLLABORATIVE'">
+              Documento online
+            </button>
+          </div>
+        </div>
+
+        <!-- Nombre -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[10px] font-black text-slate-900 uppercase">Título de Documento</label>
+          <input type="text" formControlName="nombre" placeholder="Ej. Pliego de Condiciones Técnicas..."
+            class="wf-ws-input w-full bg-white text-slate-900" />
+        </div>
+
+        <!-- Descripcion -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[10px] font-black text-slate-900 uppercase">Descripción / Observación</label>
+          <textarea formControlName="descripcion" rows="3" placeholder="Describe la finalidad de este archivo..."
+            class="wf-ws-input w-full bg-white text-slate-900 resize-none"></textarea>
+        </div>
+
+        <!-- Content upload switcher template inputs -->
+        @if (tipoCreacion() === 'FILE') {
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[10px] font-black text-slate-900 uppercase">Subir Archivo Local</label>
+          <input type="file" (change)="onFileSelected($event)"
+            class="w-full text-xs text-slate-900 file:mr-4 file:py-2 file:px-3 file:rounded-none file:border-2 file:border-slate-900 file:bg-slate-50 file:text-xs file:font-bold hover:file:bg-slate-100 cursor-pointer font-mono" />
+        </div>
+        } @else {
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[10px] font-black text-slate-900 uppercase">Borrador Inicial</label>
+          <textarea formControlName="contenidoInicial" rows="4"
+            placeholder="Escribe el texto de tu borrador inicial aquí..."
+            class="wf-ws-input w-full bg-white text-slate-900 resize-none font-mono"></textarea>
+        </div>
+        }
+
+        <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+          <button type="button" (click)="showModalCrearDoc.set(false)"
+            class="wf-ws-btn wf-ws-btn-secondary py-3 text-center justify-center">
+            Cancelar
+          </button>
+          <button type="submit"
+            [disabled]="docForm.invalid || (tipoCreacion() === 'FILE' && !selectedFile) || submittingDoc()"
+            class="wf-ws-btn wf-ws-btn-primary py-3 text-center justify-center">
+            @if (submittingDoc()) {
+            <span class="h-3.5 w-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+            } @else {
+            <span>Crear Archivo</span>
+            }
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+  }
+
+  <!-- FULLSCREEN PREMIUM WRITER EDITOR OVERLAY -->
+  @if (editorActivo()) {
+  <div class="wf-ws-fullscreen-overlay">
+    <header class="wf-ws-fs-header">
+      <div class="wf-ws-fs-title-area">
+        <button (click)="cerrarEditorEnfoque()"
+          class="p-2 rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center"
+          title="Volver sin guardar">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">arrow_back</mat-icon>
+        </button>
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-800">{{ selectedDoc()?.nombre }}</h3>
+          <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Edición en línea · v{{
+            selectedDoc()?.versionActual }}</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button (click)="guardarBorradorColaborativo()" class="wf-ws-btn wf-ws-btn-secondary">
+          Guardar Borrador
+        </button>
+        <button (click)="abrirModalSnapshot()" class="wf-ws-btn wf-ws-btn-primary">
+          Publicar Versión (Snap)
+        </button>
+      </div>
+    </header>
+
+    <main class="wf-ws-fs-body">
+      <div class="wf-ws-fs-paper">
+        <input type="text" [value]="selectedDoc()?.nombre" disabled
+          class="w-full text-2xl font-extrabold text-slate-800 border-0 outline-none pb-6 mb-6 border-b border-slate-100 cursor-not-allowed" />
+        <textarea [(ngModel)]="contenidoEditor"
+          placeholder="Escribe tu contenido en este lienzo enfocado sin interrupciones..."
+          class="wf-ws-fs-textarea"></textarea>
+      </div>
+    </main>
+
+    <footer
+      class="w-full px-6 py-3.5 bg-white border-t border-slate-100 text-[10px] font-bold text-slate-400 flex justify-between">
+      <span>🔒 Bloqueado por ti para evitar colisiones de edición concurrente</span>
+      <span>Haz clic en "Publicar Versión" para congelar una versión formal e incremental</span>
+    </footer>
+  </div>
+  }
+
+  <!-- FULLSCREEN PREMIUM VISOR OVERLAY (PDF OR EMBED) -->
+  @if (visorActivo()) {
+  <div class="wf-ws-fullscreen-overlay">
+    <header class="wf-ws-fs-header">
+      <div class="wf-ws-fs-title-area">
+        <button (click)="visorActivo.set(false)"
+          class="p-2 rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center" title="Volver">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">arrow_back</mat-icon>
+        </button>
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-800">{{ selectedDoc()?.nombre }}</h3>
+          <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Visor de Enfoque · v{{
+            selectedDoc()?.versionActual }}</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a [href]="basePath + '/api/v1/archivos/' + selectedDoc()?.versiones?.[(selectedDoc()?.versiones?.length || 1) - 1]?.nombreAlmacenado"
+          target="_blank" class="wf-ws-btn wf-ws-btn-primary">
+          Descargar Copia
+        </a>
+      </div>
+    </header>
+
+    <main class="wf-ws-fs-body bg-slate-100">
+      <div
+        class="w-full max-w-5xl h-[80vh] bg-white border-4 border-slate-900 shadow-[6px_6px_0_0_#0f172a] flex flex-col p-4">
+        @if (esPdf(selectedDoc()?.versiones?.[(selectedDoc()?.versiones?.length || 1) - 1]?.tipoContenido)) {
+        <iframe
+          [src]="getPdfUrl(selectedDoc()?.versiones?.[(selectedDoc()?.versiones?.length || 1) - 1]?.nombreAlmacenado)"
+          class="w-full flex-1 border-2 border-slate-900" frameborder="0"></iframe>
+        } @else if (selectedDoc()?.tipo === 'COLLABORATIVE') {
+        <!-- In Line Collaborative text snapshot reading -->
+        <div class="p-8 md:p-12 overflow-y-auto flex-1 font-serif text-base leading-relaxed text-slate-800 bg-white">
+          <h2 class="text-xl font-extrabold text-slate-900 border-b border-slate-100 pb-4 mb-4">{{ selectedDoc()?.nombre
+            }}</h2>
+          <div class="whitespace-pre-line">{{ selectedDoc()?.contenidoColaborativo || 'El borrador de este documento
+            está vacío.' }}</div>
+        </div>
+        } @else {
+        <div class="flex flex-col items-center justify-center flex-1 gap-3 py-12">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
+            class="text-teal-600 scale-[2]">insert_drive_file</mat-icon>
+          <h4 class="text-sm font-bold text-slate-800">El formato de este archivo no soporta previsualización en línea
+          </h4>
+          <p class="text-xs text-slate-400">Tipo MIME: {{ selectedDoc()?.versiones?.[(selectedDoc()?.versiones?.length
+            || 1) - 1]?.tipoContenido }}</p>
+          <a [href]="basePath + '/api/v1/archivos/' + selectedDoc()?.versiones?.[(selectedDoc()?.versiones?.length || 1) - 1]?.nombreAlmacenado"
+            target="_blank" class="wf-ws-btn wf-ws-btn-secondary mt-2">
+            Abrir en nueva pestaña
+          </a>
+        </div>
+        }
+      </div>
+    </main>
+
+    <footer
+      class="w-full px-6 py-3.5 bg-white border-t border-slate-100 text-[10px] font-bold text-slate-400 flex justify-between">
+      <span>Vista de Enfoque de Lectura</span>
+      <span>Subido por: {{ selectedDoc()?.versiones?.[(selectedDoc()?.versiones?.length || 1) - 1]?.subidoPor }}</span>
+    </footer>
+  </div>
+  }
+
+  <!-- MODAL: SNAPSHOT DE VERSIONES -->
+  @if (modalSnapshot()) {
+  <div class="wf-ws-modal-overlay z-[3000]">
+    <div class="wf-ws-modal-card">
+      <div class="wf-ws-modal-header">
+        <h3 class="wf-ws-modal-title">Guardar Snapshot de Versión</h3>
+        <button (click)="cerrarModalSnapshot()" class="text-slate-400 hover:text-slate-600 p-0.5">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Publicará los cambios del borrador como una versión formal congelada e incremental (v{{
+          (selectedDoc()?.versionActual || 0) + 1 }}) en la trazabilidad del DMS.
+        </p>
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[10px] font-black text-slate-900 uppercase">Comentario de Versión</label>
+          <input type="text" [(ngModel)]="comentarioSnapshot" placeholder="Ej. Redacción final aprobada..."
+            class="wf-ws-input w-full bg-white text-slate-900" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+          <button type="button" (click)="cerrarModalSnapshot()"
+            class="wf-ws-btn wf-ws-btn-secondary py-3 text-center justify-center">
+            Cancelar
+          </button>
+          <button type="button" (click)="confirmarSnapshot()" [disabled]="!comentarioSnapshot.trim()"
+            class="wf-ws-btn wf-ws-btn-primary py-3 text-center justify-center">
+            Confirmar Snapshot
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- MODAL: CREAR NUEVO PROCESO -->
+  @if (showModalNuevoProceso()) {
+  <div class="wf-ws-modal-overlay">
+    <div class="wf-ws-modal-card">
+      <div class="wf-ws-modal-header">
+        <h3 class="wf-ws-modal-title">Crear Nuevo Proceso BPMN</h3>
+        <button (click)="showModalNuevoProceso.set(false)" class="text-slate-400 hover:text-slate-600 p-0.5">
+          <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      <form [formGroup]="nuevoProcesoForm" (ngSubmit)="crearNuevoProceso()" class="flex flex-col gap-4">
+        <!-- Nombre -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[10px] font-black text-slate-900 uppercase">Nombre del Proceso</label>
+          <input type="text" formControlName="name" placeholder="Ej. Aprobación de Viáticos..."
+            class="wf-ws-input w-full bg-white text-slate-900" />
+          @if (nuevoProcesoForm.get('name')?.touched && nuevoProcesoForm.get('name')?.invalid) {
+          <span class="text-[9px] font-bold text-red-500 font-mono">El nombre es obligatorio (máx. 100 caracteres).</span>
+          }
+        </div>
+
+        <!-- Key -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[10px] font-black text-slate-900 uppercase">Identificador Clave (Key)</label>
+          <input type="text" formControlName="key" placeholder="Ej. viaticos-workflow"
+            class="wf-ws-input w-full bg-white text-slate-900" />
+          <span class="text-[8px] font-bold text-slate-500 font-mono">Solo letras minúsculas, números y guiones (ej: compras-workflow).</span>
+          @if (nuevoProcesoForm.get('key')?.touched && nuevoProcesoForm.get('key')?.invalid) {
+          <span class="text-[9px] font-bold text-red-500 font-mono">Key inválida. Use minúsculas y guiones sin espacios.</span>
+          }
+        </div>
+
+        <!-- Descripción -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[10px] font-black text-slate-900 uppercase">Descripción</label>
+          <textarea formControlName="description" rows="3"
+            placeholder="Describe brevemente la finalidad de este proceso..."
+            class="wf-ws-input w-full bg-white text-slate-900 resize-none"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+          <button type="button" (click)="showModalNuevoProceso.set(false)"
+            class="wf-ws-btn wf-ws-btn-secondary py-3 text-center justify-center">
+            Cancelar
+          </button>
+          <button type="submit" [disabled]="nuevoProcesoForm.invalid || submittingNuevoProceso()"
+            class="wf-ws-btn wf-ws-btn-primary py-3 text-center justify-center">
+            @if (submittingNuevoProceso()) {
+            <span class="h-3.5 w-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+            } @else {
+            <span>Crear Proceso</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  }
+
+</div>

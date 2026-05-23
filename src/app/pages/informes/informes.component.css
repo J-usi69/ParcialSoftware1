@@ -1,0 +1,77 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+/* Base fade-in slide up page animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Auto-spinning animation for compilation spinner */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 0.7s linear infinite;
+}
+
+/* Custom Scrollbar for Executive AI Report & Chat */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-left: 2px solid #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #0f172a;
+  border: 1px solid #ffffff;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Retro Caret Blink Animation for TensorFlow Console */
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.tf-console-caret {
+  animation: blink 1s step-start infinite;
+}
+
+/* Simulated glowing red/green indicator */
+.glowing-dot-green {
+  box-shadow: 0 0 8px #10b981;
+}
+
+.glowing-dot-amber {
+  box-shadow: 0 0 8px #f59e0b;
+}
+
+/* Smooth transition for risk-level loading bars */
+.transition-all {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+

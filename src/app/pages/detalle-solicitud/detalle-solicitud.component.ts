@@ -1,14 +1,14 @@
-import { Component, inject, OnInit, signal, computed, effect } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, OnInit, signal, computed, OnDestroy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FormField, form, submit, required, maxLength } from '@angular/forms/signals';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { WorkflowDepartamentalService } from '../../api/api/workflowDepartamental.service';
 import { SolicitudResponse } from '../../api/model/solicitudResponse';
 import { CambiarEstadoRequest } from '../../api/model/cambiarEstadoRequest';
 import { AsignarUsuarioRequest } from '../../api/model/asignarUsuarioRequest';
 import { ReasignarDepartamentoRequest } from '../../api/model/reasignarDepartamentoRequest';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgClass } from '@angular/common';
 import { AuthService } from '../../auth/auth.service';
+import { MatIconModule } from '@angular/material/icon';
 import {
   ReasignacionRecomendacion,
   WorkflowSupportService,
@@ -31,22 +31,24 @@ interface EventoHistorialView {
 @Component({
   selector: 'app-detalle-solicitud',
   standalone: true,
-  imports: [RouterLink, DatePipe, FormField],
+  imports: [RouterLink, DatePipe, NgClass, ReactiveFormsModule, MatIconModule],
   templateUrl: './detalle-solicitud.component.html'
 })
-export class DetalleSolicitudComponent implements OnInit {
+export class DetalleSolicitudComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private workflowService = inject(WorkflowDepartamentalService);
   private workflowSupportService = inject(WorkflowSupportService);
   private adminUsersService = inject(AdminUsersService);
+  private fb = inject(FormBuilder);
   authService = inject(AuthService);
 
-  solicitud = signal<SolicitudResponse | null>(null);
+  solicitud = signal<any | null>(null);
+  cargando = signal(true);
+  errorCarga = signal<string | null>(null);
 
   /** Collaborative Presence: Global Signal */
   presenciaResumen = this.workflowSupportService.presenciaResumen;
-  private paramMapSignal = toSignal(this.route.paramMap);
-  private idSignal = computed(() => this.paramMapSignal()?.get('id'));
+  private autoSyncTimer: ReturnType<typeof setInterval> | null = null;
   
   colaboradorActivo = computed(() => {
     const s = this.solicitud();
@@ -70,6 +72,7 @@ export class DetalleSolicitudComponent implements OnInit {
   });
 
   private readonly fallbackDepartamentos = ['Sistemas', 'Ventas', 'Recursos Humanos'];
+
   departamentosCatalogo = signal<string[]>(this.fallbackDepartamentos);
   recomendacion = signal<ReasignacionRecomendacion | null>(null);
   cargandoRecomendacion = signal(false);
@@ -79,43 +82,55 @@ export class DetalleSolicitudComponent implements OnInit {
   modalConfirmacionReasignacion = signal(false);
   resumenReasignacion = signal<ResumenReasignacion | null>(null);
   
-  estadoModel = signal({ comentario: '' });
-  estadoForm = form(this.estadoModel, (s) => {
-    required(s.comentario);
-    maxLength(s.comentario, 250);
+  workflowDefinitions = signal<any[]>([]);
+  selectedWorkflowKey = signal<string>('');
+  
+  form = this.fb.group({
+    comentario: ['', [Validators.required, Validators.maxLength(250)]]
   });
 
-  asignarModel = signal({ usuarioAsignado: '' });
-  asignarForm = form(this.asignarModel, (s) => {
-    required(s.usuarioAsignado);
+  asignarForm = this.fb.group({
+    usuarioAsignado: ['', Validators.required]
   });
 
-  reasignarModel = signal({ nuevoDepartamento: 'Sistemas', comentario: '' });
-  reasignarForm = form(this.reasignarModel, (s) => {
-    required(s.nuevoDepartamento);
+  reasignarForm = this.fb.group({
+    nuevoDepartamento: ['Sistemas', Validators.required],
+    comentario: ['']
   });
 
   isSubmitting = false;
 
-  constructor() {
-    effect((onCleanup) => {
-      const id = this.idSignal();
-      if (!id) return;
-
-      this.cargarDependencias(id);
-      this.cargarRecomendacion(id);
-
-      const timerId = setInterval(() => {
-        this.syncSilencioso();
-      }, 5000);
-
-      onCleanup(() => clearInterval(timerId));
-    });
-  }
-
   ngOnInit() {
     this.cargarCatalogoDepartamentos();
     this.cargarUsuariosAsignables();
+    this.cargarDefinicionesBpm();
+    this.iniciarAutoSync();
+
+    this.route.paramMap.subscribe(params => {
+      const id = params.get('id');
+      if (id) {
+        this.cargarDependencias(id);
+        this.cargarRecomendacion(id);
+      }
+    });
+  }
+
+  ngOnDestroy() {
+    this.detenerAutoSync();
+  }
+
+  private iniciarAutoSync() {
+    if (this.autoSyncTimer) return;
+
+    this.autoSyncTimer = setInterval(() => {
+      this.syncSilencioso();
+    }, 15000);
+  }
+
+  private detenerAutoSync() {
+    if (!this.autoSyncTimer) return;
+    clearInterval(this.autoSyncTimer);
+    this.autoSyncTimer = null;
   }
 
   private syncSilencioso() {
@@ -157,21 +172,24 @@ export class DetalleSolicitudComponent implements OnInit {
     const sugerido = this.recomendacion()?.departamentoSugerido;
 
     if (sugerido && catalogo.includes(sugerido)) {
-      this.reasignarModel.update(m => ({ ...m, nuevoDepartamento: sugerido }));
+      this.reasignarForm.patchValue({ nuevoDepartamento: sugerido });
       return;
     }
 
     if (solicitud?.departamentoActual && catalogo.includes(solicitud.departamentoActual)) {
-      this.reasignarModel.update(m => ({ ...m, nuevoDepartamento: solicitud.departamentoActual! }));
+      this.reasignarForm.patchValue({ nuevoDepartamento: solicitud.departamentoActual });
       return;
     }
 
-    this.reasignarModel.update(m => ({ ...m, nuevoDepartamento: catalogo[0] || 'Sistemas' }));
+    this.reasignarForm.patchValue({ nuevoDepartamento: catalogo[0] || 'Sistemas' });
   }
 
   cargarDependencias(id: string) {
+    this.cargando.set(true);
+    this.errorCarga.set(null);
     this.workflowService.obtenerPorId(id).subscribe({
       next: (res) => {
+        this.cargando.set(false);
         if (res.datos) {
           const solicitud = res.datos as SolicitudResponse;
           this.solicitud.set(solicitud);
@@ -180,15 +198,26 @@ export class DetalleSolicitudComponent implements OnInit {
             solicitud.departamentoActual
             && this.departamentosCatalogo().includes(solicitud.departamentoActual)
           ) {
-            this.reasignarModel.update(m => ({ ...m, nuevoDepartamento: solicitud.departamentoActual! }));
+            this.reasignarForm.patchValue({
+              nuevoDepartamento: solicitud.departamentoActual
+            });
           } else {
-            this.reasignarModel.update(m => ({ ...m, nuevoDepartamento: this.departamentosCatalogo()[0] || 'Sistemas' }));
+            this.reasignarForm.patchValue({
+              nuevoDepartamento: this.departamentosCatalogo()[0] || 'Sistemas'
+            });
           }
 
           this.sincronizarDepartamentoSeleccionado();
+        } else {
+          this.errorCarga.set("Los datos devueltos por el servidor son inválidos o están incompletos.");
         }
       },
-      error: (err) => console.error('Error fetching details', err)
+      error: (err: any) => {
+        this.cargando.set(false);
+        console.error('Error fetching details', err);
+        const msg = err.error?.mensaje || err.message || "Error al conectar con el servidor.";
+        this.errorCarga.set(`No se pudo cargar la solicitud: ${msg}`);
+      }
     });
   }
 
@@ -225,97 +254,91 @@ export class DetalleSolicitudComponent implements OnInit {
 
   cambiarEstado(estadoDestino: string) {
     const user = this.authService.currentUser();
-    if (this.estadoForm().invalid() || !this.solicitud() || !user) return;
+    if (this.form.invalid || !this.solicitud() || !user) return;
     
-    submit(this.estadoForm, async () => {
-      this.isSubmitting = true;
-      const request: CambiarEstadoRequest = {
-        nuevoEstado: estadoDestino as CambiarEstadoRequest.NuevoEstadoEnum,
-        comentario: this.estadoModel().comentario || undefined
-      };
+    this.isSubmitting = true;
+    const request: CambiarEstadoRequest = {
+      nuevoEstado: estadoDestino as CambiarEstadoRequest.NuevoEstadoEnum,
+      comentario: this.form.value.comentario || undefined
+    };
 
-      this.workflowService.cambiarEstado(this.solicitud()!.id!, request).subscribe({
-        next: (res) => {
-          this.isSubmitting = false;
-          if (res.datos) {
-            this.solicitud.set(res.datos as SolicitudResponse);
-            this.estadoForm().reset();
-          }
-        },
-        error: (err) => {
-          this.isSubmitting = false;
-          console.error('Error cambiando estado', err);
+    this.workflowService.cambiarEstado(this.solicitud()!.id!, request).subscribe({
+      next: (res) => {
+        this.isSubmitting = false;
+        if (res.datos) {
+          this.solicitud.set(res.datos as SolicitudResponse);
+          this.form.reset();
         }
-      });
+      },
+      error: (err: any) => {
+        this.isSubmitting = false;
+        console.error('Error cambiando estado', err);
+      }
     });
   }
 
   asignarUsuario() {
-    submit(this.asignarForm, async () => {
-      const user = this.authService.currentUser();
-      if (!this.solicitud() || !user) return;
+    const user = this.authService.currentUser();
+    if (this.asignarForm.invalid || !this.solicitud() || !user) return;
 
-      const entrada = this.asignarModel().usuarioAsignado || '';
-      const usuarioAsignado = this.resolverUsernameAsignable(entrada);
-      if (!usuarioAsignado) {
-        this.errorAsignacion.set('Selecciona un usuario válido por nombre o username');
-        return;
-      }
+    const entrada = this.asignarForm.value.usuarioAsignado || '';
+    const usuarioAsignado = this.resolverUsernameAsignable(entrada);
+    if (!usuarioAsignado) {
+      this.errorAsignacion.set('Selecciona un usuario válido por nombre o username');
+      return;
+    }
 
-      this.errorAsignacion.set(null);
-      
-      this.isSubmitting = true;
-      const req: AsignarUsuarioRequest = {
-        usuarioAsignado
-      };
-      
-      this.workflowService.asignarUsuario(this.solicitud()!.id!, req).subscribe({
-        next: (res) => {
-          this.isSubmitting = false;
-          if (res.datos) {
-            this.solicitud.set(res.datos as SolicitudResponse);
-            this.asignarForm().reset();
-            this.errorAsignacion.set(null);
-          }
-        },
-        error: (err) => {
-          this.isSubmitting = false;
-          this.errorAsignacion.set('No se pudo asignar el usuario seleccionado');
-          console.error(err);
+    this.errorAsignacion.set(null);
+    
+    this.isSubmitting = true;
+    const req: AsignarUsuarioRequest = {
+      usuarioAsignado
+    };
+    
+    this.workflowService.asignarUsuario(this.solicitud()!.id!, req).subscribe({
+      next: (res) => {
+        this.isSubmitting = false;
+        if (res.datos) {
+          this.solicitud.set(res.datos as SolicitudResponse);
+          this.asignarForm.reset();
+          this.errorAsignacion.set(null);
         }
-      });
+      },
+      error: (err: any) => {
+        this.isSubmitting = false;
+        this.errorAsignacion.set('No se pudo asignar el usuario seleccionado');
+        console.error(err);
+      }
     });
   }
 
   solicitarConfirmacionReasignacion() {
-    submit(this.reasignarForm, async () => {
-      const user = this.authService.currentUser();
-      const solicitud = this.solicitud();
-      if (!solicitud || !user) {
-        return;
-      }
+    const user = this.authService.currentUser();
+    const solicitud = this.solicitud();
+    if (this.reasignarForm.invalid || !solicitud || !user) {
+      return;
+    }
 
-      const desde = solicitud.departamentoActual || 'SIN_DEPARTAMENTO';
-      const hacia = (this.reasignarModel().nuevoDepartamento || '').trim();
+    const desde = solicitud.departamentoActual || 'SIN_DEPARTAMENTO';
+    const hacia = (this.reasignarForm.value.nuevoDepartamento || '').trim();
 
-      if (!hacia) {
-        this.errorReasignacion.set('Selecciona un departamento de destino valido');
-        return;
-      }
+    if (!hacia) {
+      this.errorReasignacion.set('Selecciona un departamento de destino valido');
+      return;
+    }
 
-      if (desde.toLowerCase() === hacia.toLowerCase()) {
-        this.errorReasignacion.set('Debes seleccionar un departamento distinto al actual');
-        return;
-      }
+    if (desde.toLowerCase() === hacia.toLowerCase()) {
+      this.errorReasignacion.set('Debes seleccionar un departamento distinto al actual');
+      return;
+    }
 
-      this.errorReasignacion.set(null);
-      this.resumenReasignacion.set({
-        desde,
-        hacia,
-        comentario: (this.reasignarModel().comentario || '').trim() || undefined
-      });
-      this.modalConfirmacionReasignacion.set(true);
+    this.errorReasignacion.set(null);
+    this.resumenReasignacion.set({
+      desde,
+      hacia,
+      comentario: (this.reasignarForm.value.comentario || '').trim() || undefined
     });
+    this.modalConfirmacionReasignacion.set(true);
   }
 
   cancelarConfirmacionReasignacion() {
@@ -349,18 +372,17 @@ export class DetalleSolicitudComponent implements OnInit {
         if (res.datos) {
           const actualizada = res.datos as SolicitudResponse;
           this.solicitud.set(actualizada);
-          this.reasignarModel.update(m => ({
-            ...m,
+          this.reasignarForm.patchValue({
             nuevoDepartamento: actualizada.departamentoActual || this.departamentosCatalogo()[0] || 'Sistemas',
             comentario: ''
-          }));
+          });
 
           if (actualizada.id) {
             this.cargarRecomendacion(actualizada.id);
           }
         }
       },
-      error: (err) => {
+      error: (err: any) => {
         this.isSubmitting = false;
         this.modalConfirmacionReasignacion.set(false);
         this.resumenReasignacion.set(null);
@@ -476,5 +498,102 @@ export class DetalleSolicitudComponent implements OnInit {
     if (type.includes('word') || type.includes('document')) return 'DOC';
     if (type.includes('sheet') || type.includes('excel')) return 'XLS';
     return 'TXT';
+  }
+
+  cargarDefinicionesBpm() {
+    this.workflowSupportService.listarWorkflowDefinitions().subscribe({
+      next: (defs) => {
+        this.workflowDefinitions.set(defs);
+        if (defs.length > 0) {
+          this.selectedWorkflowKey.set(defs[0].key);
+        }
+      },
+      error: (err: any) => console.error('Error loading BPMN definitions', err)
+    });
+  }
+
+  iniciarProcesoBpm() {
+    const s = this.solicitud();
+    const key = this.selectedWorkflowKey();
+    if (!s || !key) return;
+
+    this.isSubmitting = true;
+    
+    this.workflowSupportService.obtenerWorkflowDefinition(key).subscribe({
+      next: (def) => {
+        if (!def || !def.xml) {
+          this.isSubmitting = false;
+          console.error('Invalid BPMN xml content');
+          return;
+        }
+
+        let firstTaskId = 'Activity_Inicio';
+        let firstTaskName = 'Inicio';
+        
+        const xml = def.xml;
+        const matchUserTask = xml.match(/<bpmn:userTask\s+id="([^"]+)"(?:\s+name="([^"]+)")?/i) || 
+                              xml.match(/<bpmn2?:userTask\s+id="([^"]+)"(?:\s+name="([^"]+)")?/i) ||
+                              xml.match(/<bpmn:task\s+id="([^"]+)"(?:\s+name="([^"]+)")?/i);
+        
+        if (matchUserTask) {
+          firstTaskId = matchUserTask[1];
+          firstTaskName = matchUserTask[2] || firstTaskId;
+        }
+
+        this.workflowSupportService.asociarProcesoBpm(s.id!, key, firstTaskId, firstTaskName).subscribe({
+          next: (res) => {
+            this.isSubmitting = false;
+            this.solicitud.set(res);
+            
+            this.vincularTicketAlDiagramaXml(def, s.codigoSeguimiento!, firstTaskId);
+          },
+          error: (err: any) => {
+            this.isSubmitting = false;
+            console.log('Error in BPMN process association (or backend completed stage):', err);
+          }
+        });
+      },
+      error: (err: any) => {
+        this.isSubmitting = false;
+        console.error('Error fetching BPMN definition metadata', err);
+      }
+    });
+  }
+
+  private vincularTicketAlDiagramaXml(def: any, ticketCode: string, taskId: string) {
+    try {
+      let xml = def.xml;
+      
+      const tagRegex = new RegExp(`(<bpmn[2]?:(?:userTask|task)[^>]*id="${taskId}"[^>]*)(>)`, 'i');
+      const match = xml.match(tagRegex);
+      if (match) {
+        let tagContent = match[1];
+        
+        const solicitudesMatch = tagContent.match(/wf:solicitudes="([^"]*)"/i);
+        if (solicitudesMatch) {
+          const currentList = solicitudesMatch[1] ? solicitudesMatch[1].split(',') : [];
+          if (!currentList.includes(ticketCode)) {
+            currentList.push(ticketCode);
+          }
+          tagContent = tagContent.replace(/wf:solicitudes="[^"]*"/i, `wf:solicitudes="${currentList.join(',')}"`);
+        } else {
+          if (!tagContent.includes('wf:solicitudes')) {
+            tagContent += ` wf:solicitudes="${ticketCode}"`;
+          }
+        }
+        
+        xml = xml.replace(tagRegex, `${tagContent}>`);
+        
+        def.xml = xml;
+        const user = this.authService.currentUser()?.username || 'anonimo';
+        const depto = this.solicitud()?.departamentoActual || '';
+        this.workflowSupportService.guardarWorkflowDefinition(def, user, depto).subscribe({
+          next: () => console.log('Diagram XML successfully synced with ticket assignment!'),
+          error: (err: any) => console.error('Error syncing updated Diagram XML', err)
+        });
+      }
+    } catch (err) {
+      console.warn('Error parsing or patching diagram XML for ticket auto-assignment', err);
+    }
   }
 }

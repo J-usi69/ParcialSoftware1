@@ -1,0 +1,258 @@
+<div class="space-y-6 animate-fade-in pb-12">
+  <!-- Minimalist Stark Underlined Header -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b-4 border-slate-900">
+    <div>
+      <h1 class="font-mono text-2xl sm:text-3xl font-black text-slate-900 uppercase tracking-tight">
+        Buzón de Solicitudes
+      </h1>
+      <p class="font-mono text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mt-1.5 flex items-center gap-2">
+        <span class="bg-[#eff6ff] border-2 border-slate-900 px-1.5 py-0.5 font-black">[CORE]</span>
+        <span>SISTEMA DE MONITOREO CENTRAL DE FLUJOS</span>
+      </p>
+    </div>
+    <button
+      (click)="nuevaSolicitud()"
+      class="shrink-0 border-2 border-slate-900 bg-[#10b981] hover:bg-slate-900 hover:text-white px-4 py-2.5 font-mono text-xs font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none"
+    >
+      + Nueva Solicitud
+    </button>
+  </div>
+
+  <!-- KPI / Stats Grid (Stark Minimalist Uniform Style) -->
+  <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+    <!-- Stat Card: Totales -->
+    <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+      <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[Total general]</p>
+      <p class="font-mono text-xl sm:text-2xl font-black text-slate-900 mt-1">{{ kpiStats().totales }}</p>
+    </div>
+    
+    <!-- Stat Card: Pendientes -->
+    <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+      <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[Pendientes]</p>
+      <p class="font-mono text-xl sm:text-2xl font-black text-indigo-600 mt-1">{{ kpiStats().pendientes }}</p>
+    </div>
+
+    <!-- Stat Card: En Revisión -->
+    <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+      <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[En revisión]</p>
+      <p class="font-mono text-xl sm:text-2xl font-black text-violet-600 mt-1">{{ kpiStats().enRevision }}</p>
+    </div>
+
+    <!-- Stat Card: Aprobados -->
+    <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+      <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[Aprobados]</p>
+      <p class="font-mono text-xl sm:text-2xl font-black text-emerald-600 mt-1">{{ kpiStats().aprobadas }}</p>
+    </div>
+
+    <!-- Stat Card: SLA Crítico -->
+    <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a] col-span-2 md:col-span-1">
+      <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[SLA vencidos]</p>
+      <p class="font-mono text-xl sm:text-2xl font-black text-rose-600 mt-1">{{ kpiStats().vencidas }}</p>
+    </div>
+  </div>
+
+  <!-- Advanced Filtering & Search Workspace -->
+  <div class="border-2 border-slate-900 bg-white p-4 sm:p-5 shadow-[3px_3px_0_0_#0f172a] space-y-4">
+    <!-- Search Bar & Clean button -->
+    <div class="flex flex-col sm:flex-row gap-3">
+      <div class="relative flex-1">
+        <input
+          type="text"
+          [(ngModel)]="searchInputValue"
+          (keyup.enter)="buscar()"
+          placeholder="Buscar por código de seguimiento o título..."
+          class="w-full border-2 border-slate-900 px-3.5 py-2.5 font-mono text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-0 focus:border-slate-900 placeholder-slate-400 rounded-none"
+        />
+        <button
+          (click)="buscar()"
+          class="absolute right-2 top-2 border-2 border-slate-900 bg-slate-900 hover:bg-slate-800 text-white px-3 py-1 font-mono text-[10px] font-black uppercase transition-all"
+        >
+          [Buscar]
+        </button>
+      </div>
+      <button
+        (click)="limpiarFiltros()"
+        class="shrink-0 border-2 border-slate-900 bg-slate-100 hover:bg-slate-200 px-4 py-2.5 font-mono text-xs font-bold uppercase text-slate-700 transition-all active:translate-y-[2px]"
+      >
+        Limpiar Filtros
+      </button>
+    </div>
+
+    <!-- Dropdowns Filter row -->
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2">
+      <!-- Filter Estado -->
+      <div class="flex flex-col gap-1">
+        <label class="font-mono text-[9px] font-extrabold uppercase text-slate-500">Filtrar por Estado:</label>
+        <select
+          [ngModel]="filtroEstado()"
+          (ngModelChange)="filtroEstado.set($event)"
+          class="border-2 border-slate-900 p-2 font-mono text-xs bg-white text-slate-900 focus:outline-none rounded-none"
+        >
+          <option value="TODOS">TODOS LOS ESTADOS</option>
+          <option value="PENDIENTE">PENDIENTES</option>
+          <option value="EN_REVISION">EN REVISIÓN</option>
+          <option value="APROBADO">APROBADOS</option>
+          <option value="RECHAZADO">RECHAZADOS</option>
+        </select>
+      </div>
+
+      <!-- Filter Prioridad -->
+      <div class="flex flex-col gap-1">
+        <label class="font-mono text-[9px] font-extrabold uppercase text-slate-500">Filtrar por Prioridad:</label>
+        <select
+          [ngModel]="filtroPrioridad()"
+          (ngModelChange)="filtroPrioridad.set($event)"
+          class="border-2 border-slate-900 p-2 font-mono text-xs bg-white text-slate-900 focus:outline-none rounded-none"
+        >
+          <option value="TODAS">TODAS LAS PRIORIDADES</option>
+          <option value="URGENTE">URGENTES</option>
+          <option value="ALTA">ALTAS</option>
+          <option value="MEDIA">MEDIAS</option>
+          <option value="BAJA">BAJAS</option>
+        </select>
+      </div>
+
+      <!-- Filter SLA -->
+      <div class="flex flex-col gap-1">
+        <label class="font-mono text-[9px] font-extrabold uppercase text-slate-500">Filtrar por SLA:</label>
+        <select
+          [ngModel]="filtroSla()"
+          (ngModelChange)="filtroSla.set($event)"
+          class="border-2 border-slate-900 p-2 font-mono text-xs bg-white text-slate-900 focus:outline-none rounded-none"
+        >
+          <option value="TODOS">TODOS LOS SLAs</option>
+          <option value="VENCIDO">VENCIDO</option>
+          <option value="POR_VENCER">POR VENCER</option>
+          <option value="EN_TIEMPO">EN TIEMPO</option>
+          <option value="CERRADO">CERRADO</option>
+        </select>
+      </div>
+
+      <!-- Sorting -->
+      <div class="flex flex-col gap-1">
+        <label class="font-mono text-[9px] font-extrabold uppercase text-slate-500">Ordenar por:</label>
+        <select
+          [ngModel]="ordenarPor()"
+          (ngModelChange)="ordenarPor.set($event)"
+          class="border-2 border-slate-900 p-2 font-mono text-xs bg-white text-slate-900 focus:outline-none rounded-none"
+        >
+          <option value="FECHA_DESC">MÁS RECIENTES PRIMERO</option>
+          <option value="FECHA_ASC">MÁS ANTIGUAS PRIMERO</option>
+          <option value="PRIORIDAD">PRIORIDAD (CRÍTICA PRIMERO)</option>
+          <option value="SLA">SLA RESTANTE (CRÍTICO PRIMERO)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State Indicator -->
+  @if (solicitudesResource.isLoading()) {
+    <div class="border-2 border-slate-900 bg-white p-12 text-center shadow-[3px_3px_0_0_#0f172a] animate-pulse">
+      <div class="w-10 h-10 border-4 border-slate-900 border-t-emerald-500 animate-spin mx-auto rounded-none"></div>
+      <p class="font-mono text-xs font-bold text-slate-600 uppercase tracking-widest mt-4">
+        [SISTEMA] Leyendo base de datos...
+      </p>
+    </div>
+  } @else {
+    <!-- Main Results Catalog -->
+    <div class="border-2 border-slate-900 bg-white shadow-[4px_4px_0_0_#0f172a] overflow-hidden">
+      <!-- Desktop & Tablet Catalog View -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-900 text-white font-mono text-[10px] font-black uppercase tracking-wider border-b-2 border-slate-900">
+              <th class="p-3.5 border-r border-slate-800">Código</th>
+              <th class="p-3.5 border-r border-slate-800">Título / Descripción</th>
+              <th class="p-3.5 border-r border-slate-800 hidden md:table-cell">Departamento</th>
+              <th class="p-3.5 border-r border-slate-800 hidden sm:table-cell">Creador</th>
+              <th class="p-3.5 border-r border-slate-800">Estado</th>
+              <th class="p-3.5 border-r border-slate-800">Prioridad</th>
+              <th class="p-3.5 border-r border-slate-800 hidden md:table-cell">SLA</th>
+              <th class="p-3.5 text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y-2 divide-slate-100 font-mono text-xs text-slate-900">
+            @if (solicitudes().length === 0) {
+              <tr>
+                <td colspan="8" class="p-12 text-center bg-slate-50">
+                  <mat-icon class="text-slate-400 text-3xl h-10 w-10 mx-auto" fontSet="material-symbols-rounded">find_in_page</mat-icon>
+                  <p class="font-mono text-xs font-bold text-slate-500 uppercase tracking-widest mt-4">
+                    [Sin Registros] No se encontraron solicitudes que coincidan con la búsqueda.
+                  </p>
+                </td>
+              </tr>
+            } @else {
+              @for (item of solicitudes(); track item.id) {
+                <tr class="hover:bg-slate-50/80 transition-colors group">
+                  <!-- Tracking code -->
+                  <td class="p-3.5 border-r border-slate-100 font-black text-emerald-800 tracking-tight whitespace-nowrap">
+                    #{{ item.codigoSeguimiento || item.id?.slice(0, 8) }}
+                  </td>
+                  
+                  <!-- Title & Description -->
+                  <td class="p-3.5 border-r border-slate-100 max-w-xs md:max-w-md">
+                    <p class="font-black text-slate-900 truncate leading-snug">{{ item.titulo }}</p>
+                    <p class="text-[10px] text-slate-500 truncate mt-0.5 leading-snug">{{ item.descripcion || 'Sin descripción' }}</p>
+                    <span class="text-[8px] text-slate-400 uppercase tracking-wide block mt-1">
+                      Fecha: {{ item.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}
+                    </span>
+                  </td>
+ 
+                  <!-- Department -->
+                  <td class="p-3.5 border-r border-slate-100 hidden md:table-cell uppercase font-bold text-[10px] text-slate-700 whitespace-nowrap">
+                    {{ item.departamentoActual || 'BPMN CENTRAL' }}
+                  </td>
+ 
+                  <!-- Creator -->
+                  <td class="p-3.5 border-r border-slate-100 hidden sm:table-cell text-slate-600 whitespace-nowrap">
+                    {{ item.usuarioCreador || 'Sistema' }}
+                  </td>
+ 
+                  <!-- Status -->
+                  <td class="p-3.5 border-r border-slate-100 whitespace-nowrap">
+                    <span [class]="getEstadoBadgeClass(item.estado)">
+                      {{ item.estado }}
+                    </span>
+                  </td>
+ 
+                  <!-- Priority -->
+                  <td class="p-3.5 border-r border-slate-100 whitespace-nowrap">
+                    <span [class]="getPrioridadBadgeClass(item.prioridad)">
+                      {{ item.prioridad }}
+                    </span>
+                  </td>
+ 
+                  <!-- SLA status -->
+                  <td class="p-3.5 border-r border-slate-100 hidden md:table-cell whitespace-nowrap">
+                    <span [class]="getSlaBadgeClass(item.estadoSla)">
+                      {{ item.estadoSla || 'EN TIEMPO' }}
+                    </span>
+                    @if (item.minutosRestantesSla != null && item.estadoSla !== 'CERRADO') {
+                      <span class="text-[9px] text-slate-500 block mt-1 font-bold">
+                        @if (item.minutosRestantesSla < 0) {
+                          Excedido por {{ -item.minutosRestantesSla }}m
+                        } @else {
+                          Resta {{ item.minutosRestantesSla }}m
+                        }
+                      </span>
+                    }
+                  </td>
+ 
+                  <!-- Action button -->
+                  <td class="p-3.5 text-center whitespace-nowrap">
+                    <button
+                      (click)="verDetalle(item.id)"
+                      class="border-2 border-slate-900 bg-white hover:bg-slate-900 hover:text-white px-3 py-1.5 text-[10px] font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none"
+                    >
+                      [Ver Detalle]
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

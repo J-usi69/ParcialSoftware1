@@ -1,142 +1,159 @@
-<div class="mx-auto flex w-full max-w-7xl min-h-[70vh] flex-col overflow-hidden border-2 border-slate-900 bg-white shadow-[6px_6px_0_0_var(--theme-border-text-color)] sm:border-4 sm:shadow-[12px_12px_0_0_var(--theme-border-text-color)] lg:h-[calc(100vh-8rem)] lg:min-h-0 lg:flex-row">
+<div class="mx-auto flex w-full max-w-7xl min-h-[75vh] flex-col overflow-hidden border-2 border-slate-900 bg-white shadow-[6px_6px_0_0_#0f172a] sm:border-4 sm:shadow-[10px_10px_0_0_#0f172a] lg:h-[calc(100vh-8rem)] lg:min-h-0 lg:flex-row rounded-none animate-fade-in">
 
-  <!-- Sidebar -->
-  <div class="flex w-full max-h-[38vh] flex-col border-b-2 border-slate-900 bg-slate-50 sm:border-b-4 lg:max-h-none lg:w-80 lg:border-b-0 lg:border-r-4">
-    <div class="flex items-center justify-between border-b-2 border-slate-900 bg-slate-100 p-3 sm:border-b-4 sm:p-5 lg:p-6">
-      <h2 class="font-bold tracking-widest text-slate-900 text-sm">
-        <span class="inline-block w-3 h-3 bg-blue-600 mr-2 animate-pulse"></span>
-        AI_CORE.SYS
-      </h2>
-      <span class="text-[12px] font-mono bg-slate-900 text-white px-2 py-1">v2.0</span>
+  <!-- Stark Sidebar Panel -->
+  <div class="flex w-full max-h-[38vh] flex-col border-b-2 border-slate-900 bg-slate-50 sm:border-b-4 lg:max-h-none lg:w-80 lg:border-b-0 lg:border-r-4 lg:border-slate-900 shrink-0">
+    <div class="flex items-center justify-between border-b-2 border-slate-900 bg-white p-3 sm:border-b-4 sm:p-5 lg:p-6">
+      <div>
+        <h2 class="font-mono font-black tracking-tight text-slate-900 text-sm uppercase">
+          AI_CORE.SYS
+        </h2>
+        <p class="font-mono text-[8px] font-black text-slate-400 mt-0.5 uppercase tracking-wider">[Agente cognitivo]</p>
+      </div>
+      <span class="text-[10px] font-mono font-black bg-slate-900 text-white px-2 py-0.5 border-2 border-slate-900 shadow-[1px_1px_0_0_#0f172a]">v2.1</span>
     </div>
 
+    <!-- Mobile Quick Actions Toggle -->
     <div class="border-b-2 border-slate-900 bg-white p-2.5 lg:hidden">
       <button
         type="button"
         (click)="mobileQuickActionsOpen.set(!mobileQuickActionsOpen())"
         [attr.aria-expanded]="mobileQuickActionsOpen()"
-        class="flex w-full items-center justify-between border-2 border-slate-900 bg-slate-100 px-3 py-2 text-left font-mono text-[11px] font-black uppercase tracking-wider text-slate-900 shadow-[2px_2px_0_0_#cbd5e1] transition-colors hover:bg-slate-200"
+        class="flex w-full items-center justify-between border-2 border-slate-900 bg-slate-100 px-3 py-2 text-left font-mono text-[10px] font-black uppercase tracking-wider text-slate-900 shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer"
       >
-        <span>{{ mobileQuickActionsOpen() ? 'OCULTAR ACCIONES RAPIDAS' : 'MOSTRAR ACCIONES RAPIDAS' }}</span>
-        <span class="text-[10px]">{{ mobileQuickActionsOpen() ? '▲' : '▼' }}</span>
+        <span>{{ mobileQuickActionsOpen() ? 'OCULTAR ACCIONES RÁPIDAS' : 'MOSTRAR ACCIONES RÁPIDAS' }}</span>
+        <span class="text-[9px]">{{ mobileQuickActionsOpen() ? '▲' : '▼' }}</span>
       </button>
     </div>
 
-    <div class="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6"
+    <!-- Quick Commands Catalog -->
+    <div class="flex-1 overflow-y-auto p-4 lg:p-6 space-y-6"
          [ngClass]="mobileQuickActionsOpen() ? 'block' : 'hidden lg:block'">
-      <h3 class="mb-3 text-[11px] font-bold tracking-widest text-slate-500 sm:mb-4 sm:text-xs">>> QUICK_COMMANDS</h3>
-      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
-        @for (cmd of quickCommands(); track cmd) {
-          <button (click)="useCommand(cmd)"
-                  class="border-2 border-slate-900 p-2.5 text-left font-mono text-[11px] transition-all hover:bg-slate-900 hover:text-white sm:p-3 sm:text-[12px] lg:text-[13px] shadow-[2px_2px_0_0_#3b82f6]">
-            > {{ cmd | uppercase }}
-          </button>
-        }
+      
+      <div class="space-y-3">
+        <h3 class="font-mono text-[9px] font-black tracking-widest text-slate-400 uppercase">>> QUICK_COMMANDS</h3>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+          @for (cmd of quickCommands(); track cmd) {
+            <button (click)="useCommand(cmd)"
+                    class="border-2 border-slate-900 bg-white p-2.5 text-left font-mono text-[11px] font-black uppercase text-slate-900 shadow-[2px_2px_0_0_#0f172a] hover:translate-y-[-2px] hover:shadow-[4px_4px_0_0_#0f172a] active:translate-y-0 active:shadow-[2px_2px_0_0_#0f172a] transition-all cursor-pointer">
+              > {{ cmd }}
+            </button>
+          }
+        </div>
       </div>
 
       @if (isAdminOrRevisor()) {
-        <h3 class="mb-3 mt-6 text-[11px] font-bold tracking-widest text-slate-500 sm:mb-4 sm:mt-8 sm:text-xs">>> ANALYTICS</h3>
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
-          @for (cmd of bottleneckCommands; track cmd) {
-            <button (click)="useCommand(cmd)"
-                    class="border-2 border-slate-900 bg-amber-50 p-2.5 text-left font-mono text-[11px] transition-all hover:border-slate-900 hover:bg-amber-400 sm:p-3 sm:text-[12px] lg:text-[13px] shadow-[2px_2px_0_0_#d97706]">
-              # {{ cmd | uppercase }}
-            </button>
-          }
+        <div class="space-y-3">
+          <h3 class="font-mono text-[9px] font-black tracking-widest text-slate-400 uppercase">>> ANALYTICS</h3>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+            @for (cmd of bottleneckCommands; track cmd) {
+              <button (click)="useCommand(cmd)"
+                      class="border-2 border-slate-900 bg-amber-50 p-2.5 text-left font-mono text-[11px] font-black uppercase text-slate-900 shadow-[2px_2px_0_0_#0f172a] hover:bg-amber-400 hover:translate-y-[-2px] hover:shadow-[4px_4px_0_0_#0f172a] active:translate-y-0 active:shadow-[2px_2px_0_0_#0f172a] transition-all cursor-pointer">
+                # {{ cmd }}
+              </button>
+            }
+          </div>
         </div>
       }
     </div>
   </div>
 
-  <!-- Main Chat Area -->
-  <div class="relative mt-2 flex min-h-0 flex-1 flex-col bg-white lg:mt-0">
-    <!-- Messages -->
-    <div #scrollContainer class="flex-1 space-y-5 overflow-y-auto bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+CiAgPHBhdGggZD0iTTAgMjBMMjAgMjBNMjAgMEwyMCAyMCIgc3Ryb2tlPSIjZjFmNWY5IiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiIC8+Cjwvc3ZnPg==')] p-3 sm:space-y-6 sm:p-4 lg:space-y-8 lg:p-6">
+  <!-- Main Chat Workspace -->
+  <div class="relative flex min-h-0 flex-1 flex-col bg-white">
+    
+    <!-- Messages Scroll Canvas -->
+    <div #scrollContainer class="flex-1 space-y-6 overflow-y-auto bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+CiAgPHBhdGggZD0iTTAgMjBMMjAgMjBNMjAgMEwyMCAyMCIgc3Ryb2tlPSIjZjFmNWY5IiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiIC8+Cjwvc3ZnPg==')] p-4 sm:p-6">
+      
       @for (msg of messages(); track msg) {
         <div class="flex w-full group" [ngClass]="{'justify-end': !msg.isAi, 'justify-start': msg.isAi}">
-          <div class="relative max-w-[92%] border-2 border-slate-900 p-3 font-mono text-[13px] transition-all duration-300 hover:-translate-y-1 sm:max-w-[85%] sm:border-4 sm:p-4 sm:text-sm lg:max-w-[70%] lg:p-5"
+          <div class="relative max-w-[92%] border-2 border-slate-900 p-4 font-mono text-xs transition-all duration-200 sm:max-w-[85%] sm:border-2 sm:p-5 lg:max-w-[75%] rounded-none"
                [ngClass]="{
-                 'bg-blue-50 shadow-[6px_6px_0_0_var(--theme-border-text-color)]': !msg.isAi,
-                 'bg-white shadow-[6px_6px_0_0_var(--theme-border-text-color)]': msg.isAi && msg.kind === 'normal',
-                 'bg-red-50 text-red-900 shadow-[6px_6px_0_0_#ef4444] border-red-900': msg.isAi && msg.kind === 'error',
-                 'bg-emerald-50 text-emerald-900 shadow-[6px_6px_0_0_#22c55e] border-emerald-900': msg.isAi && msg.kind === 'success',
-                 'bg-amber-50 text-amber-900 shadow-[6px_6px_0_0_#f59e0b] border-amber-900': msg.isAi && msg.kind === 'warning'
+                 'bg-blue-50 shadow-[4px_4px_0_0_#0f172a]': !msg.isAi,
+                 'bg-white shadow-[4px_4px_0_0_#0f172a]': msg.isAi && msg.kind === 'normal',
+                 'bg-rose-50 text-rose-900 shadow-[4px_4px_0_0_#0f172a] border-rose-900': msg.isAi && msg.kind === 'error',
+                 'bg-emerald-50 text-emerald-900 shadow-[4px_4px_0_0_#0f172a] border-emerald-900': msg.isAi && msg.kind === 'success',
+                 'bg-amber-50 text-amber-900 shadow-[4px_4px_0_0_#0f172a] border-amber-900': msg.isAi && msg.kind === 'warning'
                }">
+            
+            <!-- Floating Bubble Header tag -->
             @if (msg.isAi) {
-              <div class="absolute -top-3 left-2 bg-slate-900 px-2 py-0.5 text-[10px] font-bold tracking-widest text-white shadow-[2px_2px_0_0_#3b82f6] sm:-top-4 sm:-left-2 sm:px-3 sm:py-1 sm:text-[12px]">
-                <span class="inline-block w-2 h-2 rounded-full bg-blue-500 mr-1 animate-pulse"></span>
+              <div class="absolute -top-3.5 left-2 bg-slate-900 px-2 py-0.5 text-[9px] font-mono font-black tracking-wider text-white shadow-[1px_1px_0_0_#0f172a] border border-slate-900">
                 AI_RESPONSE_{{ msg.intent || 'GENERAL' }}
               </div>
             } @else {
-              <div class="absolute -top-3 right-2 bg-blue-600 px-2 py-0.5 text-[10px] font-bold tracking-widest text-white shadow-[2px_2px_0_0_var(--theme-border-text-color)] sm:-top-4 sm:-right-2 sm:px-3 sm:py-1 sm:text-[12px]">
+              <div class="absolute -top-3.5 right-2 bg-blue-600 px-2 py-0.5 text-[9px] font-mono font-black tracking-wider text-white shadow-[1px_1px_0_0_#0f172a] border border-slate-900">
                 USER_INPUT
               </div>
             }
-            <div class="whitespace-pre-wrap pt-1 leading-relaxed sm:pt-2" [innerHTML]="msg.safeHtml || msg.text"></div>
+
+            <!-- Text Content -->
+            <div class="whitespace-pre-wrap pt-1 leading-relaxed" [innerHTML]="msg.safeHtml || msg.text"></div>
             
-            <div class="absolute -bottom-5 right-0 border border-slate-200 bg-slate-50 px-1.5 text-[10px] font-bold text-slate-400 transition-opacity sm:border-2 sm:px-2 sm:text-[12px] sm:opacity-0 sm:group-hover:opacity-100">
+            <!-- Time tag (revealed on hover) -->
+            <div class="absolute -bottom-5 right-0 border border-slate-900 bg-slate-50 px-1.5 text-[9px] font-mono font-black text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity select-none">
               {{ msg.time | date:'HH:mm:ss' }}
             </div>
           </div>
         </div>
       }
 
+      <!-- Pending Action Confirmation Banner -->
       @if (pendingActionSummary()) {
-        <div class="flex w-full justify-center py-4 sm:py-6">
-          <div class="relative w-full max-w-xl border-2 border-amber-500 bg-amber-50 p-4 shadow-[6px_6px_0_0_#f59e0b] sm:border-4 sm:p-6 sm:shadow-[8px_8px_0_0_#f59e0b]">
-            <div class="absolute -right-2.5 -top-2.5 flex h-7 w-7 items-center justify-center bg-amber-500 text-sm font-bold text-white shadow-[2px_2px_0_0_var(--theme-border-text-color)] animate-pulse sm:-top-3 sm:-right-3 sm:h-8 sm:w-8">!</div>
-            <h4 class="mb-3 border-b-2 border-amber-900 pb-2 text-[12px] font-black tracking-widest text-amber-900 uppercase sm:border-b-4 sm:text-sm">>> ACTION_REQUIRED</h4>
-            <p class="mb-4 font-mono text-[13px] font-bold leading-relaxed text-slate-800 sm:mb-6 sm:text-sm">{{ pendingActionSummary() }}</p>
-            <div class="flex flex-col sm:flex-row gap-4">
+        <div class="flex w-full justify-center py-4">
+          <div class="relative w-full max-w-lg border-2 border-slate-900 bg-amber-50 p-5 shadow-[4px_4px_0_0_#0f172a] rounded-none">
+            <div class="absolute -right-2.5 -top-2.5 flex h-7 w-7 items-center justify-center border-2 border-slate-900 bg-amber-400 text-xs font-mono font-black text-slate-900 shadow-[1px_1px_0_0_#0f172a]">!</div>
+            <h4 class="mb-3 border-b-2 border-slate-900 pb-1.5 font-mono text-[10px] font-black tracking-widest text-slate-900 uppercase">>> ACCION_REQUERIDA</h4>
+            <p class="mb-4 font-mono text-xs font-black leading-relaxed text-slate-700">{{ pendingActionSummary() }}</p>
+            <div class="flex flex-col sm:flex-row gap-2">
               <button (click)="confirmarAccionPendiente()" [disabled]="isLoading()"
-                      class="flex-1 border-2 border-slate-900 bg-emerald-400 p-2.5 font-mono text-[12px] font-bold text-slate-900 uppercase transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:bg-emerald-500 hover:shadow-[2px_2px_0_0_var(--theme-border-text-color)] disabled:opacity-50 sm:border-4 sm:p-3 sm:text-sm shadow-[4px_4px_0_0_var(--theme-border-text-color)]">
-                [ CONFIRM_EXECUTION ]
+                      class="flex-1 border-2 border-slate-900 bg-emerald-400 hover:bg-slate-900 hover:text-white p-2.5 font-mono text-[10px] font-black text-slate-900 uppercase transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer disabled:opacity-50">
+                [ CONFIRMAR EJECUCIÓN ]
               </button>
               <button (click)="cancelarAccionPendiente()" [disabled]="isLoading()"
-                      class="flex-1 border-2 border-slate-900 bg-red-400 p-2.5 font-mono text-[12px] font-bold text-white uppercase transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:bg-red-500 hover:shadow-[2px_2px_0_0_var(--theme-border-text-color)] disabled:opacity-50 sm:border-4 sm:p-3 sm:text-sm shadow-[4px_4px_0_0_var(--theme-border-text-color)]">
-                [ ABORT ]
+                      class="flex-1 border-2 border-slate-900 bg-rose-400 hover:bg-slate-900 hover:text-white p-2.5 font-mono text-[10px] font-black text-slate-900 uppercase transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer disabled:opacity-50">
+                [ ABORTAR ]
               </button>
             </div>
           </div>
         </div>
       }
 
+      <!-- Loading / Thinking bubble -->
       @if (isLoading() && !pendingActionSummary()) {
         <div class="flex justify-start">
-          <div class="border-2 border-slate-900 bg-slate-900 p-3 text-white shadow-[4px_4px_0_0_#3b82f6] sm:border-4 sm:p-4 sm:shadow-[6px_6px_0_0_#3b82f6]">
-            <span class="inline-flex items-center gap-2 font-mono text-[12px] font-bold sm:gap-3 sm:text-sm">
-              <span class="flex gap-1">
-                <span class="h-3 w-1 bg-green-400 animate-bounce"></span>
-                <span class="h-3 w-1 bg-green-400 animate-bounce" style="animation-delay: 0.1s"></span>
-                <span class="h-3 w-1 bg-green-400 animate-bounce" style="animation-delay: 0.2s"></span>
+          <div class="border-2 border-slate-900 bg-slate-900 p-3 text-white shadow-[2px_2px_0_0_#0f172a] rounded-none">
+            <span class="inline-flex items-center gap-2.5 font-mono text-[10px] font-black tracking-wider uppercase">
+              <span class="flex gap-1.5">
+                <span class="h-2 w-1.5 bg-green-400 animate-bounce"></span>
+                <span class="h-2 w-1.5 bg-green-400 animate-bounce" style="animation-delay: 0.1s"></span>
+                <span class="h-2 w-1.5 bg-green-400 animate-bounce" style="animation-delay: 0.2s"></span>
               </span>
-              GENERATING_RESPONSE_{{ pendingActionIntent() || 'OPERATIVE' }}...
+              PROCESANDO_CONSULTA_{{ pendingActionIntent() || 'COGNITIVA' }}...
             </span>
           </div>
         </div>
       }
     </div>
 
-    <!-- Input Box -->
-    <div class="flex flex-col gap-3 border-t-2 border-slate-900 bg-slate-100 p-3 sm:border-t-4 sm:p-4 lg:p-6">
-      <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
+    <!-- Input text control area -->
+    <div class="flex flex-col gap-3 border-t-2 border-slate-900 bg-slate-50 p-4 lg:p-6 shrink-0">
+      <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-stretch">
         <div class="relative flex-1">
-          <label for="ai_input" class="absolute left-4 top-1/2 -translate-y-1/2 font-mono text-base font-bold text-blue-600 sm:left-5 sm:text-lg">></label>
+          <label for="ai_input" class="absolute left-4 top-1/2 -translate-y-1/2 font-mono text-xs font-black text-blue-600">></label>
           <input type="text"
                  id="ai_input"
                  [ngModel]="currentMessage()"
                  (ngModelChange)="currentMessage.set($event)"
                  (keyup.enter)="sendMessage()"
                  [disabled]="isLoading() || !!pendingActionSummary()"
-                 placeholder="Escribe una instruccion: estado, urgentes, cuellos de botella..."
-                 class="w-full border-2 border-slate-900 bg-white px-4 py-3 pl-10 font-mono text-[13px] font-bold shadow-[3px_3px_0_0_#cbd5e1] outline-none transition-all focus:border-blue-600 focus:bg-blue-50 focus:shadow-[4px_4px_0_0_#3b82f6] disabled:bg-slate-200 disabled:opacity-50 sm:border-4 sm:py-4 sm:pl-12 sm:text-sm sm:shadow-[4px_4px_0_0_#cbd5e1] sm:focus:shadow-[6px_6px_0_0_#3b82f6]" />
+                 placeholder="Ej: estado mis solicitudes, detectar cuellos de botella..."
+                 class="w-full border-2 border-slate-900 bg-white py-3 pl-8 pr-4 font-mono text-xs font-black shadow-[2px_2px_0_0_#0f172a] outline-none transition-all focus:border-blue-600 focus:bg-blue-50 focus:shadow-[4px_4px_0_0_#0f172a] disabled:bg-slate-200 disabled:opacity-50 rounded-none" />
         </div>
 
         <button
           (click)="sendMessage()"
           [disabled]="isLoading() || !!pendingActionSummary() || !currentMessage().trim()"
-          class="w-full min-w-[130px] border-2 border-slate-900 bg-slate-900 px-5 py-2.5 font-mono text-[12px] font-black tracking-widest text-white shadow-[3px_3px_0_0_#3b82f6] transition-all hover:translate-y-[2px] hover:bg-blue-600 hover:shadow-[2px_2px_0_0_var(--theme-border-text-color)] disabled:opacity-50 sm:w-auto sm:border-4 sm:px-8 sm:py-3 sm:text-sm sm:shadow-[4px_4px_0_0_#3b82f6]">
-          EXECUTE
+          class="w-full min-w-[130px] border-2 border-slate-900 bg-slate-900 px-6 py-3 font-mono text-[10px] font-black tracking-widest text-white shadow-[2px_2px_0_0_#0f172a] transition-all hover:bg-blue-600 hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none disabled:opacity-50 sm:w-auto cursor-pointer uppercase">
+          EJECUTAR
         </button>
       </div>
     </div>

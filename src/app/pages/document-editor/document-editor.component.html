@@ -1,0 +1,779 @@
+<div class="dms-viewport" (mousemove)="onMouseMove($event)">
+  <!-- TOP BAR Header (Modern, clean, project-branded) -->
+  <header class="dms-header">
+    <div class="header-left font-mono" style="display: flex; align-items: center; gap: 16px;">
+      <!-- AI Copilot Trigger -->
+      <button (click)="showAiCopilot.set(!showAiCopilot())" class="ai-trigger-btn" [class.active]="showAiCopilot()"
+        title="Activar Copiloto">
+        <mat-icon fontSet="material-symbols-rounded"
+          [class.animate-pulse]="voiceService.isListening()">smart_toy</mat-icon>
+        <span>COPILOT</span>
+      </button>
+      <div>
+        <div class="doc-title-info">
+          @if (cargando()) {
+          <div class="skeleton title-skeleton"></div>
+          <div class="skeleton meta-skeleton"></div>
+          } @else {
+          <h1>{{ documento()?.nombre }}</h1>
+          <p class="meta-label">
+            MODO: {{ estaBloqueadoPorMi() ? 'EDICIÓN EXCLUSIVA' : 'SÓLO LECTURA' }} • v{{ documento()?.versionActual }}
+          </p>
+          }
+        </div>
+      </div>
+      <!-- Peer Avatars showing who is editing/viewing in real time -->
+      @if (activePeersList().length > 0) {
+      <div class="collab-container">
+        <span class="collab-label">Colaboradores:</span>
+        <div class="avatar-stack">
+          @for (peer of activePeersList(); track peer.username) {
+          <div [title]="peer.username" class="avatar-badge">
+            {{ peer.username.substring(0, 2).toUpperCase() }}
+          </div>
+          }
+        </div>
+      </div>
+      }
+    </div>
+
+    <!-- Right Header actions (Save, Drawers triggers, Close) -->
+    <div class="header-right font-mono" style="display: flex; align-items: center; gap: 8px;">
+
+      <!-- 1. Detalles Trigger -->
+      <button
+        (click)="showInfo.set(!showInfo()); showHistory.set(false); showComments.set(false); showWorkflow.set(false); showCollab.set(false);"
+        [class.active]="showInfo()" class="icon-action-btn" title="Propiedades del documento">
+        <mat-icon fontSet="material-symbols-rounded">info</mat-icon>
+        <span>Detalles</span>
+      </button>
+
+      <!-- 2. Workflow Synergy Trigger -->
+      <button
+        (click)="showWorkflow.set(!showWorkflow()); showInfo.set(false); showHistory.set(false); showComments.set(false); showCollab.set(false);"
+        [class.active]="showWorkflow()" class="icon-action-btn" title="Sinergia con Workflow">
+        <mat-icon fontSet="material-symbols-rounded">account_tree</mat-icon>
+        <span>Workflow</span>
+      </button>
+
+      <!-- 3. Colaboradores Presence Trigger -->
+      <button
+        (click)="showCollab.set(!showCollab()); showInfo.set(false); showHistory.set(false); showComments.set(false); showWorkflow.set(false);"
+        [class.active]="showCollab()" class="icon-action-btn" title="Colaboradores y presencia en tiempo real">
+        <mat-icon fontSet="material-symbols-rounded">people</mat-icon>
+        <span>Equipo</span>
+      </button>
+
+      <!-- 4. Versiones Triggers -->
+      <button
+        (click)="showHistory.set(!showHistory()); showInfo.set(false); showComments.set(false); showWorkflow.set(false); showCollab.set(false);"
+        [class.active]="showHistory()" class="icon-action-btn" title="Historial de Versiones">
+        <mat-icon fontSet="material-symbols-rounded">history</mat-icon>
+        <span>Versiones</span>
+      </button>
+
+      <!-- 5. Chat Trigger -->
+      <button
+        (click)="showComments.set(!showComments()); showInfo.set(false); showHistory.set(false); showWorkflow.set(false); showCollab.set(false);"
+        [class.active]="showComments()" class="icon-action-btn" title="Chat y Foro del Documento">
+        <mat-icon fontSet="material-symbols-rounded">forum</mat-icon>
+        <span>Chat</span>
+        @if (comments().length > 0) {
+        <span class="chat-badge">{{ comments().length }}</span>
+        }
+      </button>
+
+      <span class="divider"></span>
+
+      @if (!cargando() && estaBloqueadoPorMi()) {
+      <button (click)="guardarBorrador()" [disabled]="guardando()" class="dms-btn secondary">
+        @if (guardando()) {
+        <span class="spinner-inline"></span>
+        <span>Guardando...</span>
+        } @else {
+        <mat-icon fontSet="material-symbols-rounded">save</mat-icon>
+        <span>Guardar</span>
+        }
+      </button>
+      <button (click)="abrirModalSnapshot()" class="dms-btn primary">
+        <mat-icon fontSet="material-symbols-rounded">publish</mat-icon>
+        <span>Publicar Snapshot</span>
+      </button>
+      }
+
+      <button (click)="salir()" class="dms-btn danger-outline">
+        <mat-icon fontSet="material-symbols-rounded">close</mat-icon>
+        <span>Cerrar</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- DRAWER 0: AI COPILOT (LEFT) -->
+  <aside class="dms-drawer left-drawer font-mono" [class.drawer-open]="showAiCopilot()">
+    <div class="drawer-header">
+      <div class="drawer-header-title">
+        <mat-icon fontSet="material-symbols-rounded" style="color: #6b21a8;">smart_toy</mat-icon>
+        <h2>Asistente</h2>
+      </div>
+      <button (click)="showAiCopilot.set(false)" class="close-drawer-btn">
+        <mat-icon fontSet="material-symbols-rounded">close</mat-icon>
+      </button>
+    </div>
+
+    <div class="drawer-body font-mono"
+      style="display: flex; flex-direction: column; height: calc(100% - 64px); padding: 12px; box-sizing: border-box; overflow: hidden;">
+      <!-- Chat history list -->
+      <div class="ai-chat-area"
+        style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; padding-right: 4px;">
+        @for (msg of aiMessages(); track $index) {
+        <div class="ai-msg-card animate-fade-in" [ngClass]="msg.sender === 'user' ? 'user-msg' : 'assistant-msg'"
+          style="border: 2px solid #0f172a; padding: 10px; box-shadow: 2px 2px 0 0 #0f172a; position: relative;"
+          [style.background-color]="msg.sender === 'user' ? '#eff6ff' : '#ffffff'">
+
+          <div class="ai-msg-header"
+            style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 9px; font-weight: 900; text-transform: uppercase; color: #475569;">
+            <div style="display: flex; align-items: center; gap: 4px;">
+              <mat-icon fontSet="material-symbols-rounded"
+                style="font-size: 12px; width: 12px; height: 12px; line-height: 12px;"
+                [style.color]="msg.sender === 'user' ? '#2563eb' : '#7c3aed'">
+                {{ msg.sender === 'user' ? 'person' : 'smart_toy' }}
+              </mat-icon>
+              <span>{{ msg.sender === 'user' ? 'Tú (Redactor)' : 'Copiloto Gemini' }}</span>
+            </div>
+            <span>{{ msg.timestamp | date:'HH:mm:ss' }}</span>
+          </div>
+
+          <!-- Message content -->
+          <div class="ai-msg-body" style="font-size: 11px; line-height: 1.45; overflow-wrap: break-word;"
+            [innerHTML]="msg.text"></div>
+
+          <!-- Context Actions for AI generated content -->
+          @if (msg.sender === 'assistant' && !msg.loading) {
+          <div class="ai-msg-actions"
+            style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px dashed #cbd5e1; padding-top: 6px;">
+            <button (click)="insertHtmlAtCursor(msg.text)" class="ai-action-sub-btn"
+              style="background: #f0fdf4; border: 1.5px solid #0f172a; color: #15803d; font-size: 8px; font-weight: 900; text-transform: uppercase; padding: 3px 5px; cursor: pointer; box-shadow: 1px 1px 0 0 #0f172a; transition: all 100ms ease; display: inline-flex; align-items: center; gap: 2px;"
+              title="Insertar en la posición actual del cursor">
+              <mat-icon fontSet="material-symbols-rounded"
+                style="font-size: 9px; width: 9px; height: 9px; line-height: 9px;">arrow_forward</mat-icon>
+              Insertar
+            </button>
+            <button (click)="replaceDocumentWithHtml(msg.text)" class="ai-action-sub-btn"
+              style="background: #fffbeb; border: 1.5px solid #0f172a; color: #b45309; font-size: 8px; font-weight: 900; text-transform: uppercase; padding: 3px 5px; cursor: pointer; box-shadow: 1px 1px 0 0 #0f172a; display: inline-flex; align-items: center; gap: 2px;"
+              title="Reemplazar todo el lienzo con este texto">
+              <mat-icon fontSet="material-symbols-rounded"
+                style="font-size: 9px; width: 9px; height: 9px; line-height: 9px;">find_replace</mat-icon>
+              Reemplazar
+            </button>
+            <button (click)="copyToClipboard(msg.text)" class="ai-action-sub-btn"
+              style="background: #f8fafc; border: 1.5px solid #0f172a; color: #475569; font-size: 8px; font-weight: 900; text-transform: uppercase; padding: 3px 5px; cursor: pointer; box-shadow: 1px 1px 0 0 #0f172a; display: inline-flex; align-items: center; gap: 2px;">
+              <mat-icon fontSet="material-symbols-rounded"
+                style="font-size: 9px; width: 9px; height: 9px; line-height: 9px;">content_copy</mat-icon>
+              Copiar
+            </button>
+          </div>
+          }
+        </div>
+        }
+
+        <!-- Live Transcript Preview -->
+        @if (voiceService.isListening() || voiceService.transcript() || voiceService.getInterim()) {
+        <div class="ai-transcript-box animate-fade-in"
+          style="border: 2px dashed #7c3aed; background: #faf5ff; padding: 10px; box-shadow: 2px 2px 0 0 #7c3aed;">
+          <p class="ai-transcript-header"
+            style="color: #7c3aed; display: flex; align-items: center; gap: 4px; font-weight: 900; font-size: 9px; text-transform: uppercase; margin: 0 0 4px 0;">
+            <mat-icon fontSet="material-symbols-rounded" [class.animate-pulse]="voiceService.isListening()"
+              style="font-size: 12px; width: 12px; height: 12px; line-height: 12px;">mic</mat-icon> Dictado Activo
+          </p>
+          <p class="ai-transcript-text" style="font-size: 10px; margin: 0; line-height: 1.4;">
+            {{ voiceService.transcript() }}
+            <span class="ai-transcript-interim" style="color: #a855f7; font-style: italic;">{{ voiceService.getInterim()
+              }}</span>
+          </p>
+        </div>
+        }
+      </div>
+
+      <!-- Quick Actions -->
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; flex-shrink: 0;">
+        <button class="ai-quick-btn"
+          (click)="askAi('Genera un resumen ejecutivo de este documento considerando su etapa actual de workflow.')">Resumir
+          Doc</button>
+        <button class="ai-quick-btn"
+          (click)="askAi('Corrige la ortografía de mi texto y mejora su redacción.')">Corregir</button>
+        <button class="ai-quick-btn"
+          (click)="askAi('Crea una tabla con las tareas clave y responsables de este proceso.')">Tabla Tareas</button>
+        <button class="ai-quick-btn"
+          (click)="askAi('Genera un diagrama de flujo en imagen representando el flujo actual.')">Diagrama
+          Flujo</button>
+      </div>
+
+      <!-- Input Area -->
+      <div class="ai-input-area" style="border-top: 2px solid #0f172a; padding-top: 8px; flex-shrink: 0;">
+        <textarea #aiInput class="ai-textarea" placeholder="Pídele al Asistente de IA (ej: 'Inserta una tabla...')"
+          style="width: 100%; height: 52px; font-size: 11px; padding: 6px; border: 2px solid #0f172a; outline: none; resize: none; font-family: monospace; box-sizing: border-box;"
+          (keyup.enter)="$event.preventDefault(); askAi(aiInput.value); aiInput.value = ''; voiceService.clear();"></textarea>
+
+        <div class="ai-btn-row"
+          style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+          <button (click)="voiceService.isListening() ? voiceService.stop() : voiceService.start()" class="ai-speak-btn"
+            [ngClass]="voiceService.isListening() ? 'listening' : 'idle'">
+            <mat-icon fontSet="material-symbols-rounded">{{ voiceService.isListening() ? 'mic_off' : 'mic' }}</mat-icon>
+            {{ voiceService.isListening() ? 'Detener' : 'Hablar' }}
+          </button>
+
+          <button (click)="askAi(aiInput.value); aiInput.value = ''; voiceService.clear();" class="ai-send-btn">
+            <mat-icon fontSet="material-symbols-rounded">send</mat-icon>
+            Enviar
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- DRAWER 1: DETALLES BÁSICOS -->
+  <aside class="dms-drawer right-drawer font-mono" [class.drawer-open]="showInfo()">
+    <div class="drawer-header">
+      <div class="drawer-header-title">
+        <mat-icon fontSet="material-symbols-rounded">info</mat-icon>
+        <h2>Propiedades del Documento</h2>
+      </div>
+      <button (click)="showInfo.set(false)" class="close-drawer-btn">
+        <mat-icon fontSet="material-symbols-rounded">close</mat-icon>
+      </button>
+    </div>
+
+    <div class="drawer-body font-mono" style="gap: 2rem; padding: 2rem 1.5rem;">
+      <!-- Block 1: Detalles Básicos -->
+      <div class="space-y-4">
+        <span class="stat-label block border-b border-slate-200 pb-1.5"
+          style="font-size: 0.7rem; letter-spacing: 0.1em; font-weight: 800;">Detalles del Archivo</span>
+
+        <div class="popover-stat-item">
+          <span class="stat-label">Tipo de Archivo</span>
+          <span class="stat-val text-slate-900">Edición Colaborativa</span>
+        </div>
+        <div class="popover-stat-item">
+          <span class="stat-label">Creador Original</span>
+          <span class="stat-val font-black">{{ documento()?.creadoPor }}</span>
+        </div>
+        <div class="popover-stat-item">
+          <span class="stat-label">Fecha de Creación</span>
+          <span class="stat-val">{{ documento()?.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+        <div class="popover-stat-item">
+          <span class="stat-label">Última Modificación</span>
+          <span class="stat-val">{{ documento()?.fechaActualizacion | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+      </div>
+
+      <!-- Block 2: Anexos / Relacionados -->
+      <div class="space-y-4">
+        <span class="stat-label block border-b border-slate-200 pb-1.5"
+          style="font-size: 0.7rem; letter-spacing: 0.1em; font-weight: 800;">Documentos Relacionados</span>
+
+        <div class="associated-docs-list" style="gap: 0.5rem;">
+          @if (associatedDocs().length === 0) {
+          <span class="empty-docs-text">No hay otros documentos anexados a esta etapa o solicitud.</span>
+          } @else {
+          @for (other of associatedDocs(); track other.id) {
+          <a [routerLink]="['/documentos/editar', other.id]" (click)="showInfo.set(false)" class="associated-doc-link">
+            <mat-icon fontSet="material-symbols-rounded">description</mat-icon>
+            <div class="doc-link-details font-mono">
+              <strong>{{ other.nombre }}</strong>
+              <span>v{{ other.versionActual }}</span>
+            </div>
+          </a>
+          }
+          }
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- DRAWER 2: WORKFLOW SYNERGY -->
+  <aside class="dms-drawer right-drawer font-mono" [class.drawer-open]="showWorkflow()">
+    <div class="drawer-header">
+      <div class="drawer-header-title">
+        <mat-icon fontSet="material-symbols-rounded">account_tree</mat-icon>
+        <h2>Sinergia con Workflow</h2>
+      </div>
+      <button (click)="showWorkflow.set(false)" class="close-drawer-btn">
+        <mat-icon fontSet="material-symbols-rounded">close</mat-icon>
+      </button>
+    </div>
+
+    <div class="drawer-body font-mono" style="gap: 2rem; padding: 2rem 1.5rem;">
+      <div class="space-y-4">
+        <span class="stat-label block border-b border-slate-200 pb-1.5"
+          style="font-size: 0.7rem; letter-spacing: 0.1em; font-weight: 800;">Vínculo del Proceso</span>
+
+        @if (documento()?.solicitudId && esEtapaBpmn(documento()!.solicitudId)) {
+        <div class="popover-stat-item compact">
+          <span class="stat-label">Etapa del Diagrama</span>
+          <span class="stat-val bpmn-badge-step">{{ nombreEtapaBpmn() }}</span>
+        </div>
+
+        <div class="wf-requests-subset pt-2">
+          <span class="stat-label block mb-2" style="font-size: 0.6rem; color: #64748b;">
+            Solicitudes activas en esta etapa ({{ workflowsEnEtapa().length }})
+          </span>
+          <div class="wf-requests-list" style="gap: 0.5rem;">
+            @if (workflowsEnEtapa().length === 0) {
+            <span class="empty-docs-text">No hay solicitudes físicas procesándose en esta etapa actualmente.</span>
+            } @else {
+            @for (wf of workflowsEnEtapa(); track wf.id) {
+            <a [routerLink]="['/detalle', wf.id]" target="_blank" class="associated-doc-link wf-request-link">
+              <mat-icon fontSet="material-symbols-rounded" class="text-teal-600">assignment</mat-icon>
+              <div class="doc-link-details">
+                <strong>{{ wf.codigoSeguimiento }}</strong>
+                <span class="title-truncate">{{ wf.titulo }}</span>
+              </div>
+              <span class="wf-mini-badge" [class]="wf.prioridad?.toLowerCase()">{{ wf.prioridad }}</span>
+            </a>
+            }
+            }
+          </div>
+        </div>
+        } @else if (solicitudFisica()) {
+        <div class="wf-physical-request-details space-y-4">
+          <div class="popover-stat-item compact" style="padding-bottom: 0.25rem;">
+            <span class="stat-label">Tipo de Enlace</span>
+            <span class="stat-val bpmn-badge-step" style="background-color: #0d9488; color: white;">Expediente
+              Único</span>
+          </div>
+
+          <a [routerLink]="['/detalle', solicitudFisica()!.id]" target="_blank"
+            class="associated-doc-link wf-request-link" style="display: flex;">
+            <mat-icon fontSet="material-symbols-rounded" class="text-teal-600">folder_open</mat-icon>
+            <div class="doc-link-details">
+              <strong>{{ solicitudFisica()!.codigoSeguimiento }}</strong>
+              <span class="title-truncate font-black">{{ solicitudFisica()!.titulo }}</span>
+            </div>
+            <span class="wf-mini-badge" [class]="solicitudFisica()!.prioridad?.toLowerCase()">{{
+              solicitudFisica()!.prioridad }}</span>
+          </a>
+
+          <div class="popover-stat-item compact">
+            <span class="stat-label">Estado Solicitud</span>
+            <span class="stat-val font-black">{{ solicitudFisica()!.estado }}</span>
+          </div>
+          <div class="popover-stat-item compact">
+            <span class="stat-label">Área / Depto</span>
+            <span class="stat-val">{{ solicitudFisica()!.departamentoActual }}</span>
+          </div>
+          @if (solicitudFisica()!.usuarioAsignado) {
+          <div class="popover-stat-item compact">
+            <span class="stat-label">Asignado a</span>
+            <span class="stat-val font-black text-teal-700">{{ solicitudFisica()!.usuarioAsignado }}</span>
+          </div>
+          }
+        </div>
+        } @else {
+        <span class="empty-docs-text">Este documento no se encuentra vinculado a ninguna etapa de proceso o solicitud
+          física.</span>
+        }
+      </div>
+    </div>
+  </aside>
+
+  <!-- DRAWER 3: EQUIPO Y COLABORADORES -->
+  <aside class="dms-drawer right-drawer font-mono" [class.drawer-open]="showCollab()">
+    <div class="drawer-header">
+      <div class="drawer-header-title">
+        <mat-icon fontSet="material-symbols-rounded">people</mat-icon>
+        <h2>Equipo de Colaboración</h2>
+      </div>
+      <button (click)="showCollab.set(false)" class="close-drawer-btn">
+        <mat-icon fontSet="material-symbols-rounded">close</mat-icon>
+      </button>
+    </div>
+
+    <div class="drawer-body font-mono" style="gap: 2rem; padding: 2rem 1.5rem;">
+      <div class="space-y-4">
+        <span class="stat-label block border-b border-slate-200 pb-1.5"
+          style="font-size: 0.7rem; letter-spacing: 0.1em; font-weight: 800;">Miembros y Roles</span>
+
+        <div class="collab-details-list" style="gap: 0.75rem;">
+          <div class="collab-detail-row">
+            <div class="collab-avatar-circle creator">{{ (documento()?.creadoPor || 'US').substring(0, 2).toUpperCase()
+              }}</div>
+            <div class="collab-name-info font-mono">
+              <span class="collab-name">{{ documento()?.creadoPor }}</span>
+              <span class="collab-role-desc">Autor Original</span>
+            </div>
+          </div>
+          @if (documento()?.bloqueadoPor) {
+          <div class="collab-detail-row">
+            <div class="collab-avatar-circle editor">{{ (documento()?.bloqueadoPor || 'ED').substring(0,
+              2).toUpperCase() }}</div>
+            <div class="collab-name-info font-mono">
+              <span class="collab-name">{{ documento()?.bloqueadoPor }}</span>
+              <span class="collab-role-desc">Editor Activo (Bloqueo)</span>
+            </div>
+          </div>
+          }
+          @if (activePeersList().length > 0) {
+          <div class="collab-peers-online pt-4 border-t border-slate-100">
+            <span class="stat-label block mb-2">Leyendo / Colaborando ahora:</span>
+            <div class="flex flex-wrap gap-2">
+              @for (peer of activePeersList(); track peer.username) {
+              <span class="peer-pill-online">
+                <span class="online-pulse-dot"></span>
+                {{ peer.username }}
+              </span>
+              }
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Canvas Area -->
+  <div class="workspace-main-canvas animate-fade-in">
+
+    <!-- Lock warning alert banner -->
+    @if (!cargando() && !estaBloqueadoPorMi()) {
+    <div class="locked-warning font-mono">
+      <mat-icon fontSet="material-symbols-rounded">lock</mat-icon>
+      <span>Modo de lectura. El archivo está bloqueado en edición por <strong>{{ documento()?.bloqueadoPor
+          }}</strong>.</span>
+    </div>
+    }
+
+    <!-- ═══════ FORMATTING TOOLBAR ═══════ -->
+    @if (!cargando() && estaBloqueadoPorMi()) {
+    <div class="editor-toolbar font-mono">
+      <!-- Text Style Group -->
+      <div class="toolbar-group">
+        <button class="toolbar-btn" [class.is-active]="editor.isActive('bold')"
+          (click)="editor.chain().focus().toggleBold().run()" title="Negrita (Ctrl+B)">
+          <mat-icon fontSet="material-symbols-rounded">format_bold</mat-icon>
+        </button>
+        <button class="toolbar-btn" [class.is-active]="editor.isActive('italic')"
+          (click)="editor.chain().focus().toggleItalic().run()" title="Cursiva (Ctrl+I)">
+          <mat-icon fontSet="material-symbols-rounded">format_italic</mat-icon>
+        </button>
+        <button class="toolbar-btn" [class.is-active]="editor.isActive('strike')"
+          (click)="editor.chain().focus().toggleStrike().run()" title="Tachado">
+          <mat-icon fontSet="material-symbols-rounded">strikethrough_s</mat-icon>
+        </button>
+        <button class="toolbar-btn" [class.is-active]="editor.isActive('code')"
+          (click)="editor.chain().focus().toggleCode().run()" title="Código inline">
+          <mat-icon fontSet="material-symbols-rounded">code</mat-icon>
+        </button>
+      </div>
+
+      <span class="toolbar-divider"></span>
+
+      <!-- Heading Group -->
+      <div class="toolbar-group">
+        <button class="toolbar-btn" [class.is-active]="editor.isActive('heading', { level: 1 })"
+          (click)="editor.chain().focus().toggleHeading({ level: 1 }).run()" title="Título 1">
+          H1
+        </button>
+        <button class="toolbar-btn" [class.is-active]="editor.isActive('heading', { level: 2 })"
+          (click)="editor.chain().focus().toggleHeading({ level: 2 }).run()" title="Título 2">
+          H2
+        </button>
+        <button class="toolbar-btn" [class.is-active]="editor.isActive('heading', { level: 3 })"
+          (click)="editor.chain().focus().toggleHeading({ level: 3 }).run()" title="Título 3">
+          H3
+        </button>
+        <button class="toolbar-btn" [class.is-active]="editor.isActive('paragraph')"
+          (click)="editor.chain().focus().setParagraph().run()" title="Párrafo Normal">
+          <mat-icon fontSet="material-symbols-rounded">notes</mat-icon>
+        </button>
+      </div>
+
+      <span class="toolbar-divider"></span>
+
+      <!-- List Group -->
+      <div class="toolbar-group">
+        <button class="toolbar-btn" [class.is-active]="editor.isActive('bulletList')"
+          (click)="editor.chain().focus().toggleBulletList().run()" title="Lista con viñetas">
+          <mat-icon fontSet="material-symbols-rounded">format_list_bulleted</mat-icon>
+        </button>
+        <button class="toolbar-btn" [class.is-active]="editor.isActive('orderedList')"
+          (click)="editor.chain().focus().toggleOrderedList().run()" title="Lista numerada">
+          <mat-icon fontSet="material-symbols-rounded">format_list_numbered</mat-icon>
+        </button>
+        <button class="toolbar-btn" [class.is-active]="editor.isActive('blockquote')"
+          (click)="editor.chain().focus().toggleBlockquote().run()" title="Cita">
+          <mat-icon fontSet="material-symbols-rounded">format_quote</mat-icon>
+        </button>
+        <button class="toolbar-btn" (click)="editor.chain().focus().setHorizontalRule().run()" title="Línea divisora">
+          <mat-icon fontSet="material-symbols-rounded">horizontal_rule</mat-icon>
+        </button>
+      </div>
+
+      <span class="toolbar-divider"></span>
+
+      <!-- Table & Media Group -->
+      <div class="toolbar-group">
+        <button class="toolbar-btn" (click)="insertarTabla()" title="Insertar Tabla 3x3">
+          <mat-icon fontSet="material-symbols-rounded">table_chart</mat-icon>
+        </button>
+        @if (editor.isActive('table')) {
+        <button class="toolbar-btn" (click)="editor.chain().focus().addColumnAfter().run()" title="Añadir Columna">
+          <mat-icon fontSet="material-symbols-rounded">add_column_right</mat-icon>
+        </button>
+        <button class="toolbar-btn" (click)="editor.chain().focus().addRowAfter().run()" title="Añadir Fila">
+          <mat-icon fontSet="material-symbols-rounded">add_row_below</mat-icon>
+        </button>
+        <button class="toolbar-btn danger-btn" (click)="editor.chain().focus().deleteTable().run()"
+          title="Eliminar Tabla">
+          <mat-icon fontSet="material-symbols-rounded">delete</mat-icon>
+        </button>
+        }
+      </div>
+
+      <span class="toolbar-divider"></span>
+
+      <!-- Undo/Redo -->
+      <div class="toolbar-group">
+        <button class="toolbar-btn" (click)="editor.chain().focus().undo().run()" [disabled]="!editor.can().undo()"
+          title="Deshacer (Ctrl+Z)">
+          <mat-icon fontSet="material-symbols-rounded">undo</mat-icon>
+        </button>
+        <button class="toolbar-btn" (click)="editor.chain().focus().redo().run()" [disabled]="!editor.can().redo()"
+          title="Rehacer (Ctrl+Shift+Z)">
+          <mat-icon fontSet="material-symbols-rounded">redo</mat-icon>
+        </button>
+      </div>
+    </div>
+    }
+
+    <!-- Clean Editor Sheet Paper -->
+    <main class="medium-sheet" [class.has-toolbar]="!cargando() && estaBloqueadoPorMi()">
+      @if (cargando()) {
+      <div class="canvas-loading font-mono"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; flex: 1;">
+        <span class="spinner-inline" style="width: 2rem; height: 2rem; border-width: 3px;"></span>
+        <p class="font-black uppercase tracking-wider text-xs text-slate-500">CARGANDO CONTENIDO...</p>
+      </div>
+      } @else {
+      <!-- Document Header inside the sheet -->
+      <div class="sheet-header">
+        <span class="sheet-eyebrow font-mono">DMS EDITOR</span>
+        @if (estaBloqueadoPorMi() || id === 'nuevo') {
+        <input type="text" class="editable-doc-title" [ngModel]="documento()?.nombre"
+          (ngModelChange)="updateDocName($event)" placeholder="Nombre del documento...">
+        <input type="text" class="editable-doc-desc" [ngModel]="documento()?.descripcion"
+          (ngModelChange)="updateDocDesc($event)" placeholder="Añade una descripción (opcional)...">
+        } @else {
+        <h2>{{ documento()?.nombre }}</h2>
+        <p class="sheet-desc">{{ documento()?.descripcion || 'Sin descripción disponible.' }}</p>
+        }
+      </div>
+
+      <!-- TipTap Editor -->
+      <tiptap-editor [editor]="editor" [class.editor-readonly]="!estaBloqueadoPorMi()"
+        class="tiptap-container"></tiptap-editor>
+
+      <!-- Document utilities / statistics bar -->
+      <div class="sheet-footer-utilities font-mono">
+        <div class="utilities-left">
+          @if (estaBloqueadoPorMi()) {
+          <button (click)="limpiarLienzo()" class="util-action-btn danger" title="Limpiar todo el texto">
+            <mat-icon fontSet="material-symbols-rounded">delete_sweep</mat-icon>
+            <span>Limpiar</span>
+          </button>
+          }
+          <button (click)="descargarHtml()" class="util-action-btn" title="Descargar como HTML">
+            <mat-icon fontSet="material-symbols-rounded">download</mat-icon>
+            <span>HTML</span>
+          </button>
+          <button (click)="descargarTxt()" class="util-action-btn" title="Descargar como texto plano">
+            <mat-icon fontSet="material-symbols-rounded">text_snippet</mat-icon>
+            <span>TXT</span>
+          </button>
+        </div>
+
+        <div class="utilities-right">
+          <span class="stat-badge">
+            <mat-icon fontSet="material-symbols-rounded"
+              style="font-size:0.75rem;width:0.75rem;height:0.75rem;">article</mat-icon>
+            {{ wordCount() }} palabras
+          </span>
+          <span class="stat-badge">{{ charCount() }} caracteres</span>
+          <span class="stat-badge">Pág. {{ currentPage() }} de {{ totalPages() }}</span>
+        </div>
+      </div>
+      }
+    </main>
+  </div>
+
+  <!-- DRAWER: HISTORIAL DE SNAPSHOTS -->
+  <aside class="dms-drawer right-drawer font-mono" [class.drawer-open]="showHistory()">
+    <div class="drawer-header">
+      <div class="drawer-header-title">
+        <mat-icon fontSet="material-symbols-rounded">history</mat-icon>
+        <h2>Historial de Snapshots</h2>
+      </div>
+      <button (click)="showHistory.set(false)" class="close-drawer-btn">
+        <mat-icon fontSet="material-symbols-rounded">close</mat-icon>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <p class="drawer-info-text">
+        Puntos de control inmutables del documento. Puedes previsualizar o restaurar snapshots anteriores.
+      </p>
+
+      <div class="snapshots-list">
+        @if (!documento()?.versiones || documento()?.versiones?.length === 0) {
+        <div class="empty-drawer-state">
+          No hay snapshots registrados. Publica una nueva versión arriba para iniciar el historial.
+        </div>
+        } @else {
+        @for (version of documento()?.versiones; track version.version) {
+        <div class="snapshot-card">
+          <div class="snapshot-card-header">
+            <span class="snapshot-version-badge">v{{ version.version }}</span>
+            <span class="snapshot-time font-bold">{{ version.fechaSubida | date:'dd/MM/yyyy HH:mm' }}</span>
+          </div>
+          <p class="snapshot-comment">"{{ version.comentarioCambio || 'Sin comentario de cambio' }}"</p>
+          <div class="snapshot-meta">
+            <span>Autor: <strong>{{ version.subidoPor }}</strong></span>
+          </div>
+
+          <div class="snapshot-card-actions">
+            <button (click)="previewVersion.set(version)" class="snapshot-btn-secondary">
+              <mat-icon fontSet="material-symbols-rounded">visibility</mat-icon>
+              <span>Ver Contenido</span>
+            </button>
+            @if (estaBloqueadoPorMi()) {
+            <button (click)="restaurarVersion(version)" class="snapshot-btn-primary">
+              <mat-icon fontSet="material-symbols-rounded">history</mat-icon>
+              <span>Restaurar</span>
+            </button>
+            }
+          </div>
+        </div>
+        }
+        }
+      </div>
+    </div>
+  </aside>
+
+  <!-- DRAWER: REAL-TIME DISCUSSION FORUM -->
+  <aside class="dms-drawer right-drawer font-mono" [class.drawer-open]="showComments()">
+    <div class="drawer-header">
+      <div class="drawer-header-title">
+        <mat-icon fontSet="material-symbols-rounded">forum</mat-icon>
+        <h2>Foro de Discusión</h2>
+      </div>
+      <button (click)="showComments.set(false)" class="close-drawer-btn">
+        <mat-icon fontSet="material-symbols-rounded">close</mat-icon>
+      </button>
+    </div>
+
+    <div class="drawer-body chat-drawer-body">
+      <p class="drawer-info-text">
+        Chat en vivo del documento. Tus comentarios se transmitirán instantáneamente a todos los colaboradores activos.
+      </p>
+
+      <!-- Message History List -->
+      <div class="chat-messages-container" #chatContainer>
+        @if (comments().length === 0) {
+        <div class="empty-drawer-state" style="margin-top: 40px;">
+          El foro está vacío. Envía tu primera consulta o comentario a continuación.
+        </div>
+        } @else {
+        @for (comment of comments(); track comment.id) {
+        <div class="chat-message-item">
+          <div class="chat-avatar">
+            {{ comment.avatar }}
+          </div>
+          <div class="chat-bubble font-mono">
+            <div class="chat-bubble-header">
+              <strong>{{ comment.author }}</strong>
+              <span>{{ comment.timestamp | date:'HH:mm' }}</span>
+            </div>
+            <p>{{ comment.text }}</p>
+          </div>
+        </div>
+        }
+        }
+      </div>
+
+      <!-- Chat text input -->
+      <div class="chat-input-bar">
+        <input type="text" [(ngModel)]="newCommentText" (keyup.enter)="submitComment()"
+          placeholder="Escribe una observación..." class="chat-text-input" />
+        <button (click)="submitComment()" class="chat-send-btn">
+          <mat-icon fontSet="material-symbols-rounded">send</mat-icon>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MODAL: SNAPSHOT CREATION COMMENT -->
+  @if (modalSnapshot()) {
+  <div class="fixed-overlay modal-open">
+    <div class="modal-box font-mono">
+      <h3>Publicar Snapshot de Versión</h3>
+      <p class="modal-intro">Congela el borrador actual como una versión permanente de auditoría disponible para todos
+        los miembros de tu departamento.</p>
+
+      <div class="modal-inputs">
+        <div class="input-group">
+          <label>Descripción del Cambio</label>
+          <input type="text" [(ngModel)]="comentarioSnapshot" placeholder="Ej. Redacción final del Anexo técnico A..."
+            class="modal-text-input" />
+        </div>
+
+        <div class="modal-actions">
+          <button (click)="cerrarModalSnapshot()" class="modal-btn secondary">
+            CANCELAR
+          </button>
+          <button (click)="confirmarSnapshot()" [disabled]="!comentarioSnapshot.trim() || publicandoSnapshot()"
+            class="modal-btn primary">
+            {{ publicandoSnapshot() ? 'PUBLICANDO...' : 'PUBLICAR SNAP' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- MODAL: HISTORICAL SNAPSHOT PREVIEW -->
+  @if (previewVersion(); as pv) {
+  <div class="fixed-overlay modal-open">
+    <div class="modal-box widescreen-modal font-mono">
+      <div class="preview-modal-header">
+        <div class="preview-header-details">
+          <h3>
+            <span class="preview-version-tag">v{{ pv.version }}</span>
+            <span>Previsualización de Snapshot</span>
+          </h3>
+          <span class="preview-meta">Publicado el {{ pv.fechaSubida | date:'dd/MM/yyyy HH:mm' }} por {{ pv.subidoPor
+            }}</span>
+        </div>
+        <button (click)="previewVersion.set(null)" class="close-preview-btn">
+          <mat-icon fontSet="material-symbols-rounded">close</mat-icon>
+        </button>
+      </div>
+
+      <div class="preview-modal-body">
+        {{ pv.contenidoColaborativoSnapshot || 'Esta versión no contiene texto.' }}
+      </div>
+
+      <div class="preview-modal-actions">
+        <button (click)="previewVersion.set(null)" class="modal-btn secondary">
+          Cerrar Previsualización
+        </button>
+        @if (estaBloqueadoPorMi()) {
+        <button (click)="restaurarVersion(pv)" class="modal-btn primary-action">
+          <mat-icon fontSet="material-symbols-rounded">history</mat-icon>
+          <span>Restaurar esta Versión</span>
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+  }
+</div>

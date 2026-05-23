@@ -185,12 +185,13 @@ interface NodeTransitionAction {
   encapsulation: ViewEncapsulation.None,
   imports: [RouterLink, NgClass, AiCopilotComponent, FormsModule],
   styles: [`
-    app-workflow-map {
+    app-workflow-map, :host {
       display: flex;
-      flex: 1;
       flex-direction: column;
-      min-height: 0;
+      height: calc(100vh - 3.75rem);
+      height: calc(100dvh - 3.75rem);
       width: 100%;
+      overflow: hidden;
     }
 
     /* ── Root fills viewport below app header ── */
@@ -563,8 +564,8 @@ interface NodeTransitionAction {
         <aside class="wf-map-sidebar bg-white shadow-[-8px_0_15px_rgba(0,0,0,0.1)] md:shadow-none"
                [ngClass]="showMobileSidebar() ? 'flex absolute md:relative right-0 top-0 bottom-0 h-full' : 'hidden md:flex'">
           <!-- Main Header -->
-          <div class="wf-sidebar-main-header px-4 py-3 border-b-2 border-slate-900 bg-slate-900 flex items-center justify-between shrink-0">
-            <span class="text-[12px] font-mono font-black uppercase tracking-widest text-emerald-400">PANEL DE CONTROL</span>
+          <div class="wf-sidebar-main-header px-4 py-3.5 border-b-2 border-slate-900 bg-white flex items-center justify-between shrink-0">
+            <span class="text-[12px] font-mono font-black uppercase tracking-wider text-slate-900">PANEL DE CONTROL</span>
           </div>
 
           <!-- Compact KPIs -->
@@ -669,18 +670,6 @@ interface NodeTransitionAction {
                     </div>
                   </div>
                 }
-
-                <!-- RESUMEN POR CALLE (LISTA) -->
-                <div class="wf-lane-list-header p-3 shrink-0 border-b border-slate-200 bg-slate-100 flex items-center justify-between sticky top-0 z-0 shadow-sm">
-                  <span class="text-[10px] font-mono font-black uppercase tracking-widest text-slate-700">LISTADO DE CALLES</span>
-                </div>
-                
-                <div class="wf-lane-search-header px-3 py-2 border-b-2 border-slate-900 bg-white shrink-0 sticky top-[45px] z-0 shadow-sm">
-                  <div class="relative">
-                    <input type="text" [ngModel]="laneSearchQuery()" (ngModelChange)="laneSearchQuery.set($event)" placeholder="Buscar departamento..." class="w-full border-2 border-slate-900 bg-slate-50 px-3 py-1.5 text-[10px] font-mono font-bold outline-none focus:bg-white focus:ring-2 focus:ring-emerald-500 transition-all placeholder:text-slate-400">
-                    <span class="wf-lane-search-icon absolute right-2 top-1.5 text-[10px]">🔍</span>
-                  </div>
-                </div>
 
                 <div class="flex-1 overflow-y-auto bg-slate-50">
                   @for (lane of filteredLanes(); track lane.departamento) {

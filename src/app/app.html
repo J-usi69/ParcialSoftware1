@@ -1,234 +1,254 @@
-<div class="flex flex-col bg-white font-sans text-slate-900 selection:bg-blue-600 selection:text-white relative"
-     [class]="isFullBleedRoute() ? 'h-screen overflow-hidden' : 'min-h-screen'">
+<div class="app-shell relative min-h-screen overflow-hidden text-slate-900 selection:bg-slate-900 selection:text-white">
   @if (authService.currentUser(); as user) {
-    <!-- Cyberpunk minimalist header — mobile-optimized -->
-    <header class="shrink-0 sticky top-0 z-40 border-b-2 border-slate-900 bg-white">
-      <div class="mx-auto flex h-14 items-center justify-between px-3 sm:px-4 lg:px-12 gap-2">
-        <!-- Logo + Title -->
-        <div class="flex items-center gap-2 sm:gap-4 shrink-0">
-          <div class="flex h-8 w-8 items-center justify-center border-2 border-slate-900 bg-slate-900 text-white shadow-[2px_2px_0_0_#3b82f6]">
-            <span class="text-xs font-mono font-bold tracking-tighter">WF</span>
-          </div>
-          <div class="flex flex-col">
-            <h1 class="text-[10px] sm:text-xs font-black uppercase tracking-widest text-slate-900 relative">
-              WORKFLOW.SYS <span class="absolute -right-3 top-0 h-1.5 w-1.5 bg-blue-600"></span>
-            </h1>
-          </div>
-        </div>
-
-        <!-- Desktop Nav — hidden on mobile -->
-        <nav class="hidden lg:flex items-center gap-4 xl:gap-8 text-[11px] font-bold uppercase tracking-widest text-slate-600 shrink-0">
-          <a routerLink="/" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#3b82f6]">
-            [DASHBOARD]
-          </a>
-          <a routerLink="/asistente" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#8b5cf6]">
-            [IA_CORE]
-          </a>
-          <a routerLink="/mapa-avanzado" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#f59e0b]">
-            [SWIMLANES]
-          </a>
-          <a routerLink="/bpmn" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#8b5cf6]">
-            [BPMN]
-          </a>
-          <a routerLink="/workflow" class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#0ea5e9]">
-            [WF_BOARD]
-          </a>
-          @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
-            <div class="relative group">
-              <button
-                class="border-2 border-slate-900 bg-white px-3 py-1 font-mono uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#22c55e] flex items-center gap-1.5"
-              >
-                [ADMIN]
-                <span class="text-[8px] leading-none">▾</span>
-              </button>
-              <!-- Dropdown -->
-              <div class="absolute top-full left-0 mt-0.5 z-50 hidden group-hover:flex flex-col border-2 border-slate-900 bg-white shadow-[4px_4px_0_0_#22c55e] min-w-[160px]">
-                <a
-                  routerLink="/usuarios"
-                  class="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-900 font-mono hover:bg-slate-900 hover:text-white transition-colors border-b border-slate-200 flex items-center gap-2"
-                >
-                  <span class="h-1.5 w-1.5 bg-emerald-500 inline-block"></span>
-                  USUARIOS
-                </a>
-                <a
-                  routerLink="/departamentos"
-                  class="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-900 font-mono hover:bg-slate-900 hover:text-white transition-colors flex items-center gap-2"
-                >
-                  <span class="h-1.5 w-1.5 bg-blue-500 inline-block"></span>
-                  DEPARTAMENTOS
-                </a>
+    @if (isStandaloneRoute()) {
+      <main class="guest-shell">
+        <router-outlet />
+      </main>
+    } @else {
+      <!-- Elegant Neo-Brutalist Top Header -->
+      <header class="app-header">
+        <div class="header-container">
+          <!-- Left side: Mobile Toggle & Brand -->
+          <div class="header-brand-wrapper">
+            <button class="mobile-nav-toggle" (click)="toggleSidebar()" type="button" aria-label="Abrir menú">
+              <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">{{ sidebarOpen() ? 'close' : 'menu' }}</mat-icon>
+            </button>
+            
+            <!-- Logo / Branding -->
+            <div class="header-brand" routerLink="/">
+              <div class="brand-mark">WF</div>
+              <div class="brand-copy">
+                <p class="brand-title">WORKFLOW.SYS</p>
+                <p class="brand-subtitle">CORE SYSTEM</p>
               </div>
             </div>
-          }
-        </nav>
+          </div>
 
-        <!-- Right side: User info + Hamburger -->
-        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <!-- Avatar -->
-          <div class="relative h-7 w-7 border-2 border-slate-900 bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 shadow-[1px_1px_0_0_var(--theme-secondary-hover-color)]">
-            @if (authService.currentUser()?.avatarUrl; as avatarUrl) {
-              <img
-                [src]="(avatarUrl.startsWith('http') ? avatarUrl : basePath + avatarUrl) + '?t=' + cacheBuster"
-                [alt]="authService.currentUser()!.username"
-                class="h-full w-full object-cover"
-              />
-            } @else {
-              <span class="text-[9px] font-black uppercase text-slate-700 leading-none">
-                {{ authService.currentUser()?.nombreCompleto
-                    ? (authService.currentUser()!.nombreCompleto!.split(' ')[0][0] + (authService.currentUser()!.nombreCompleto!.split(' ')[1]?.[0] ?? ''))
-                    : (authService.currentUser()?.username || '').slice(0,2).toUpperCase() }}
-              </span>
+          <!-- Horizontal Navigation links (Desktop) -->
+          <nav class="header-nav">
+            @for (item of primaryNavItems(); track item.route) {
+              <a
+                [routerLink]="item.route"
+                class="nav-link"
+                [class.is-active]="isRouteActive(item.route)"
+              >
+                <mat-icon class="nav-link-icon" fontSet="material-symbols-rounded" aria-hidden="true">{{ item.icon }}</mat-icon>
+                <span class="nav-link-label">{{ item.label }}</span>
+              </a>
             }
-            <span class="absolute bottom-0 right-0 h-1.5 w-1.5 bg-emerald-500"></span>
+
+            <div class="nav-dropdown">
+              <button class="nav-link dropdown-toggle" type="button">
+                <mat-icon class="nav-link-icon" fontSet="material-symbols-rounded" aria-hidden="true">construction</mat-icon>
+                <span class="nav-link-label">Herramientas</span>
+                <mat-icon class="dropdown-chevron" fontSet="material-symbols-rounded" aria-hidden="true">keyboard_arrow_down</mat-icon>
+              </button>
+              <div class="dropdown-menu">
+                @for (item of toolsNavItems(); track item.route) {
+                  <a
+                    [routerLink]="item.route"
+                    [target]="item.route === '/bpmn-workspace' ? '_blank' : undefined"
+                    class="dropdown-item"
+                    [class.is-active]="isRouteActive(item.route)"
+                  >
+                    <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">{{ item.icon }}</mat-icon>
+                    <span>{{ item.label }}</span>
+                  </a>
+                }
+              </div>
+            </div>
+          </nav>
+
+          <!-- Right actions: Presence, Notifications, Profile -->
+          <div class="header-actions">
+            <!-- Global New Button -->
+            <button
+              routerLink="/documentos/editar/nuevo"
+              class="global-new-btn"
+              title="Crear Nuevo Documento en Blanco"
+            >
+              <mat-icon fontSet="material-symbols-rounded">add</mat-icon>
+              <span>Nuevo</span>
+            </button>
+
+            <!-- Global Upload Button -->
+            <button
+              [routerLink]="['/documentos']"
+              [queryParams]="{ upload: 'true' }"
+              class="global-upload-btn"
+              title="Subir al Repositorio DMS"
+            >
+              <mat-icon fontSet="material-symbols-rounded">cloud_upload</mat-icon>
+              <span>Cargar</span>
+            </button>
+
+            <!-- Presence indicator (Desktop) -->
+            <div class="topbar-presence">
+              <span class="presence-dot"></span>
+              <span class="font-mono">{{ totalOnlineSistema() }} ONLINE</span>
+            </div>
+
+            <!-- Notifications widget -->
+            <app-notification-center />
+
+            <!-- User Profile Dropdown Trigger (Unified Menu Button) -->
+            <div class="profile-menu">
+              <div class="profile-trigger" (click)="toggleProfileMenu()">
+                <div class="profile-avatar">
+                  @if (authService.getValidAvatar(user.avatarUrl); as avatarUrl) {
+                    <img
+                      [src]="(avatarUrl.startsWith('http') ? avatarUrl : basePath + avatarUrl) + '?t=' + cacheBuster"
+                      [alt]="user.username"
+                      class="h-full w-full object-cover"
+                    />
+                  } @else {
+                    <span class="text-xs font-extrabold uppercase text-slate-900 bg-white w-full h-full flex items-center justify-center font-mono">
+                      {{ authService.currentUser()?.nombreCompleto
+                          ? (authService.currentUser()!.nombreCompleto!.split(' ')[0][0] + (authService.currentUser()!.nombreCompleto!.split(' ')[1]?.[0] ?? ''))
+                          : (authService.currentUser()?.username || '').slice(0,2).toUpperCase() }}
+                    </span>
+                  }
+                  <span class="profile-status-dot"></span>
+                </div>
+                <div class="profile-info">
+                  <p class="profile-name">{{ user.nombreCompleto || user.username }}</p>
+                  <p class="profile-role">{{ user.rol }}</p>
+                </div>
+                <mat-icon class="chevron-icon" fontSet="material-symbols-rounded" aria-hidden="true">expand_more</mat-icon>
+              </div>
+
+              @if (profileMenuOpen()) {
+                <div class="profile-dropdown-panel animate-fade-in" (click)="$event.stopPropagation()">
+                  <div class="dropdown-header">
+                    <p class="dropdown-name">{{ user.nombreCompleto || user.username }}</p>
+                    <p class="dropdown-email font-mono">{{ user.username }} · [{{ user.departamento }}]</p>
+                  </div>
+                  <div class="dropdown-divider"></div>
+
+                  <!-- Unified administration options inside profile panel -->
+                  @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
+                    <div class="dropdown-admin-section">
+                      <p class="mobile-section-title font-mono">[ADMINISTRACIÓN]</p>
+                      <a routerLink="/usuarios" (click)="closeProfileMenu()" class="dropdown-item" [class.is-active]="isRouteActive('/usuarios')">
+                        <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">group</mat-icon>
+                        <span>Gestión de Usuarios</span>
+                      </a>
+                      <a routerLink="/departamentos" (click)="closeProfileMenu()" class="dropdown-item" [class.is-active]="isRouteActive('/departamentos')">
+                        <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">account_tree</mat-icon>
+                        <span>Departamentos</span>
+                      </a>
+                      <div class="dropdown-divider"></div>
+                    </div>
+                  }
+
+                  <button type="button" (click)="logout()" class="logout-btn">
+                    <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">logout</mat-icon>
+                    <span>Cerrar sesión</span>
+                  </button>
+                </div>
+              }
+            </div>
           </div>
-          <!-- User info — hidden on very small screens -->
-          <div class="hidden sm:flex items-center gap-1.5">
-            <div class="h-1.5 w-1.5 bg-emerald-500 animate-pulse"></div>
-            <span class="font-mono text-[10px]">{{ user.username }} <span class="text-slate-400">[{{ user.rol }}]</span></span>
-          </div>
-
-          <!-- Notifications status/activation (desktop) -->
-          @if (notificationStatus() === 'enabled') {
-            <button class="hidden lg:block border-2 border-slate-900 bg-emerald-50 px-3 py-1 font-mono text-[10px] uppercase text-emerald-700 cursor-default shadow-[2px_2px_0_0_#22c55e]" disabled>
-              NOTIFICACIONES ACTIVADAS
-            </button>
-          } @else if (notificationStatus() === 'blocked') {
-            <button class="hidden lg:block border-2 border-slate-900 bg-amber-50 px-3 py-1 font-mono text-[10px] uppercase text-amber-700 cursor-default shadow-[2px_2px_0_0_#f59e0b]" disabled>
-              NOTIFICACIONES BLOQUEADAS
-            </button>
-          } @else if (notificationStatus() === 'unavailable') {
-            <button class="hidden lg:block border-2 border-slate-900 bg-slate-100 px-3 py-1 font-mono text-[10px] uppercase text-slate-500 cursor-default shadow-[2px_2px_0_0_#94a3b8]" disabled>
-              NOTIFICACIONES NO DISPONIBLES
-            </button>
-          } @else if (notificationStatus() === 'checking' || notificationStatus() === 'unknown') {
-            <button class="hidden lg:block border-2 border-slate-900 bg-slate-100 px-3 py-1 font-mono text-[10px] uppercase text-slate-500 cursor-default shadow-[2px_2px_0_0_#94a3b8]" disabled>
-              VERIFICANDO NOTIFICACIONES
-            </button>
-          } @else {
-            <button (click)="activarNotificaciones()" class="hidden lg:block border-2 border-slate-900 bg-white px-3 py-1 font-mono text-[10px] uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#0ea5e9]">
-              ACTIVAR NOTIFICACIONES
-            </button>
-          }
-
-          <!-- Logout — desktop -->
-          <button (click)="logout()" class="hidden lg:block border-2 border-slate-900 bg-white px-3 py-1 font-mono text-[10px] uppercase text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_#ef4444] shrink-0">
-            [END]
-          </button>
-
-          <!-- Mobile Hamburger -->
-          <button (click)="mobileMenuOpen.set(!mobileMenuOpen())" class="lg:hidden border-2 border-slate-900 bg-white h-8 w-8 flex items-center justify-center font-mono text-sm font-black text-slate-900 hover:bg-slate-900 hover:text-white transition-all shadow-[2px_2px_0_0_var(--theme-primary-color)]" aria-label="Abrir menú">
-            @if (mobileMenuOpen()) { ✕ } @else { ☰ }
-          </button>
         </div>
-      </div>
+      </header>
 
-      <!-- Mobile Menu Dropdown -->
-      @if (mobileMenuOpen()) {
-        <nav class="lg:hidden border-t-2 border-slate-900 bg-white flex flex-col">
-          <a routerLink="/" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
-            <span class="h-1.5 w-1.5 bg-blue-500 inline-block"></span> DASHBOARD
-          </a>
-          <a routerLink="/asistente" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
-            <span class="h-1.5 w-1.5 bg-violet-500 inline-block"></span> IA_CORE
-          </a>
-          <a routerLink="/mapa-avanzado" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
-            <span class="h-1.5 w-1.5 bg-amber-500 inline-block"></span> SWIMLANES
-          </a>
-          <a routerLink="/bpmn" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
-            <span class="h-1.5 w-1.5 bg-violet-500 inline-block"></span> BPMN
-          </a>
-          <a routerLink="/workflow" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
-            <span class="h-1.5 w-1.5 bg-sky-500 inline-block"></span> WF_BOARD
-          </a>
-          @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
-            <a routerLink="/usuarios" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
-              <span class="h-1.5 w-1.5 bg-emerald-500 inline-block"></span> USUARIOS
-            </a>
-            <a routerLink="/departamentos" (click)="mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2">
-              <span class="h-1.5 w-1.5 bg-blue-500 inline-block"></span> DEPARTAMENTOS
-            </a>
-          }
-          @if (notificationStatus() === 'enabled') {
-            <div class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-emerald-700 bg-emerald-50">
-              NOTIFICACIONES ACTIVADAS
-            </div>
-          } @else if (notificationStatus() === 'blocked') {
-            <div class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-amber-700 bg-amber-50">
-              NOTIFICACIONES BLOQUEADAS
-            </div>
-          } @else if (notificationStatus() === 'unavailable') {
-            <div class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-500 bg-slate-100">
-              NOTIFICACIONES NO DISPONIBLES
-            </div>
-          } @else if (notificationStatus() === 'checking' || notificationStatus() === 'unknown') {
-            <div class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-500 bg-slate-100">
-              VERIFICANDO NOTIFICACIONES
-            </div>
-          } @else {
-            <button (click)="activarNotificaciones(); mobileMenuOpen.set(false)" class="border-b border-slate-200 px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-slate-900 hover:bg-slate-100 flex items-center gap-2 text-left">
-              <span class="h-1.5 w-1.5 bg-sky-500 inline-block"></span> ACTIVAR NOTIFICACIONES
-            </button>
-          }
-          <button (click)="logout(); mobileMenuOpen.set(false)" class="px-4 py-3 font-mono text-[11px] font-black uppercase tracking-widest text-red-600 hover:bg-red-50 flex items-center gap-2 text-left">
-            <span class="h-1.5 w-1.5 bg-red-500 inline-block"></span> CERRAR SESION
-          </button>
-        </nav>
-      }
-    </header>
-
-
-  }
-
-  <!-- Futuristic Background Grid -->
-  <div class="fixed inset-0 pointer-events-none z-[-1] bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+CiAgPHBhdGggZD0iTTAgMjBMMjAgMjBNMjAgMEwyMCAyMCIgc3Ryb2tlPSIjZjFmNWY5IiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIC8+Cjwvc3ZnPg==')]"></div>
-
-  <main [class]="isFullBleedRoute() ? 'flex-1 flex flex-col min-h-0' : 'mx-auto max-w-7xl px-3 sm:px-4 lg:px-12 py-4 sm:py-6 lg:py-10 flex-1 w-full flex flex-col min-h-0'">
-    <router-outlet />
-  </main>
-  
-  @if (authService.currentUser()) {
-    <!-- Top-Right Non-Intrusive Floating Cooperative Radar — HIDDEN on mobile to save space -->
-    <div class="group fixed hidden lg:flex bottom-auto top-20 right-6 z-50 flex-col items-end">
-      
-      <!-- Collapsed State: Little Green Dot -->
-      <div class="flex items-center justify-center h-8 w-8 border-2 border-slate-900 bg-emerald-50 shadow-[2px_2px_0_0_var(--theme-primary-color)] group-hover:opacity-0 group-hover:pointer-events-none group-hover:absolute transition-all">
-        <span class="relative flex h-2.5 w-2.5">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-        </span>
-      </div>
-
-      <!-- Expanded Stack: Only shows when hovering the invisible/expanding parent container -->
-      <div class="opacity-0 absolute top-0 right-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-hover:relative flex flex-col gap-2 max-h-[50vh] overflow-y-auto pl-4 pb-4 items-end transition-opacity duration-200">
-        @for (ou of onlineUsersForWidget(); track ou.username) {
-          @if (ou.username !== authService.currentUser()?.username) {
-            <div class="flex items-center gap-2 border-2 border-slate-900 bg-emerald-50 px-4 py-2 shadow-[4px_4px_0_0_var(--theme-border-text-color)] w-max select-none cursor-default">
-              <span class="relative flex h-2.5 w-2.5 shrink-0">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-              </span>
-              <span class="text-[10px] font-black uppercase tracking-widest text-emerald-900">
-                <span class="opacity-75">[{{ ou.rol }}]</span> {{ ou.nombreCompleto }} TRABAJANDO...
-              </span>
-            </div>
-          }
-        } @empty {
-          <div class="flex items-center gap-2 border-2 border-slate-900 bg-slate-50 px-4 py-2 shadow-[4px_4px_0_0_var(--theme-border-text-color)] w-max select-none cursor-default">
-            <span class="h-2.5 w-2.5 shrink-0 bg-slate-300"></span>
-            <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">NADIE MÁS EN LÍNEA</span>
-          </div>
+      <!-- Main layout without sidebar wrapper classes -->
+      <div class="shell-layout">
+        <!-- Backdrop overlay for mobile elements (drawer & user menu) -->
+        @if (profileMenuOpen() || (sidebarOpen() && !isDesktopLayout())) {
+          <div class="shell-overlay is-visible" (click)="profileMenuOpen() ? closeProfileMenu() : closeSidebar()"></div>
         }
-      </div>
-    </div>
 
-    <app-online-users-widget
-      [users]="onlineUsersForWidget()"
-      [totalOnline]="totalOnlineSistema()" />
-      
-    @if (!isFullBleedRoute()) {
-      <app-chat-widget />
+        <!-- Stark Neo-Brutalist Drawer for Mobile Navigation -->
+        @if (sidebarOpen() && !isDesktopLayout()) {
+          <aside class="mobile-drawer animate-slide-in">
+            <div class="drawer-header">
+              <span class="font-mono text-[10px] font-black uppercase text-slate-500 tracking-wider">[NAVEGACIÓN]</span>
+              <button type="button" class="drawer-close-btn" (click)="closeSidebar()" aria-label="Cerrar menú">
+                <mat-icon fontSet="material-symbols-rounded" aria-hidden="true">close</mat-icon>
+              </button>
+            </div>
+            
+            <div class="drawer-divider"></div>
+            
+            <nav class="drawer-nav">
+              <p class="drawer-section-title font-mono">[PRINCIPAL]</p>
+              @for (item of primaryNavItems(); track item.route) {
+                <a
+                  [routerLink]="item.route"
+                  class="drawer-link"
+                  [class.is-active]="isRouteActive(item.route)"
+                  (click)="closeSidebar()"
+                >
+                  <mat-icon class="drawer-link-icon" fontSet="material-symbols-rounded" aria-hidden="true">{{ item.icon }}</mat-icon>
+                  <span class="drawer-link-label">{{ item.label }}</span>
+                </a>
+              }
+              
+              <div class="drawer-divider-dashed"></div>
+              
+              <p class="drawer-section-title font-mono">[HERRAMIENTAS]</p>
+              @for (item of toolsNavItems(); track item.route) {
+                <a
+                  [routerLink]="item.route"
+                  [target]="item.route === '/bpmn-workspace' ? '_blank' : undefined"
+                  class="drawer-link"
+                  [class.is-active]="isRouteActive(item.route)"
+                  (click)="closeSidebar()"
+                >
+                  <mat-icon class="drawer-link-icon" fontSet="material-symbols-rounded" aria-hidden="true">{{ item.icon }}</mat-icon>
+                  <span class="drawer-link-label">{{ item.label }}</span>
+                </a>
+              }
+            </nav>
+            
+            <div class="drawer-footer">
+              <div class="drawer-presence">
+                <span class="presence-dot"></span>
+                <span class="font-mono text-[10px] font-black uppercase">{{ totalOnlineSistema() }} ONLINE</span>
+              </div>
+            </div>
+          </aside>
+        }
+
+        <section class="shell-main-wrapper">
+          <main
+            [class]="isFullBleedRoute() ? 'shell-content shell-content-bleed' : 'shell-content shell-content-contained'"
+            [style.padding-bottom]="showWidgetDock() && !isFullBleedRoute() ? '6rem' : null">
+            <router-outlet />
+          </main>
+        </section>
+      </div>
     }
+  } @else {
+    <main class="guest-shell">
+      <router-outlet />
+    </main>
   }
 
+  @if (showWidgetDock()) {
+    <div
+      class="fixed bottom-[calc(0.8rem+env(safe-area-inset-bottom))] right-3 z-[55] flex flex-col items-end gap-2 pointer-events-none max-sm:left-2 max-sm:right-2 max-sm:items-stretch sm:bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:right-4"
+      role="complementary"
+      aria-label="Widgets operativos">
+      @if (showOnlineUsersWidget()) {
+        <div class="pointer-events-auto">
+          @defer (on idle) {
+            <app-online-users-widget
+              [users]="onlineUsersForWidget()"
+              [totalOnline]="totalOnlineSistema()" />
+          }
+        </div>
+      }
+
+      @if (showChatWidget()) {
+        <div class="pointer-events-auto">
+          @defer (on idle) {
+            <app-chat-widget />
+          }
+        </div>
+      }
+    </div>
+  }
   <app-pwa-install-banner />
 </div>

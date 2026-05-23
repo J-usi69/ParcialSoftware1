@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  width: 100%;
+  --theme-border-text-color: #0f172a;
+}
+
+/* Custom scrollbars for a clean monospace feel */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 0px !important;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #0f172a;
+}
+
+/* Elevate message bubble micro-animations and shadow interactions */
+.group:hover .relative {
+  transform: translateY(-2px);
+  box-shadow: 8px 8px 0 0 var(--theme-border-text-color) !important;
+}
+
+/* Custom layout scroll adjustment */
+#scrollContainer {
+  scroll-behavior: smooth;
+}
+
+/* Quick command responsive transitions */
+button {
+  border-radius: 0px !important;
+}

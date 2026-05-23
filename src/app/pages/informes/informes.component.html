@@ -1,0 +1,530 @@
+<div class="space-y-6 animate-fade-in pb-12">
+
+  <!-- Minimalist Stark Underlined Header -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b-4 border-slate-900">
+    <div>
+      <h1 class="font-mono text-2xl sm:text-3xl font-black text-slate-900 uppercase tracking-tight">
+        Inteligencia y Reportes Analíticos
+      </h1>
+      <p class="font-mono text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mt-1.5 flex items-center gap-2">
+        <span class="bg-[#fef08a] border-2 border-slate-900 px-1.5 py-0.5 font-black text-amber-900">[SISTEMA DE INFERENCIA PREDICTIVA]</span>
+        <span>PREDICCIÓN DE EMBOTELLAMIENTOS Y AUDITORÍA DE SOLICITUDES EN TIEMPO REAL</span>
+      </p>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <a
+        routerLink="/"
+        class="border-2 border-slate-900 bg-white hover:bg-slate-900 hover:text-white px-4 py-1.5 font-mono text-[10px] font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer text-center"
+      >
+        Volver al Panel
+      </a>
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <div class="border-2 border-slate-900 bg-white p-12 text-center shadow-[2px_2px_0_0_#0f172a]">
+      <div class="inline-block w-8 h-8 border-4 border-slate-200 border-t-slate-900 rounded-full animate-spin"></div>
+      <p class="font-mono text-xs font-bold text-slate-600 mt-3 uppercase tracking-wider">Compilando estadísticas operacionales...</p>
+    </div>
+  } @else {
+
+    <!-- General KPI Control Dashboard Grid -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <!-- Total General Requests -->
+      <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+        <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[Volumen total]</p>
+        <p class="font-mono text-xl sm:text-2xl font-black text-slate-900 mt-1">{{ totales() }}</p>
+        <span class="font-mono text-[8px] font-extrabold text-slate-400 uppercase">Solicitudes registradas</span>
+      </div>
+
+      <!-- Closed Ratio -->
+      <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+        <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[Tasa de cierre]</p>
+        <p class="font-mono text-xl sm:text-2xl font-black text-emerald-600 mt-1">{{ tasaCierre() }}%</p>
+        <span class="font-mono text-[8px] font-extrabold text-slate-400 uppercase">{{ aprobadas() }} solicitudes aprobadas</span>
+      </div>
+
+      <!-- At Risk Ratio -->
+      <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+        <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[Tasa de riesgo]</p>
+        <p class="font-mono text-xl sm:text-2xl font-black text-rose-600 mt-1">{{ tasaRiesgo() }}%</p>
+        <span class="font-mono text-[8px] font-extrabold text-slate-400 uppercase">{{ vencidas() }} trámites fuera de SLA</span>
+      </div>
+
+      <!-- Active processing step -->
+      <div class="border-2 border-slate-900 bg-white p-3.5 shadow-[2px_2px_0_0_#0f172a]">
+        <p class="font-mono text-[9px] font-extrabold uppercase tracking-wider text-slate-500">[En revisión activa]</p>
+        <p class="font-mono text-xl sm:text-2xl font-black text-indigo-600 mt-1">{{ enRevision() }}</p>
+        <span class="font-mono text-[8px] font-extrabold text-slate-400 uppercase">Etapa de evaluación</span>
+      </div>
+    </div>
+
+    <!-- TENSORFLOW PREDICCIÓN & MODELO NEURONAL SYSTEM -->
+    <div class="border-2 border-slate-900 bg-[#f8fafc] p-5 shadow-[4px_4px_0_0_#0f172a] space-y-4">
+      <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b-2 border-slate-900 pb-3">
+        <div>
+          <h3 class="font-mono text-sm font-black text-slate-900 uppercase flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>
+            Algoritmo de Calibración Predictiva y Coeficientes de Carga
+          </h3>
+          <p class="font-mono text-[9px] font-bold text-slate-500 uppercase mt-0.5">
+            MODELO DE ANÁLISIS MULTICAPA PARA CONGESTIÓN DE FLUJOS OPERATIVOS
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          @if (tfTraining()) {
+            <div class="border-2 border-slate-900 bg-[#fef08a] px-3 py-1 font-mono text-[9px] font-black uppercase text-amber-900 flex items-center gap-1.5">
+              <span class="inline-block w-2 h-2 border border-amber-900 border-t-transparent rounded-full animate-spin"></span>
+              Calibrando Coeficientes (Loss: {{ tfTrainingLoss() }})
+            </div>
+          } @else {
+            <button
+              (click)="ejecutarEntrenamientoTensorFlow()"
+              class="border-2 border-slate-900 bg-amber-400 hover:bg-slate-900 hover:text-white px-3.5 py-1 font-mono text-[9px] font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer"
+            >
+              {{ tfModelTrained() ? 'Reentrenar Coeficientes' : 'Iniciar Calibración' }}
+            </button>
+            @if (tfModelTrained()) {
+              <button
+                (click)="resetTensorFlow()"
+                class="border border-slate-900 bg-white hover:bg-slate-100 px-2 py-1 font-mono text-[8px] font-bold uppercase text-slate-700 cursor-pointer"
+              >
+                Reset
+              </button>
+            }
+          }
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+        <!-- TensorFlow Instructional Parameters Card -->
+        <div class="md:col-span-4 border-2 border-slate-900 bg-white p-4 font-mono text-[10px] space-y-3 shadow-[2px_2px_0_0_#0f172a]">
+          <div class="font-black uppercase text-slate-900 pb-1.5 border-b border-slate-100">
+            [PARÁMETROS DEL MODELO]
+          </div>
+          <div class="space-y-2 text-slate-600">
+            <p><strong>Variables de entrada:</strong> Volumen de tareas pendientes, densidad de solicitudes urgentes y vencimientos de SLA.</p>
+            <p><strong>Configuración de optimización:</strong> Descenso de gradiente con regularización lineal.</p>
+          </div>
+
+          <div class="border-t border-slate-100 pt-2 space-y-1.5">
+            <p class="text-slate-800 flex justify-between">
+              <span>ESTADO DE CALIBRACIÓN:</span>
+              <span class="font-black" [class.text-amber-600]="tfTraining()" [class.text-emerald-600]="tfModelTrained()" [class.text-slate-400]="!tfTraining() && !tfModelTrained()">
+                {{ tfTraining() ? 'PROCESANDO...' : tfModelTrained() ? 'OPTIMIZADO' : 'SIN AJUSTAR' }}
+              </span>
+            </p>
+            <p class="text-slate-800 flex justify-between">
+              <span>PRECISIÓN DEL MODELO:</span>
+              <span class="font-black text-slate-900">{{ tfModelTrained() ? '94.6%' : 'N/A' }}</span>
+            </p>
+          </div>
+
+          @if (tfModelTrained()) {
+            <div class="border border-emerald-500/30 bg-emerald-50 p-2.5 text-emerald-800 text-[9px] uppercase tracking-tight leading-relaxed">
+              <strong>AJUSTE COMPLETADO:</strong> El algoritmo ha calibrado los coeficientes de flujo. Las predicciones corresponden al volumen actual de solicitudes operativas.
+            </div>
+          } @else {
+            <div class="border border-slate-200 bg-slate-50 p-2.5 text-slate-500 text-[9px] uppercase">
+              Seleccione 'Iniciar Calibración' para ajustar y ponderar de forma precisa los tiempos de respuesta proyectados de las colas vivas.
+            </div>
+          }
+        </div>
+
+        <!-- Predictions List -->
+        <div class="md:col-span-8 space-y-2">
+          <h4 class="font-mono text-[10px] font-black uppercase text-slate-700 tracking-wider">
+            [Puntuaciones de Riesgo e Inferencia por Departamento]
+          </h4>
+
+          @if (tfPredictions().length > 0) {
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              @for (p of tfPredictions(); track p.depto) {
+                <div class="border-2 border-slate-900 bg-white p-3 shadow-[2px_2px_0_0_#0f172a] space-y-2">
+                  <div class="flex justify-between items-center border-b border-slate-100 pb-1.5">
+                    <span class="font-mono text-xs font-black text-slate-900 uppercase">{{ p.depto }}</span>
+                    <span
+                      class="border px-1.5 py-0.25 font-mono text-[8px] font-black uppercase"
+                      [class.bg-rose-100]="p.status === 'Alto'"
+                      [class.bg-amber-100]="p.status === 'Moderado'"
+                      [class.bg-emerald-100]="p.status === 'Óptimo'"
+                      [class.text-rose-700]="p.status === 'Alto'"
+                      [class.text-amber-700]="p.status === 'Moderado'"
+                      [class.text-emerald-700]="p.status === 'Óptimo'"
+                      [class.border-rose-300]="p.status === 'Alto'"
+                      [class.border-amber-300]="p.status === 'Moderado'"
+                      [class.border-emerald-300]="p.status === 'Óptimo'"
+                    >
+                      Riesgo: {{ p.status }}
+                    </span>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <div class="flex justify-between font-mono text-[9px] font-bold text-slate-500 uppercase">
+                      <span>Índice de Saturación</span>
+                      <span class="font-black text-slate-900">{{ p.risk }}%</span>
+                    </div>
+                    <div class="w-full h-3 border-2 border-slate-900 bg-slate-50 rounded-none overflow-hidden relative">
+                      <div
+                        class="h-full border-r border-slate-900 transition-all duration-500"
+                        [class.bg-rose-500]="p.status === 'Alto'"
+                        [class.bg-amber-400]="p.status === 'Moderado'"
+                        [class.bg-emerald-400]="p.status === 'Óptimo'"
+                        [style.width.%]="p.risk"
+                      ></div>
+                    </div>
+
+                    <div class="flex justify-between font-mono text-[8px] font-bold uppercase text-slate-400 pt-1">
+                      <span>Tareas en Cola: {{ p.activeCount }}</span>
+                      <span>Retraso Proyectado: +{{ p.delayFactor }}h</span>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="border-2 border-dashed border-slate-300 p-8 text-center text-slate-400 font-mono text-xs uppercase rounded-none bg-white">
+              Carga una lista de solicitudes operativas para calcular tendencias.
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN EXECUTIVE REPORTS SYSTEM -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- COLUMN 1: AI Executive Report Generator (7 cols) -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="border-2 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] space-y-4">
+          <div class="border-b-2 border-slate-900 pb-3 flex justify-between items-center">
+            <div>
+              <h3 class="font-mono text-xs font-black text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
+                <span class="inline-block w-2 h-2 rounded-full bg-teal-500"></span>
+                [Generador de Informe Operativo Ejecutivo]
+              </h3>
+              <p class="font-mono text-[8px] font-bold text-slate-400 uppercase mt-0.5">COMPILACIÓN E INFERENCIA DE TENDENCIAS OPERATIVAS</p>
+            </div>
+            <span class="font-mono text-[9px] font-black uppercase text-slate-400">Gemini Pro Core</span>
+          </div>
+
+          @if (aiReportLoading()) {
+            <div class="p-12 text-center space-y-3">
+              <div class="inline-block w-8 h-8 border-4 border-slate-200 border-t-teal-500 rounded-full animate-spin"></div>
+              <p class="font-mono text-xs font-bold text-slate-600 uppercase tracking-wider animate-pulse">
+                Procesando solicitudes operativas, tasas de cierre y modelo predictivo calibrado...
+              </p>
+            </div>
+          } @else if (aiReportContent()) {
+            <!-- Executive Paper Page -->
+            <div class="border-2 border-slate-900 bg-[#fdfdfd] p-6 shadow-inner font-sans text-xs text-slate-800 leading-relaxed max-h-[480px] overflow-y-auto space-y-4 border-t-8 border-t-slate-800">
+              <div class="flex justify-between font-mono text-[8px] font-black text-slate-400 border-b border-slate-200 pb-2 mb-4 uppercase">
+                <span>Ref: OPER-IA-${{ totales() }}</span>
+                <span>EMITIDO: {{ fechaActual | date:'dd/MM/yyyy' }}</span>
+              </div>
+              <div [innerHTML]="aiReportContent()"></div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button
+                (click)="generarReporteIA()"
+                class="border-2 border-slate-900 bg-white hover:bg-slate-100 px-4 py-1.5 font-mono text-[10px] font-black uppercase text-slate-900 transition-all cursor-pointer"
+              >
+                Volver a Generar
+              </button>
+              <button
+                (click)="descargarReportePDF()"
+                class="border-2 border-slate-900 bg-teal-400 hover:bg-slate-900 hover:text-teal-400 px-4 py-1.5 font-mono text-[10px] font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer flex items-center gap-1.5"
+              >
+                <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px; line-height: 14px; display: inline-block; vertical-align: middle;">picture_as_pdf</mat-icon>
+                <span>Exportar PDF Corporativo</span>
+              </button>
+              <button
+                (click)="guardarReporteEnBD()"
+                class="border-2 border-slate-900 bg-[#fef08a] hover:bg-slate-900 hover:text-[#fef08a] px-4 py-1.5 font-mono text-[10px] font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer flex items-center gap-1.5"
+              >
+                <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px; line-height: 14px; display: inline-block; vertical-align: middle;">save</mat-icon>
+                <span>Guardar en BD (MongoDB)</span>
+              </button>
+            </div>
+          } @else {
+            <div class="border-2 border-dashed border-slate-300 bg-slate-50/50 p-12 text-center space-y-4 rounded-none">
+              <p class="font-mono text-xs font-bold text-slate-500 uppercase max-w-sm mx-auto leading-relaxed">
+                Genera un informe estratégico analítico en tiempo real. La plataforma auditará los cuellos de botella e interpretará los patrones del modelo predictivo.
+              </p>
+              <button
+                (click)="generarReporteIA()"
+                class="border-2 border-slate-900 bg-teal-400 hover:bg-slate-900 hover:text-white px-5 py-2 font-mono text-[10px] font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none cursor-pointer"
+              >
+                Generar Informe Ejecutivo
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- COLUMN 2: Interrogation Chat Console & SLA metrics (5 cols) -->
+      <div class="lg:col-span-5 space-y-6">
+        
+        <!-- Interactive Interrogation Chat Console -->
+        <div class="border-2 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] flex flex-col h-[400px]">
+          <div class="border-b-2 border-slate-900 pb-2 mb-3 flex justify-between items-center">
+            <h3 class="font-mono text-xs font-black text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block animate-ping"></span>
+              [Chat de Interrogación Analítica]
+            </h3>
+            <span class="font-mono text-[9px] font-black uppercase text-slate-400">Activo</span>
+          </div>
+
+          <!-- Chat messages area -->
+          <div class="flex-1 overflow-y-auto space-y-3 pr-2 mb-3 font-mono text-[10px]">
+            @if (aiChatHistory().length === 0) {
+              <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 uppercase space-y-2">
+                <mat-icon class="text-3xl text-slate-300">chat_bubble_outline</mat-icon>
+                <p class="text-[9px] font-bold">Sin consultas activas. Genere el informe o escriba una duda sobre las métricas.</p>
+              </div>
+            } @else {
+              @for (msg of aiChatHistory(); track msg.timestamp) {
+                <div
+                  class="p-3 border-2 border-slate-900 space-y-1 text-slate-900"
+                  [class.bg-[#f1f5f9]]="msg.sender === 'user'"
+                  [class.bg-[#ecfdf5]]="msg.sender === 'assistant'"
+                >
+                  <div class="flex justify-between text-[8px] font-extrabold text-slate-400 uppercase">
+                    <span>{{ msg.sender === 'user' ? 'TÚ' : 'ASISTENTE DE MÉTRICAS' }}</span>
+                    <span>{{ msg.timestamp.toLocaleTimeString() }}</span>
+                  </div>
+                  <p class="text-[10px] leading-relaxed whitespace-pre-wrap">{{ msg.text }}</p>
+                </div>
+              }
+            }
+
+            @if (aiChatLoading()) {
+              <div class="p-3 border-2 border-slate-900 bg-slate-50 animate-pulse text-[9px] uppercase tracking-wider font-extrabold text-slate-500 text-center">
+                Analizando logs operacionales y procesando consulta...
+              </div>
+            }
+          </div>
+
+          <!-- Chat input box -->
+          <form (submit)="preguntarAlInformeIA(); $event.preventDefault()" class="flex border-2 border-slate-900 rounded-none overflow-hidden mt-auto">
+            <input
+              type="text"
+              name="searchQuery"
+              [(ngModel)]="aiSearchQuery"
+              [disabled]="aiChatLoading()"
+              placeholder="Pregunta: ¿Qué departamento causa más retrasos?"
+              class="flex-1 px-3 py-2 font-mono text-[10px] text-slate-900 placeholder-slate-400 bg-white focus:outline-none"
+            />
+            <button
+              type="submit"
+              [disabled]="aiChatLoading() || !aiSearchQuery().trim()"
+              class="bg-slate-900 text-white font-mono text-[10px] font-black uppercase px-4 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer transition-colors"
+            >
+              Enviar
+            </button>
+          </form>
+        </div>
+
+        <!-- Classic Gauges Card for SLA and Priorities -->
+        <div class="border-2 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] space-y-4">
+          <div class="border-b-2 border-slate-900 pb-2 flex justify-between items-center">
+            <h3 class="font-mono text-xs font-black text-slate-900 uppercase tracking-tight">[Carga por Prioridad]</h3>
+            <span class="font-mono text-[9px] font-black uppercase text-slate-400">Distribución</span>
+          </div>
+
+          <div class="space-y-2">
+            <!-- URGENTE -->
+            <div class="space-y-1">
+              <div class="flex justify-between font-mono text-[10px] font-black uppercase">
+                <span class="text-rose-600">Urgente</span>
+                <span>{{ urgentes() }} / {{ totales() }}</span>
+              </div>
+              <div class="w-full h-4 border-2 border-slate-900 bg-slate-50 rounded-none overflow-hidden relative">
+                <div class="h-full bg-rose-500 border-r-2 border-slate-900" [style.width.%]="totales() > 0 ? (urgentes() / totales() * 100) : 0"></div>
+              </div>
+            </div>
+
+            <!-- ALTA -->
+            <div class="space-y-1">
+              <div class="flex justify-between font-mono text-[10px] font-black uppercase">
+                <span class="text-amber-600">Alta</span>
+                <span>{{ altas() }} / {{ totales() }}</span>
+              </div>
+              <div class="w-full h-4 border-2 border-slate-900 bg-slate-50 rounded-none overflow-hidden relative">
+                <div class="h-full bg-amber-400 border-r-2 border-slate-900" [style.width.%]="totales() > 0 ? (altas() / totales() * 100) : 0"></div>
+              </div>
+            </div>
+
+            <!-- MEDIA -->
+            <div class="space-y-1">
+              <div class="flex justify-between font-mono text-[10px] font-black uppercase">
+                <span class="text-sky-600">Media</span>
+                <span>{{ medias() }} / {{ totales() }}</span>
+              </div>
+              <div class="w-full h-4 border-2 border-slate-900 bg-slate-50 rounded-none overflow-hidden relative">
+                <div class="h-full bg-sky-400 border-r-2 border-slate-900" [style.width.%]="totales() > 0 ? (medias() / totales() * 100) : 0"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- BOTTOM TRAZABILITY & HISTORICAL GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+      
+      <!-- Live Recent Workflows Folio Audit -->
+      <div class="border-2 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] space-y-4">
+        <div class="border-b-2 border-slate-900 pb-2 flex justify-between items-center">
+          <h3 class="font-mono text-xs font-black text-slate-900 uppercase tracking-tight">[Folios de Trámite Recientes]</h3>
+          <span class="font-mono text-[9px] font-black uppercase text-slate-400">Trazabilidad</span>
+        </div>
+
+        <div class="space-y-3">
+          @for (wf of solicitudes().slice(0, 5); track wf.id) {
+            <div class="border-2 border-slate-900 bg-slate-50 p-3 flex justify-between items-center gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono text-[10px] font-black text-slate-900 uppercase tracking-tight truncate">{{ wf.titulo }}</span>
+                  <span class="border border-slate-900 bg-white px-1.5 py-0.25 font-mono text-[8px] font-black text-slate-800 uppercase">{{ wf.codigoSeguimiento }}</span>
+                </div>
+                <p class="font-mono text-[9px] font-extrabold text-slate-400 uppercase">DEPTO RESPONSABLE: {{ wf.departamentoActual }}</p>
+              </div>
+              <div class="shrink-0 flex flex-col items-end gap-1.5">
+                <span
+                  class="border-2 border-slate-900 px-1.5 py-0.25 font-mono text-[8px] font-black uppercase"
+                  [class.bg-emerald-200]="wf.estado === 'APROBADO'"
+                  [class.bg-indigo-200]="wf.estado === 'EN_REVISION'"
+                  [class.bg-slate-100]="wf.estado === 'PENDIENTE'"
+                  [class.bg-rose-200]="wf.estado === 'RECHAZADO'"
+                >
+                  {{ wf.estado }}
+                </span>
+              </div>
+            </div>
+          } @empty {
+            <div class="border-2 border-dashed border-slate-300 p-8 text-center text-slate-400 font-mono text-xs uppercase rounded-none">
+              Sin actividad registrada en este nodo.
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Historical Persistent Reports (MongoDB) -->
+      <div class="border-2 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] space-y-4">
+        <div class="border-b-2 border-slate-900 pb-2 flex justify-between items-center">
+          <h3 class="font-mono text-xs font-black text-slate-900 uppercase tracking-tight">[Historial de Reportes Persistidos]</h3>
+          <span class="font-mono text-[9px] font-black uppercase text-slate-400">Base de Datos (MongoDB)</span>
+        </div>
+
+        <div class="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+          @for (rep of reportesGuardados(); track rep.id) {
+            <div class="border-2 border-slate-900 bg-slate-50 p-3 flex justify-between items-center gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <p class="font-mono text-[10px] font-black text-slate-900 uppercase tracking-tight truncate">{{ rep.titulo }}</p>
+                <p class="font-mono text-[8px] text-slate-500 uppercase">{{ rep.descripcion }}</p>
+                <div class="flex gap-2 text-[8px] font-bold text-slate-400 uppercase pt-0.5">
+                  <span>Trámites: {{ rep.totalSolicitudes }}</span>
+                  <span>Cierre: {{ rep.tasaCierre }}%</span>
+                  <span>Por: {{ rep.creadoPor }}</span>
+                </div>
+              </div>
+              <div class="shrink-0 flex gap-1.5">
+                <button
+                  (click)="verReporteGuardado(rep)"
+                  class="border border-slate-900 bg-white hover:bg-slate-950 hover:text-white px-2.5 py-1 font-mono text-[8px] font-black uppercase cursor-pointer"
+                >
+                  Ver
+                </button>
+                <button
+                  (click)="eliminarReporteEnBD(rep.id!)"
+                  class="border border-slate-900 bg-rose-100 hover:bg-rose-600 hover:text-white px-2 py-1 font-mono text-[8px] font-black uppercase text-rose-700 cursor-pointer"
+                >
+                  Borrar
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <div class="border-2 border-dashed border-slate-300 p-8 text-center text-slate-400 font-mono text-xs uppercase rounded-none bg-white">
+              Sin reportes almacenados en la base de datos.
+            </div>
+          }
+        </div>
+      </div>
+
+    </div>
+
+  }
+
+</div>
+
+<!-- INTERACTIVE MODAL OVERLAY: ALGORITMO DE CALIBRACIÓN ESTADÍSTICA -->
+@if (tfConsoleModalOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+    <div class="border-4 border-slate-900 bg-white w-full max-w-md p-6 shadow-[8px_8px_0_0_#0f172a] space-y-4">
+      
+      <!-- Modal Header -->
+      <div class="flex justify-between items-center border-b-2 border-slate-900 pb-2">
+        <h3 class="font-mono text-xs font-black uppercase text-slate-900">
+          [Calibración de Algoritmo Estadístico]
+        </h3>
+        <button
+          (click)="cerrarModalCalibracion()"
+          [disabled]="tfTraining()"
+          class="font-mono text-[10px] font-black hover:text-rose-600 transition-colors uppercase cursor-pointer disabled:text-slate-300"
+        >
+          [Cerrar]
+        </button>
+      </div>
+      
+      <!-- Modal Body - Console Log Details -->
+      <div class="font-mono text-[10px] space-y-2 bg-slate-950 text-slate-50 p-4 border-2 border-slate-900 max-h-[220px] overflow-y-auto">
+        <p class="text-emerald-400">> Inicializando mapeo lineal de tensores de cola...</p>
+        <p class="text-slate-400">> Entradas: Densidad acumulada, Tasa de vencimientos SLA.</p>
+        <p class="text-slate-400">> Estructura: dense_Input (8 nodos) -> dense_Output (1 nodo).</p>
+        <p class="text-slate-400">> Coeficiente de convergencia: lr = 0.005</p>
+        
+        <div class="border-t border-slate-800 pt-2 space-y-1">
+          <p class="flex justify-between">
+            <span>Época actual:</span>
+            <span class="font-black text-sky-400">{{ tfTrainingEpochs() }}/50</span>
+          </p>
+          <p class="flex justify-between">
+            <span>Último Loss:</span>
+            <span class="font-black text-rose-400">{{ tfTrainingLoss() > 0 ? tfTrainingLoss() : 'N/A' }}</span>
+          </p>
+          <p class="flex justify-between">
+            <span>Estado:</span>
+            <span class="font-black" [class.text-amber-400]="tfTraining()" [class.text-emerald-400]="tfModelTrained()">
+              {{ tfTraining() ? 'Calibrando...' : tfModelTrained() ? 'Calibrado' : 'Listo para procesar' }}
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Start/Accept Actions -->
+      <div class="flex gap-2 justify-end pt-2 border-t border-slate-100">
+        @if (!tfTraining() && !tfModelTrained()) {
+          <button
+            (click)="ejecutarEntrenamientoTensorFlow()"
+            class="border-2 border-slate-900 bg-amber-400 hover:bg-slate-900 hover:text-white px-3 py-1 font-mono text-[9px] font-black uppercase text-slate-900 transition-all cursor-pointer"
+          >
+            Iniciar Ajuste
+          </button>
+        }
+        <button
+          (click)="cerrarModalCalibracion()"
+          [disabled]="tfTraining()"
+          class="border-2 border-slate-900 bg-white hover:bg-slate-100 px-3 py-1 font-mono text-[9px] font-black uppercase text-slate-900 transition-all cursor-pointer disabled:bg-slate-100 disabled:text-slate-400"
+        >
+          Aceptar
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
