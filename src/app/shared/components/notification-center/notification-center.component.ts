@@ -108,12 +108,7 @@ interface NotificationItem {
                   [class.bg-white]="item.read"
                   [class.shadow-[2px_2px_0_0_rgba(15,23,42,1)]]="!item.read"
                 >
-                  <!-- Type Icon -->
-                  <div class="shrink-0 mt-0.5 w-6 h-6 border-2 border-slate-900 rounded-full flex items-center justify-center" [class]="getTypeIconClass(item.type)">
-                    <mat-icon class="text-xs h-4 w-4 leading-4 text-center font-bold" fontSet="material-symbols-rounded">
-                      {{ getTypeIconName(item.type) }}
-                    </mat-icon>
-                  </div>
+
 
                   <!-- Details -->
                   <div class="flex-1 min-width-0">

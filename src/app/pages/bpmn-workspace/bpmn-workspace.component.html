@@ -11,15 +11,16 @@
     </div>
 
     <!-- Workflow Definition Selector -->
-    <div style="display: flex; align-items: center; gap: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
-      <div
+    <div class="wf-ws-selector-container" style="display: flex; align-items: center; gap: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
+      <div class="wf-ws-selector-wrapper"
         style="display: flex; align-items: center; gap: 6px; background-color: #ffffff; border: 2px solid #0f172a; padding: 4px 10px; box-shadow: 2px 2px 0 0 #0f172a;">
         <mat-icon fontSet="material-symbols-rounded"
           style="font-size: 14px; width: 14px; height: 14px; color: #0f172a;">account_tree</mat-icon>
         <select [ngModel]="selectedWorkflowKey()" (ngModelChange)="cambiarWorkflowSeleccionado($event)"
+          class="wf-ws-select-definition"
           style="border: none; background: none; font-size: 11px; font-weight: 850; color: #0f172a; outline: none; cursor: pointer; min-width: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
           @for (def of definitions(); track def.key) {
-          <option [value]="def.key">{{ def.name }} (v{{ def.version }})</option>
+          <option [value]="def.key">{{ def.name.length > 20 ? def.name.substring(0, 20) + '...' : def.name }} (v{{ def.version }})</option>
           }
         </select>
       </div>

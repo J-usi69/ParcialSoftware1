@@ -1343,6 +1343,18 @@
     padding: 0 0.5rem !important;
     gap: 0.25rem !important;
   }
+  .wf-ws-selector-container {
+    gap: 4px !important;
+  }
+  .wf-ws-selector-wrapper {
+    padding: 3px 6px !important;
+    max-width: 105px !important;
+  }
+  .wf-ws-select-definition {
+    min-width: 60px !important;
+    max-width: 80px !important;
+    font-size: 9px !important;
+  }
   .wf-ws-brand {
     gap: 0.4rem !important;
   }
