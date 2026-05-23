@@ -438,6 +438,7 @@ export class DocumentEditorComponent implements OnInit, OnDestroy {
   }
 
   estaBloqueadoPorMi(): boolean {
+    if (this.id === 'nuevo') return true;
     const doc = this.documento();
     if (!doc) return false;
     const miUsuario = this.authService.currentUser()?.username;
