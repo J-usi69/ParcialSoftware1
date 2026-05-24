@@ -263,7 +263,7 @@
                       <th style="border-bottom: 2px solid #0f172a; border-right: 2px solid #0f172a;">Código</th>
                       <th style="border-bottom: 2px solid #0f172a; border-right: 2px solid #0f172a;">Título</th>
                       <th style="border-bottom: 2px solid #0f172a; border-right: 2px solid #0f172a;">Prioridad</th>
-                      <th style="border-bottom: 2px solid #0f172a; border-right: {{ !getEstadoFromElementId(el.id) ? '2px solid #0f172a' : 'none' }};">SLA</th>
+                      <th style="border-bottom: 2px solid #0f172a;" [style.border-right]="!getEstadoFromElementId(el.id) ? '2px solid #0f172a' : 'none'">SLA</th>
                       @if (!getEstadoFromElementId(el.id)) {
                         <th style="text-align: right; border-bottom: 2px solid #0f172a;">Acción</th>
                       }
@@ -278,7 +278,7 @@
                         <span class="dd-priority-dot" [class]="t.prioridad?.toLowerCase()"></span>
                         {{ t.prioridad }}
                       </td>
-                      <td style="border-bottom: 1px solid #0f172a; border-right: {{ !getEstadoFromElementId(el.id) ? '2px solid #0f172a' : 'none' }};">
+                      <td style="border-bottom: 1px solid #0f172a;" [style.border-right]="!getEstadoFromElementId(el.id) ? '2px solid #0f172a' : 'none'">
                         <span class="dd-sla-badge"
                           [class.vencido]="t.estadoSla === 'VENCIDO'"
                           [class.por-vencer]="t.estadoSla === 'POR_VENCER'"
