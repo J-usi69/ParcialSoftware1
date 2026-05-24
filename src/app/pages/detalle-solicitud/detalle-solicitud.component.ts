@@ -190,84 +190,107 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
     }
 
     try {
+      // 1. Intentar Parser Oficial (Moddle)
       const [{ default: BpmnModdle }] = await Promise.all([
         import('bpmn-moddle')
       ]);
+      
+      // Registrar todas las posibles variantes de URI usadas en el proyecto
       const moddle = new BpmnModdle({
-        wf: 'http://workflow.com/schema'
+        wf: 'http://workflow.com/schema',
+        wf2: 'http://workflow.com/schema/bpmn'
       });
       
       const { rootElement } = await moddle.fromXML(xml);
       
-      // Función recursiva para buscar el elemento por ID en cualquier parte del árbol
-      const buscarElemento = (root: any, id: string): any => {
-        if (!root) return null;
-        if (root.id === id) return root;
+      const buscarEnNodo = (node: any): any => {
+        if (!node) return null;
+        if (node.id === tareaId) return node;
         
-        // Buscar en elementos de flujo (UserTasks, Tasks, etc)
-        if (root.flowElements) {
-          for (const el of root.flowElements) {
-            if (el.id === id) return el;
-            const found = buscarElemento(el, id);
+        // Buscar en flowElements (Tareas, Gateways, etc)
+        if (node.flowElements) {
+          for (const child of node.flowElements) {
+            const found = buscarEnNodo(child);
             if (found) return found;
           }
         }
         
-        // Buscar en elementos raíz (Procesos, Colaboraciones)
-        if (root.rootElements) {
-          for (const el of root.rootElements) {
-            const found = buscarElemento(el, id);
+        // Buscar en rootElements (Procesos, Colaboraciones)
+        if (node.rootElements) {
+          for (const child of node.rootElements) {
+            const found = buscarEnNodo(child);
             if (found) return found;
           }
         }
 
-        // Buscar en participantes (Pools)
-        if (root.participants) {
-          for (const p of root.participants) {
-            if (p.processRef) {
-              const found = buscarElemento(p.processRef, id);
-              if (found) return found;
+        // Buscar en Lanes
+        if (node.laneSets) {
+          for (const ls of node.laneSets) {
+            if (ls.lanes) {
+              for (const l of ls.lanes) {
+                const found = buscarEnNodo(l);
+                if (found) return found;
+              }
             }
           }
         }
         
+        if (node.processRef) return buscarEnNodo(node.processRef);
         return null;
       };
 
-      const task = buscarElemento(rootElement, tareaId);
+      const task = buscarEnNodo(rootElement);
       
       if (task) {
-        // Intentar obtener el atributo wf:form de varias formas (moddle puede variar según el namespace)
-        const formAttr = task.$attrs?.['wf:form'] || task['wf:form'] || task.get?.('wf:form');
-        
+        // Intentar obtener el atributo de varias formas posibles
+        const formAttr = task.$attrs?.['wf:form'] || 
+                         task.$attrs?.['wf2:form'] || 
+                         task['wf:form'] || 
+                         task['form'] ||
+                         task.get?.('wf:form') ||
+                         task.get?.('form');
+                         
         if (formAttr) {
           try {
-            const parsed = JSON.parse(formAttr);
-            this.formFields.set(Array.isArray(parsed) ? parsed : []);
-          } catch (e) {
-            console.error('Error parsing JSON from wf:form attribute', e);
-            this.formFields.set([]);
+            const cleanJson = String(formAttr).replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+            const parsed = JSON.parse(cleanJson);
+            if (Array.isArray(parsed)) {
+              this.formFields.set(parsed);
+              return;
+            }
+          } catch (e) { 
+            console.warn('Moddle JSON parse failed, trying regex fallback...', e); 
           }
-        } else {
-          this.formFields.set([]);
-        }
-      } else {
-        // Fallback: Búsqueda por fuerza bruta en el string XML si el parser falla
-        const regex = new RegExp(`id="${tareaId}"[^>]*wf:form='([^']*)'`, 'i');
-        const match = xml.match(regex);
-        if (match && match[1]) {
-          try {
-            const parsed = JSON.parse(match[1]);
-            this.formFields.set(Array.isArray(parsed) ? parsed : []);
-          } catch (e) {
-            this.formFields.set([]);
-          }
-        } else {
-          this.formFields.set([]);
         }
       }
+
+      // 2. Fallback: Regex de alto espectro (No depende de namespaces ni de la estructura del objeto)
+      // Busca el ID de la tarea y luego intenta capturar el contenido de cualquier atributo que termine en ':form'
+      const taskSectionRegex = new RegExp(`<[^>]*id=["']${tareaId}["'][^>]*>`, 'i');
+      const taskMatch = xml.match(taskSectionRegex);
+      
+      if (taskMatch) {
+        const taskTag = taskMatch[0];
+        // Busca algo como wf:form="[...] " o form="[...] "
+        const formRegex = /[:\s]form=(["'])(.*?)\1/i;
+        const formMatch = taskTag.match(formRegex);
+        
+        if (formMatch && formMatch[2]) {
+          try {
+            const rawContent = formMatch[2];
+            const cleanJson = rawContent.replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+            const parsed = JSON.parse(cleanJson);
+            this.formFields.set(Array.isArray(parsed) ? parsed : []);
+            return;
+          } catch (e) {
+            console.error('Error parseando JSON con regex fallback', e);
+          }
+        }
+      }
+
+      this.formFields.set([]);
     } catch (e) {
-      console.error('Error in extraerCamposDeXml:', e);
+      console.error('Fallo critico en extraccion de campos', e);
       this.formFields.set([]);
     }
   }

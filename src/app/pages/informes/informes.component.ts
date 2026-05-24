@@ -226,33 +226,23 @@ export class InformesComponent implements OnInit {
 
     // Enriched prompt including all high fidelity dashboard metrics
     const statsPrompt = `
-[INSTRUCCIÓN DE GENERACIÓN DE INFORME EJECUTIVO CON GEMINI]
-Analiza exhaustivamente la carga del sistema y los siguientes KPIs operativos consolidados de los workflows en tiempo real:
+[INSTRUCCIÓN DE GENERACIÓN DE INFORME EJECUTIVO INTELIGENTE]
+Eres el analista BI del sistema. Analiza los siguientes KPIs operativos consolidados:
 
-- Volumen Total de Solicitudes: ${this.totales()}
-- Solicitudes Aprobadas: ${this.aprobadas()} (${this.tasaCierre()}% Tasa de Cierre)
-- Solicitudes en Evaluación Activa: ${this.enRevision()}
-- Solicitudes Pendientes en Cola: ${this.pendientes()}
-- Solicitudes Rechazadas: ${this.rechazadas()}
-- Fuera de SLA (Vencidas): ${this.vencidas()} (${this.tasaRiesgo()}% Tasa de Riesgo)
-- Por Vencer (Alerta de SLA): ${this.porVencer()}
-- En Tiempo de Respuesta Óptimo: ${this.enTiempo()}
+- Volumen Total: ${this.totales()}
+- Eficiencia (Tasa Cierre): ${this.tasaCierre()}%
+- Alerta SLA (Vencidas): ${this.vencidas()} (${this.tasaRiesgo()}% Riesgo)
+- Carga por Prioridad: Urgente (${this.urgentes()}), Alta (${this.altas()})
 
-[DISTRIBUCIÓN DE PRIORIDADES]
-- Urgentes: ${this.urgentes()}
-- Altas: ${this.altas()}
-- Medias: ${this.medias()}
-- Bajas: ${this.bajas()}
+[DATOS TENSORFLOW - MOTOR PREDICTIVO]
+${this.tfPredictions().map(p => `- Depto ${p.depto}: Riesgo Embotellamiento ${p.risk}%, Estado: ${p.status}, Retraso Proyectado: ${p.delayFactor}h.`).join('\n')}
 
-[ANÁLISIS DE PREDICCIÓN RED NEURONAL TENSORFLOW]
-${this.tfPredictions().map(p => `- Departamento ${p.depto}: Probabilidad de Embotellamiento: ${p.risk}%, Estado: ${p.status}, Retraso Estimado: ${p.delayFactor} horas.`).join('\n')}
+Estructura el informe en:
+1. **Diagnóstico de Salud del Proceso** (Analiza si la tasa de cierre del ${this.tasaCierre()}% es saludable).
+2. **Análisis de Embotellamientos (TensorFlow)** (Explica qué departamentos son cuellos de botella y por qué).
+3. **Plan de Acción de Reasignación** (Sugerencias de balanceo de carga para reducir el riesgo del ${this.tasaRiesgo()}%).
 
-Por favor, redacta un informe ejecutivo premium y sofisticado estructurado en:
-1. **Resumen Operacional Ejecutivo** (Diagnóstico claro de cuellos de botella).
-2. **Evaluación de Riesgo de SLA y Prioridades** (Menciona si la tasa de riesgo del ${this.tasaRiesgo()}% es aceptable).
-3. **Recomendaciones de Balanceo Predictivo de Cargas** (Sugerencias prácticas basadas en la predicción de TensorFlow).
-
-Responde en formato HTML limpio para insertar directamente en la página. Usa etiquetas <p>, <ul>, <li>, <strong>, y clases CSS limpias si es necesario. NUNCA respondas con asteriscos ni markdown puro.
+Responde SOLO en HTML profesional con clases de Tailwind si es posible. No preámbulos.
 `;
 
     const request: ChatIARequest = {

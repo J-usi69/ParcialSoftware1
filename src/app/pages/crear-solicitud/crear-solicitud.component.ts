@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
 import { WorkflowDepartamentalService } from '../../api/api/workflowDepartamental.service';
 import { CrearSolicitudRequest } from '../../api/model/crearSolicitudRequest';
@@ -23,6 +23,7 @@ export class CrearSolicitudComponent implements OnInit {
   private fb = inject(FormBuilder);
   private workflowService = inject(WorkflowDepartamentalService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private authService = inject(AuthService);
   private workflowSupportService = inject(WorkflowSupportService);
   private docService = inject(DocumentoService);
@@ -111,6 +112,14 @@ export class CrearSolicitudComponent implements OnInit {
 
   ngOnInit() {
     this.cargarDepartamentos();
+
+    // Check for depto query param to pre-select
+    this.route.queryParams.subscribe(params => {
+      const depto = params['depto'];
+      if (depto) {
+        this.form.patchValue({ departamentoDestino: depto });
+      }
+    });
 
     // Actualizar preview de SLA reactivamente cuando cambia la prioridad
     this.form.controls.prioridad.valueChanges.subscribe((prioridad) => {

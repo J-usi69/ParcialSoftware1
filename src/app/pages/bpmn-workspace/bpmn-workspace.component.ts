@@ -251,7 +251,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       try {
         const elementRegistry = this.modeler.get('elementRegistry');
         const shape = elementRegistry.get(el.id);
-        const linkedIdsStr = shape?.businessObject?.$attrs?.['wf:solicitudes'] || '';
+        const linkedIdsStr = this.getWfAttr(shape?.businessObject, 'solicitudes') || '';
         if (linkedIdsStr) {
           const linkedIds = linkedIdsStr.split(',').map((id: string) => id.trim().toUpperCase());
           return this.allTickets().filter(t => 
@@ -286,7 +286,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       const elements = elementRegistry.getAll();
       elements.forEach((e: any) => {
         if ((e.type === 'bpmn:UserTask' || e.type === 'bpmn:Task') && e.businessObject) {
-          const linkedStr = e.businessObject.$attrs?.['wf:solicitudes'] || '';
+          const linkedStr = this.getWfAttr(e.businessObject, 'solicitudes') || '';
           if (linkedStr) {
             linkedStr.split(',').forEach((val: string) => {
               const cleaned = val.trim().toUpperCase();
@@ -312,7 +312,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
     try {
       const elementRegistry = this.modeler.get('elementRegistry');
       const shape = elementRegistry.get(el.id);
-      return shape?.businessObject?.$attrs?.['wf:departamento'] || null;
+      return this.getWfAttr(shape?.businessObject, 'departamento');
     } catch {
       return null;
     }
@@ -323,7 +323,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
     try {
       const elementRegistry = this.modeler.get('elementRegistry');
       const shape = elementRegistry.get(elementId);
-      return shape?.businessObject?.$attrs?.['wf:departamento'] || null;
+      return this.getWfAttr(shape?.businessObject, 'departamento');
     } catch {
       return null;
     }
@@ -376,26 +376,22 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       const elements = elementRegistry.getAll();
       elements.forEach((e: any) => {
         if (e.id !== el.id && (e.type === 'bpmn:UserTask' || e.type === 'bpmn:Task') && e.businessObject) {
-          const linkedStr = e.businessObject.$attrs?.['wf:solicitudes'] || '';
+          const linkedStr = this.getWfAttr(e.businessObject, 'solicitudes') || '';
           if (linkedStr) {
             const list = linkedStr.split(',').map((s: string) => s.trim().toUpperCase());
             const filtered = list.filter((s: string) => s !== ticketIdOrCode.toUpperCase());
-            e.businessObject.$attrs['wf:solicitudes'] = filtered.join(',');
+            this.setWfAttr(e, 'solicitudes', filtered.join(','));
           }
         }
       });
       
       // 2. Añadir al nodo seleccionado
-      const currentLinked = shape.businessObject.$attrs['wf:solicitudes'] || '';
+      const currentLinked = this.getWfAttr(shape.businessObject, 'solicitudes') || '';
       const list = currentLinked ? currentLinked.split(',').map((s: string) => s.trim().toUpperCase()) : [];
       if (!list.includes(ticketIdOrCode.toUpperCase())) {
         list.push(ticketIdOrCode.toUpperCase());
-        shape.businessObject.$attrs['wf:solicitudes'] = list.join(',');
+        this.setWfAttr(shape, 'solicitudes', list.join(','));
       }
-      
-      this.isImporting = true;
-      modeling.updateProperties(shape, { name: shape.businessObject.name });
-      this.isImporting = false;
       
       this.selectedElement.set({ ...el });
     } catch (err) {
@@ -413,19 +409,12 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       const shape = elementRegistry.get(el.id);
       if (!shape || !shape.businessObject) return;
       
-      const currentLinked = shape.businessObject.$attrs?.['wf:solicitudes'] || '';
+      const currentLinked = this.getWfAttr(shape.businessObject, 'solicitudes') || '';
       if (currentLinked) {
         const list = currentLinked.split(',').map((s: string) => s.trim().toUpperCase());
         const filtered = list.filter((s: string) => s !== ticketIdOrCode.toUpperCase());
         
-        this.ensureAttrsExist(shape.businessObject);
-        shape.businessObject.$attrs['wf:solicitudes'] = filtered.join(',');
-        
-        this.isImporting = true;
-        modeling.updateProperties(shape, { name: shape.businessObject.name });
-        this.isImporting = false;
-        
-        this.hasUnsavedChanges.set(true);
+        this.setWfAttr(shape, 'solicitudes', filtered.join(','));
         this.selectedElement.set({ ...el });
       }
     } catch (err) {
@@ -539,11 +528,34 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         import('bpmn-js-color-picker')
       ]);
 
+      // ─── Moddle Extension: Registrar Namespace 'wf' para persistencia correcta ───
+      const workflowModdle = {
+        name: 'workflow',
+        uri: 'http://workflow.com/schema',
+        prefix: 'wf',
+        xml: { tagAlias: 'lowerCase' },
+        types: [
+          {
+            name: 'WorkflowElement',
+            extends: ['bpmn:Task', 'bpmn:UserTask', 'bpmn:ManualTask', 'bpmn:ServiceTask'],
+            properties: [
+              { name: 'form', isAttr: true, type: 'String' },
+              { name: 'solicitudes', isAttr: true, type: 'String' },
+              { name: 'departamento', isAttr: true, type: 'String' },
+              { name: 'documentos', isAttr: true, type: 'String' }
+            ]
+          }
+        ]
+      };
+
       this.modeler = new BpmnModeler({
         container: this.bpmnContainer.nativeElement,
         additionalModules: [
           BpmnColorPickerModule
         ],
+        moddleExtensions: {
+          wf: workflowModdle
+        },
         bpmnRenderer: {
           defaultFillColor: '#f8fafc',
           defaultStrokeColor: '#64748b'
@@ -606,7 +618,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         this.cargarDocumentosDeEtapa(id);
 
         // Auto-expand and focus the corresponding department card in the sidebar
-        const assignedDepto = businessObject?.$attrs?.['wf:departamento'];
+        const assignedDepto = this.getWfAttr(businessObject, 'departamento');
         if (assignedDepto) {
           this.expandedDeptId.set(assignedDepto);
         }
@@ -653,8 +665,9 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
     try {
       const elementRegistry = this.modeler.get('elementRegistry');
       const el = elementRegistry.get(elementId);
-      if (el && el.businessObject && el.businessObject.$attrs && el.businessObject.$attrs['wf:documentos']) {
-        return el.businessObject.$attrs['wf:documentos'].split(',').filter((x: string) => x.trim().length > 0);
+      const docs = this.getWfAttr(el?.businessObject, 'documentos');
+      if (docs) {
+        return docs.split(',').filter((x: string) => x.trim().length > 0);
       }
     } catch {}
     
@@ -678,21 +691,11 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
             const shape = elementRegistry.get(el.id);
 
             if (shape && shape.businessObject) {
-              this.ensureAttrsExist(shape.businessObject);
-
               const currentIds = this.getLinkedDocIds(el.id);
               if (!currentIds.includes(docId)) {
                 currentIds.push(docId);
-                shape.businessObject.$attrs['wf:documentos'] = currentIds.join(',');
+                this.setWfAttr(shape, 'documentos', currentIds.join(','));
                 this.elementDocumentLinkages[el.id] = currentIds.join(',');
-
-                // Trigger change stack
-                this.isImporting = true;
-                modeling.updateProperties(shape, {
-                  name: shape.businessObject.name // forces change stack registration
-                });
-                this.isImporting = false;
-                this.hasUnsavedChanges.set(true);
 
                 // Force template reactive recalculation
                 this.selectedElement.set({ ...el });
@@ -725,25 +728,17 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
           const modeling = this.modeler.get('modeling');
           const shape = elementRegistry.get(el.id);
 
-          if (shape && shape.businessObject && shape.businessObject.$attrs) {
+          if (shape && shape.businessObject) {
             const currentIds = this.getLinkedDocIds(el.id);
             const filtered = currentIds.filter(id => id !== docId);
 
             if (filtered.length > 0) {
-              shape.businessObject.$attrs['wf:documentos'] = filtered.join(',');
+              this.setWfAttr(shape, 'documentos', filtered.join(','));
               this.elementDocumentLinkages[el.id] = filtered.join(',');
             } else {
-              delete shape.businessObject.$attrs['wf:documentos'];
+              this.setWfAttr(shape, 'documentos', null);
               delete this.elementDocumentLinkages[el.id];
             }
-
-            // Trigger change
-            this.isImporting = true;
-            modeling.updateProperties(shape, {
-              name: shape.businessObject.name
-            });
-            this.isImporting = false;
-            this.hasUnsavedChanges.set(true);
 
             this.selectedElement.set({ ...el });
           }
@@ -795,8 +790,9 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       const registry = this.modeler.get('elementRegistry');
       const elements = registry.getAll();
       for (const el of elements) {
-        if (el.businessObject && el.businessObject.$attrs && el.businessObject.$attrs['wf:documentos']) {
-          this.elementDocumentLinkages[el.id] = el.businessObject.$attrs['wf:documentos'];
+        const docLinks = this.getWfAttr(el.businessObject, 'documentos');
+        if (docLinks) {
+          this.elementDocumentLinkages[el.id] = docLinks;
         }
       }
     } catch {}
@@ -858,7 +854,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       
       allElements.forEach((el: any) => {
         if ((el.type === 'bpmn:UserTask' || el.type === 'bpmn:Task') && el.businessObject) {
-          const linkedStr = el.businessObject.$attrs?.['wf:solicitudes'] || '';
+          const linkedStr = this.getWfAttr(el.businessObject, 'solicitudes') || '';
           const ticketCodes = linkedStr ? linkedStr.split(',').map((s: string) => s.trim().toUpperCase()) : [];
           
           ticketCodes.forEach((code: string) => {
@@ -1065,47 +1061,81 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       const allTickets = this.allTickets();
       const metricsMap: Record<string, NodeMetrics> = {};
 
+      // 1. Procesar Estados Maestros (los del mapa estático)
       const estados = Object.keys(this.estadoElementoMap) as EstadoWorkflow[];
       for (const estado of estados) {
         const elementId = this.estadoElementoMap[estado];
         if (!elementId) continue;
-
         const exists = registry.get(elementId);
         if (!exists) continue;
 
         const ticketsEnEtapa = allTickets.filter(t => t.estado === estado);
         const metrics = this.computeMetricsForTickets(ticketsEnEtapa);
         metricsMap[elementId] = metrics;
-
-        const classEstado = estado.toLowerCase().replace('_', '-');
-        const hasTraffic = metrics.total > 0;
-
-        const card = document.createElement('div');
-        card.className = `bpmn-overlay-metrics estado-${classEstado}${hasTraffic ? ' has-traffic' : ''}`;
-
-        // Neo-Brutalist Expandable Overlay
-        card.innerHTML = `
-          <div class="om-header">
-            <div class="om-row om-main">
-              <span class="om-count">${metrics.total}</span>
-              <span class="om-label">${metrics.total === 1 ? 'Solicitud' : 'Solicitudes'}</span>
-            </div>
-            ${hasTraffic ? '<span class="om-expand-hint">VER +</span>' : ''}
-          </div>
-          <div class="om-details">
-            ${metrics.slaCritico > 0 ? `<div class="om-row om-danger"><span class="om-icon">SLA:</span>${metrics.slaCritico} CRÍTICO</div>` : ''}
-            ${metrics.urgentes > 0 ? `<div class="om-row om-warn"><span class="om-icon">PRIO:</span>${metrics.urgentes} URGENTE${metrics.urgentes !== 1 ? 'S' : ''}</div>` : ''}
-            ${hasTraffic ? `<div class="om-row om-time"><span class="om-icon">TIEMPO:</span>~${metrics.promedioLabel}</div>` : ''}
-          </div>
-        `;
-
-        overlays.add(elementId, { position: { top: -20, left: 0 }, html: card });
+        this.addOverlayToElement(elementId, metrics, estado.toLowerCase().replace('_', '-'));
       }
+
+      // 2. Procesar TODAS las demás tareas del diagrama (Vinculaciones manuales)
+      const allElements = registry.getAll();
+      allElements.forEach((el: any) => {
+        if ((el.type === 'bpmn:UserTask' || el.type === 'bpmn:Task') && el.businessObject) {
+          // Si ya lo procesamos arriba como estado maestro, saltar
+          if (Object.values(this.estadoElementoMap).includes(el.id)) return;
+
+          // Obtener tickets vinculados a este nodo específico
+          const linkedStr = this.getWfAttr(el.businessObject, 'solicitudes') || '';
+          const linkedCodes = linkedStr ? linkedStr.split(',').map((s: string) => s.trim().toUpperCase()) : [];
+          
+          // También buscar por nombre #WF-XXXX
+          const nameMatch = (el.businessObject.name || '').match(/#(WF-[0-9a-zA-Z-]+)/i);
+          if (nameMatch && nameMatch[1]) linkedCodes.push(nameMatch[1].toUpperCase());
+
+          if (linkedCodes.length > 0) {
+            const ticketsEnNodo = allTickets.filter(t => 
+              linkedCodes.includes(t.codigoSeguimiento?.toUpperCase() || '') ||
+              linkedCodes.includes(t.id?.toUpperCase() || '')
+            );
+
+            if (ticketsEnNodo.length > 0) {
+              const metrics = this.computeMetricsForTickets(ticketsEnNodo);
+              metricsMap[el.id] = metrics;
+              this.addOverlayToElement(el.id, metrics, 'custom-task');
+            }
+          }
+        }
+      });
 
       this.nodeMetricsMap.set(metricsMap);
     } catch (err) {
       console.warn('[BPMN Overlays] Error updating overlays:', err);
     }
+  }
+
+  private addOverlayToElement(elementId: string, metrics: NodeMetrics, themeClass: string) {
+    if (!this.modeler) return;
+    const overlays = this.modeler.get('overlays');
+    const hasTraffic = metrics.total > 0;
+
+    const card = document.createElement('div');
+    card.className = `bpmn-overlay-metrics estado-${themeClass}${hasTraffic ? ' has-traffic' : ''}`;
+
+    card.innerHTML = `
+      <div class="om-header" style="min-width: 80px;">
+        <div class="om-row om-main">
+          <span class="om-count">${metrics.total}</span>
+          <span class="om-label">${metrics.total === 1 ? 'Ticket' : 'Tickets'}</span>
+        </div>
+      </div>
+      <div class="om-details">
+        ${metrics.urgentes > 0 ? `<div class="om-row om-warn"><span class="om-icon">!</span> ${metrics.urgentes} URGENTE</div>` : ''}
+        ${metrics.slaCritico > 0 ? `<div class="om-row om-danger"><span class="om-icon">X</span> ${metrics.slaCritico} VENCIDO</div>` : ''}
+      </div>
+    `;
+
+    overlays.add(elementId, { 
+      position: { top: -25, left: 10 }, 
+      html: card 
+    });
   }
 
   // ─── Departamentos Management Tab ───────────────────────────────────
@@ -1238,7 +1268,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
           // Buscar tareas existentes asignadas a este departamento para meterlas al carril
           const tasksToMove = elements.filter((e: any) => 
             (e.type === 'bpmn:UserTask' || e.type === 'bpmn:Task') && 
-            e.businessObject?.$attrs?.['wf:departamento']?.toLowerCase() === deptName.toLowerCase()
+            this.getWfAttr(e.businessObject, 'departamento')?.toLowerCase() === deptName.toLowerCase()
           );
           
           tasksToMove.forEach((taskShape: any, index: number) => {
@@ -1692,7 +1722,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       if (deptoAislado) {
         elements.forEach((e: any) => {
           if ((e.type === 'bpmn:UserTask' || e.type === 'bpmn:Task') && e.businessObject) {
-            const depto = e.businessObject.$attrs?.['wf:departamento'] || '';
+            const depto = this.getWfAttr(e.businessObject, 'departamento') || '';
             if (depto.toLowerCase() !== deptoAislado.toLowerCase()) {
               modeling.setColor([e], { fill: '#f8fafc', stroke: '#cbd5e1' });
             }
@@ -1832,9 +1862,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
     try {
       const elementRegistry = this.modeler.get('elementRegistry');
       const el = elementRegistry.get(elementId);
-      if (el && el.businessObject && el.businessObject.$attrs && el.businessObject.$attrs['wf:departamento']) {
-        return el.businessObject.$attrs['wf:departamento'];
-      }
+      return this.getWfAttr(el?.businessObject, 'departamento') || '';
     } catch {}
     return '';
   }
@@ -1849,16 +1877,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       const shape = elementRegistry.get(el.id);
 
       if (shape && shape.businessObject) {
-        this.ensureAttrsExist(shape.businessObject);
-
-        shape.businessObject.$attrs['wf:departamento'] = deptoNombre;
-
-        this.isImporting = true;
-        modeling.updateProperties(shape, {
-          name: shape.businessObject.name
-        });
-        this.isImporting = false;
-        this.hasUnsavedChanges.set(true);
+        this.setWfAttr(shape, 'departamento', deptoNombre);
 
         // Force UI update
         this.selectedElement.set({ ...el });
@@ -1924,8 +1943,9 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
     try {
       const elementRegistry = this.modeler.get('elementRegistry');
       const el = elementRegistry.get(elementId);
-      if (el?.businessObject?.$attrs?.['wf:form']) {
-        return JSON.parse(el.businessObject.$attrs['wf:form']);
+      const formData = this.getWfAttr(el?.businessObject, 'form');
+      if (formData) {
+        return JSON.parse(formData);
       }
     } catch (e) {
       console.warn('Error parsing wf:form attribute', e);
@@ -1943,12 +1963,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       const shape = elementRegistry.get(el.id);
 
       if (shape?.businessObject) {
-        this.ensureAttrsExist(shape.businessObject);
-        shape.businessObject.$attrs['wf:form'] = JSON.stringify(fields);
-        
-        this.isImporting = true;
-        modeling.updateProperties(shape, { name: shape.businessObject.name });
-        this.isImporting = false;
+        this.setWfAttr(shape, 'form', JSON.stringify(fields));
         
         this.formFields.set([...fields]);
         this.hasUnsavedChanges.set(true);
@@ -2014,7 +2029,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         .map((e: any) => {
           const id = e.id;
           const name = e.businessObject.name || id;
-          const assignedDepto = e.businessObject.$attrs?.['wf:departamento'] || '';
+          const assignedDepto = this.getWfAttr(e.businessObject, 'departamento') || '';
           const estado = this.obtenerEstadoDesdeElemento(id);
           return { id, name, type: e.type, depto: assignedDepto, estado };
         })
@@ -2059,8 +2074,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
 
       // 4. Configurar propiedades básicas y personalizadas
       taskShape.businessObject.name = taskName;
-      this.ensureAttrsExist(taskShape.businessObject);
-      taskShape.businessObject.$attrs['wf:departamento'] = deptoNombre;
+      this.setWfAttr(taskShape, 'departamento', deptoNombre);
 
       // 5. Calcular posición libre para la tarea
       const existingTasks = elementRegistry.getAll().filter((e: any) => e.type === 'bpmn:UserTask' || e.type === 'bpmn:Task');
@@ -2136,8 +2150,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
 
         // Configurar metadatos del departamento
         taskShape.businessObject.name = taskName;
-        this.ensureAttrsExist(taskShape.businessObject);
-        taskShape.businessObject.$attrs['wf:departamento'] = deptoNombre;
+        this.setWfAttr(taskShape, 'departamento', deptoNombre);
 
         let posX = 300 + (idx * 160);
         let posY = 180;
@@ -2167,6 +2180,30 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       console.error('Error al enviar solicitudes al diagrama:', err);
       alert('Error al enviar solicitudes al diagrama: ' + err);
     }
+  }
+
+  // ─── Helpers para Atributos Personalizados (wf:namespace) ───────────────
+
+  getWfAttr(businessObject: any, attrName: string): string | null {
+    if (!businessObject) return null;
+    // Intentar obtener de varias formas (según versión de moddle y namespace)
+    return businessObject.get?.('wf:' + attrName) || 
+           businessObject['wf:' + attrName] || 
+           businessObject.$attrs?.['wf:' + attrName] || 
+           null;
+  }
+
+  setWfAttr(shape: any, attrName: string, value: string | null) {
+    if (!this.modeler || !shape) return;
+    const modeling = this.modeler.get('modeling');
+    
+    // Usar modeling.updateProperties para asegurar que entre en el stack de cambios y XML
+    this.isImporting = true;
+    modeling.updateProperties(shape, {
+      ['wf:' + attrName]: value
+    });
+    this.isImporting = false;
+    this.hasUnsavedChanges.set(true);
   }
 
   ensureAttrsExist(businessObject: any) {
