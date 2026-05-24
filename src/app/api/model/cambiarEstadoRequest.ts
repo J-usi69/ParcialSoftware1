@@ -12,6 +12,7 @@
 export interface CambiarEstadoRequest { 
     nuevoEstado: CambiarEstadoRequest.NuevoEstadoEnum;
     comentario?: string;
+    datosFormulario?: { [key: string]: any; };
 }
 export namespace CambiarEstadoRequest {
     export const NuevoEstadoEnum = {

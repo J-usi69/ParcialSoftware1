@@ -20,6 +20,9 @@ export interface SolicitudResponse {
     departamentoActual?: string;
     usuarioCreador?: string;
     usuarioAsignado?: string;
+    workflowDefinitionId?: string;
+    tareaActualId?: string;
+    tareaActualNombre?: string;
     historial?: Array<EventoHistorialResponse>;
     fechaCreacion?: string;
     fechaActualizacion?: string;
@@ -27,6 +30,7 @@ export interface SolicitudResponse {
     fechaPrimeraAlertaSla?: string;
     fechaEscalamientoSla?: string;
     archivosAdjuntos?: Array<{id?: string; nombreOriginal?: string; tipoContenido?: string; tamanoBytes?: number; subidoPor?: string; fechaSubida?: string}>;
+    datosFormulario?: { [key: string]: any; };
     estadoSla?: SolicitudResponse.EstadoSlaEnum;
     minutosRestantesSla?: number;
     totalEventos?: number;

@@ -17,7 +17,7 @@ import { WORKFLOW_BPMN_XML } from './bpmn-workspace.initial-xml';
 import { DocumentoService, Documento, VersionDocumento } from '../../workflow/documento.service';
 import { AdminDepartamentosService, Departamento } from '../../admin/admin-departamentos.service';
 import { BPMN_DEFAULT_KPIS, BPMN_ESTADO_ELEMENT_MAP, BPMN_PRIORITY_WEIGHT } from './bpmn-workspace.constants';
-import { BpmnSelectionInfo, CollaboratorCursor, DrillDownTab, EstadoWorkflow, KpiCard, NodeMetrics } from './bpmn-workspace.models';
+import { BpmnSelectionInfo, CollaboratorCursor, DrillDownTab, EstadoWorkflow, FormFieldDefinition, KpiCard, NodeMetrics } from './bpmn-workspace.models';
 import { BASE_PATH } from '../../api/variables';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
@@ -197,6 +197,8 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
 
   // Selected BPMN canvas element info
   selectedElement = signal<BpmnSelectionInfo | null>(null);
+  formFields = signal<FormFieldDefinition[]>([]);
+
   selectedElementCount = computed<number | null>(() => {
     const estado = this.selectedElement()?.estado;
     if (!estado) return null;
@@ -585,7 +587,6 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         if (!selected) {
           this.selectedElement.set(null);
           this.selectedElementDocs.set([]);
-          this.drillDownOpen.set(false); // Cierra el panel de inmediato al deseleccionar
           return;
         }
 
@@ -599,7 +600,6 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         if (!isTask) {
           this.selectedElement.set(null);
           this.selectedElementDocs.set([]);
-          this.drillDownOpen.set(false); // Cierra el panel de inmediato si no es una tarea
           return;
         }
 
@@ -611,6 +611,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         });
 
         this.cargarDocumentosDeEtapa(id);
+        this.drillDownOpen.set(true); // Forzar apertura al seleccionar
 
         // Auto-expand and focus the corresponding department card in the sidebar
         const assignedDepto = businessObject?.$attrs?.['wf:departamento'];
@@ -1861,9 +1862,13 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
   cargarDocumentosDeEtapa(etapaId: string) {
     if (!etapaId) {
       this.selectedElementDocs.set([]);
+      this.formFields.set([]);
       return;
     }
     this.loadingElementDocs.set(true);
+
+    // Cargar campos del formulario desde los atributos del XML BPMN
+    this.formFields.set(this.getFormFieldsFromElement(etapaId));
 
     const esBpmn = etapaId.startsWith('Activity_') || 
                    etapaId.startsWith('Event_') || 
@@ -1887,6 +1892,69 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       }
     });
   }
+
+  getFormFieldsFromElement(elementId: string): FormFieldDefinition[] {
+    if (!this.modeler) return [];
+    try {
+      const elementRegistry = this.modeler.get('elementRegistry');
+      const el = elementRegistry.get(elementId);
+      if (el?.businessObject?.$attrs?.['wf:form']) {
+        return JSON.parse(el.businessObject.$attrs['wf:form']);
+      }
+    } catch (e) {
+      console.warn('Error parsing wf:form attribute', e);
+    }
+    return [];
+  }
+
+  saveFormFieldsToElement(fields: FormFieldDefinition[]) {
+    const el = this.selectedElement();
+    if (!el || !this.modeler) return;
+
+    try {
+      const elementRegistry = this.modeler.get('elementRegistry');
+      const modeling = this.modeler.get('modeling');
+      const shape = elementRegistry.get(el.id);
+
+      if (shape?.businessObject) {
+        this.ensureAttrsExist(shape.businessObject);
+        shape.businessObject.$attrs['wf:form'] = JSON.stringify(fields);
+        
+        this.isImporting = true;
+        modeling.updateProperties(shape, { name: shape.businessObject.name });
+        this.isImporting = false;
+        
+        this.formFields.set([...fields]);
+        this.hasUnsavedChanges.set(true);
+      }
+    } catch (e) {
+      console.error('Error saving form fields to BPMN', e);
+    }
+  }
+
+  addFormField() {
+    const current = this.formFields();
+    const newField: FormFieldDefinition = {
+      name: 'campo_' + (current.length + 1),
+      label: 'Nuevo Campo',
+      type: 'text',
+      required: false,
+      placeholder: 'Ingrese valor...'
+    };
+    this.saveFormFieldsToElement([...current, newField]);
+  }
+
+  updateFormField(index: number, changes: Partial<FormFieldDefinition>) {
+    const current = [...this.formFields()];
+    current[index] = { ...current[index], ...changes };
+    this.saveFormFieldsToElement(current);
+  }
+
+  removeFormField(index: number) {
+    const current = this.formFields();
+    this.saveFormFieldsToElement(current.filter((_, i) => i !== index));
+  }
+
 
   cambiarEstadoEtapa(elementId: string, nuevoEstado: string) {
     const el = this.selectedElement();

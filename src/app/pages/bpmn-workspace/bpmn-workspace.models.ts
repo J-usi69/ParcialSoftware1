@@ -33,4 +33,14 @@ export interface NodeMetrics {
   promedioLabel: string;
 }
 
-export type DrillDownTab = 'solicitudes' | 'backlog' | 'documentos' | 'usuarios' | 'tiempos';
+export type DrillDownTab = 'solicitudes' | 'backlog' | 'documentos' | 'usuarios' | 'tiempos' | 'formularios';
+
+export interface FormFieldDefinition {
+  name: string;        // ID técnico del campo (ej: "monto_solicitado")
+  label: string;       // Etiqueta para el usuario (ej: "Monto Solicitado")
+  type: 'text' | 'number' | 'date' | 'select' | 'checkbox';
+  required: boolean;
+  placeholder?: string;
+  options?: string;     // Para tipo select, separado por comas
+  validation?: string;  // Regex o regla simple
+}

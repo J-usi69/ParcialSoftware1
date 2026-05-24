@@ -246,6 +246,7 @@
             <button class="dd-tab" style="border-radius: 0; border: 2px solid #0f172a; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900;" [class.active]="drillDownTab() === 'backlog'" (click)="drillDownTab.set('backlog')">Backlog</button>
             <button class="dd-tab" style="border-radius: 0; border: 2px solid #0f172a; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900;" [class.active]="drillDownTab() === 'usuarios'" (click)="drillDownTab.set('usuarios')">Usuarios</button>
             <button class="dd-tab" style="border-radius: 0; border: 2px solid #0f172a; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900;" [class.active]="drillDownTab() === 'tiempos'" (click)="drillDownTab.set('tiempos')">Tiempos</button>
+            <button class="dd-tab" style="border-radius: 0; border: 2px solid #0f172a; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900; background-color: #fefce8; color: #854d0e;" [class.active]="drillDownTab() === 'formularios'" (click)="drillDownTab.set('formularios')">Formularios IA</button>
             }
           </div>
 
@@ -451,36 +452,74 @@
               }
             }
 
-            <!-- TAB: TIEMPOS -->
-            @if (drillDownTab() === 'tiempos') {
-              <div style="display: flex; flex-direction: column; gap: 10px;">
-                <div class="dd-backlog-item" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left-width: 6px; border-left-color: #0d9488;">
-                  <span class="dd-backlog-count" style="color: #0d9488;">~{{ drillDownMetrics().promedioLabel || '0m' }}</span>
-                  <span class="dd-backlog-label">Tiempo promedio en esta etapa</span>
+            <!-- TAB: FORMULARIOS -->
+            @if (drillDownTab() === 'formularios') {
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div style="background: #fefce8; border: 2px solid #0f172a; padding: 12px; box-shadow: 2px 2px 0 0 #0f172a;">
+                  <h4 style="margin: 0 0 4px 0; font-size: 10px; font-weight: 900; color: #854d0e; text-transform: uppercase;">Configuración de Formulario</h4>
+                  <p style="margin: 0; font-size: 9px; color: #713f12; line-height: 1.3;">Define los campos que la IA debe rellenar automáticamente para esta etapa.</p>
                 </div>
-                <div class="dd-backlog-item" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left-width: 6px; border-left-color: #6366f1;">
-                  <span class="dd-backlog-count">{{ drillDownMetrics().total }}</span>
-                  <span class="dd-backlog-label">Solicitudes procesándose ahora</span>
-                </div>
-                @if (drillDownTickets().length > 0) {
-                  <div style="font-size: 9px; font-weight: 900; color: #0f172a; text-transform: uppercase; margin-top: 12px; letter-spacing: 0.05em; font-family: ui-monospace, monospace;">[Más antiguas en cola]</div>
-                  <div style="display: flex; flex-direction: column; gap: 4px;">
-                    @for (t of drillDownTickets().slice(0, 5); track t.id) {
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border: 2px solid #0f172a; border-left: 6px solid #0d9488; background: #ffffff; box-shadow: 2px 2px 0 0 #0f172a; margin-bottom: 6px;">
-                      <div>
-                        <div style="font-size: 11px; font-weight: 900; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">{{ t.codigoSeguimiento }}</div>
-                        <div style="font-size: 8px; color: #475569; font-weight: 800;">{{ t.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</div>
+
+                <div style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; padding-right: 4px;" class="wf-custom-scrollbar">
+                  @for (field of formFields(); track $index) {
+                    <div style="border: 2px solid #0f172a; background: #fff; padding: 10px; box-shadow: 2px 2px 0 0 #0f172a; position: relative;">
+                      <button (click)="removeFormField($index)" style="position: absolute; top: 4px; right: 4px; border: none; background: transparent; cursor: pointer; color: #ef4444;">
+                        <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px;">delete</mat-icon>
+                      </button>
+
+                      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div>
+                          <label style="display: block; font-size: 8px; font-weight: 900; text-transform: uppercase; color: #64748b; margin-bottom: 2px;">Etiqueta (UI)</label>
+                          <input type="text" [value]="field.label" (input)="updateFormField($index, { label: $any($event.target).value })"
+                            style="width: 100%; font-size: 10px; font-weight: 800; border: 1.5px solid #0f172a; padding: 4px 6px; outline: none; box-sizing: border-box;">
+                        </div>
+                        <div>
+                          <label style="display: block; font-size: 8px; font-weight: 900; text-transform: uppercase; color: #64748b; margin-bottom: 2px;">ID Técnico (IA)</label>
+                          <input type="text" [value]="field.name" (input)="updateFormField($index, { name: $any($event.target).value })"
+                            style="width: 100%; font-size: 10px; font-weight: 800; border: 1.5px solid #0f172a; padding: 4px 6px; outline: none; box-sizing: border-box; font-family: monospace;">
+                        </div>
+                        <div>
+                          <label style="display: block; font-size: 8px; font-weight: 900; text-transform: uppercase; color: #64748b; margin-bottom: 2px;">Tipo de Dato</label>
+                          <select [value]="field.type" (change)="updateFormField($index, { type: $any($event.target).value })"
+                            style="width: 100%; font-size: 10px; font-weight: 800; border: 1.5px solid #0f172a; padding: 3px 4px; outline: none; box-sizing: border-box; background: white;">
+                            <option value="text">Texto</option>
+                            <option value="number">Número</option>
+                            <option value="date">Fecha</option>
+                            <option value="select">Lista (Opciones)</option>
+                            <option value="checkbox">Check (Sí/No)</option>
+                          </select>
+                        </div>
+                        <div style="display: flex; align-items: flex-end; padding-bottom: 4px;">
+                          <label style="display: flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 800; cursor: pointer;">
+                            <input type="checkbox" [checked]="field.required" (change)="updateFormField($index, { required: $any($event.target).checked })"
+                              style="width: 12px; height: 12px; accent-color: #0f172a;">
+                            Requerido
+                          </label>
+                        </div>
                       </div>
-                      <span class="dd-sla-badge"
-                        [class.vencido]="t.estadoSla === 'VENCIDO'"
-                        [class.por-vencer]="t.estadoSla === 'POR_VENCER'"
-                        [class.en-tiempo]="t.estadoSla === 'EN_TIEMPO'">
-                        {{ t.minutosRestantesSla != null ? t.minutosRestantesSla + 'min' : '—' }}
-                      </span>
+
+                      @if (field.type === 'select') {
+                        <div style="margin-top: 8px; border-top: 1px dashed #cbd5e1; padding-top: 6px;">
+                          <label style="display: block; font-size: 8px; font-weight: 900; text-transform: uppercase; color: #64748b; margin-bottom: 2px;">Opciones (separadas por coma)</label>
+                          <input type="text" [value]="field.options || ''" (input)="updateFormField($index, { options: $any($event.target).value })"
+                            placeholder="Opción A, Opción B, ..."
+                            style="width: 100%; font-size: 9px; font-weight: 700; border: 1.5px solid #0f172a; padding: 4px 6px; outline: none; box-sizing: border-box;">
+                        </div>
+                      }
                     </div>
-                    }
-                  </div>
-                }
+                  } @empty {
+                    <div style="border: 2px dashed #cbd5e1; padding: 20px; text-align: center; font-size: 10px; color: #94a3b8; font-weight: 700;">
+                      No hay campos definidos para esta etapa.
+                    </div>
+                  }
+                </div>
+
+                <button (click)="addFormField()"
+                  style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; background: #0f172a; color: #fff; border: 2px solid #0f172a; padding: 10px; font-size: 10px; font-weight: 900; text-transform: uppercase; cursor: pointer; transition: all 100ms ease; box-shadow: 2px 2px 0 0 #475569;"
+                  class="hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[3px_3px_0_0_#475569]">
+                  <mat-icon fontSet="material-symbols-rounded" style="font-size: 16px; width: 16px; height: 16px;">add_circle</mat-icon>
+                  Añadir Campo al Formulario
+                </button>
               </div>
             }
 

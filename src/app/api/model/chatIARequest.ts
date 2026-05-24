@@ -21,5 +21,9 @@ export interface ChatIARequest {
      * Identificador del usuario
      */
     usuarioId: string;
+    /**
+     * Indica si la IA debe ejecutarse sin herramientas de base de datos para máxima velocidad y ahorro de costos
+     */
+    sinHerramientas?: boolean;
 }
 

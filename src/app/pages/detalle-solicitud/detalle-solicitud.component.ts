@@ -15,6 +15,9 @@ import {
   PresenciaUsuario
 } from '../../workflow/workflow-support.service';
 import { AdminUser, AdminUsersService } from '../../admin/admin-users.service';
+import { FormFieldDefinition } from '../bpmn-workspace/bpmn-workspace.models';
+import { VoiceRecognitionService } from '../../shared/services/voice-recognition.service';
+import { AsistenteIAService } from '../../api/api/asistenteIA.service';
 
 interface ResumenReasignacion {
   desde: string;
@@ -31,7 +34,7 @@ interface EventoHistorialView {
 @Component({
   selector: 'app-detalle-solicitud',
   standalone: true,
-  imports: [RouterLink, DatePipe, NgClass, UpperCasePipe, ReactiveFormsModule, MatIconModule],
+  imports: [RouterLink, DatePipe, NgClass, ReactiveFormsModule, MatIconModule],
   templateUrl: './detalle-solicitud.component.html',
   styleUrl: './detalle-solicitud.component.css'
 })
@@ -42,10 +45,13 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
   private adminUsersService = inject(AdminUsersService);
   private fb = inject(FormBuilder);
   authService = inject(AuthService);
+  public voiceService = inject(VoiceRecognitionService);
+  private aiService = inject(AsistenteIAService);
 
   solicitud = signal<any | null>(null);
   cargando = signal(true);
   errorCarga = signal<string | null>(null);
+  isAiFilling = signal(false);
 
   /** Collaborative Presence: Global Signal */
   presenciaResumen = this.workflowSupportService.presenciaResumen;
@@ -85,6 +91,10 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
   
   workflowDefinitions = signal<any[]>([]);
   selectedWorkflowKey = signal<string>('');
+  
+  // Dynamic Forms State
+  formFields = signal<FormFieldDefinition[]>([]);
+  formValues = signal<Record<string, any>>({});
   
   form = this.fb.group({
     comentario: ['', [Validators.required, Validators.maxLength(250)]]
@@ -151,8 +161,135 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
           // Sólo actualiza la señal si hubo cambios de estado o historial para evitar reflows pesados innecesarios
           if (current && (current.estado !== incoming.estado || current.historial?.length !== incoming.historial?.length || current.departamentoActual !== incoming.departamentoActual || current.usuarioAsignado !== incoming.usuarioAsignado)) {
             this.solicitud.set(incoming);
+            this.formValues.set(incoming.datosFormulario || {});
           }
         }
+      }
+    });
+  }
+
+  private cargarConfiguracionFormulario(workflowKey: string, tareaId: string) {
+    this.workflowSupportService.obtenerWorkflowDefinition(workflowKey).subscribe({
+      next: (def: any) => {
+        if (def && def.xml) {
+          this.extraerCamposDeXml(def.xml, tareaId);
+        }
+      }
+    });
+  }
+
+  private async extraerCamposDeXml(xml: string, tareaId: string) {
+    try {
+      const [{ default: BpmnModdle }] = await Promise.all([
+        import('bpmn-moddle')
+      ]);
+      const moddle = new BpmnModdle({
+        wf: 'http://workflow.com/schema'
+      });
+      const { rootElement } = await moddle.fromXML(xml);
+      const process = rootElement.rootElements.find((e: any) => e.$type === 'bpmn:Process');
+      if (process && process.flowElements) {
+        const task = process.flowElements.find((e: any) => e.id === tareaId);
+        if (task && task.$attrs && task.$attrs['wf:form']) {
+          this.formFields.set(JSON.parse(task.$attrs['wf:form']));
+        } else {
+          this.formFields.set([]);
+        }
+      }
+    } catch (e) {
+      console.error('Error parsing BPMN XML for form fields', e);
+      this.formFields.set([]);
+    }
+  }
+
+  updateDynamicFieldValue(name: string, value: any) {
+    this.formValues.update(v => ({ ...v, [name]: value }));
+  }
+
+  guardarDatosFormulario() {
+    const solicitud = this.solicitud();
+    if (!solicitud || this.isSubmitting) return;
+
+    this.isSubmitting = true;
+    const request: CambiarEstadoRequest = {
+      nuevoEstado: solicitud.estado as CambiarEstadoRequest.NuevoEstadoEnum,
+      comentario: 'Actualización manual de campos del formulario',
+      datosFormulario: this.formValues()
+    };
+
+    this.workflowService.cambiarEstado(solicitud.id!, request).subscribe({
+      next: (res) => {
+        this.isSubmitting = false;
+        if (res.datos) {
+          this.solicitud.set(res.datos as SolicitudResponse);
+        }
+      },
+      error: (err) => {
+        this.isSubmitting = false;
+        console.error('Error guardando formulario', err);
+      }
+    });
+  }
+
+  toggleVoice() {
+    if (this.voiceService.isListening()) {
+      this.stopVoiceFormFilling();
+    } else {
+      this.startVoiceFormFilling();
+    }
+  }
+
+  startVoiceFormFilling() {
+    this.voiceService.start();
+  }
+
+  stopVoiceFormFilling() {
+    this.voiceService.stop();
+    const transcript = this.voiceService.transcript();
+    
+    if (transcript && transcript.trim()) {
+      this.processTranscriptWithAi(transcript);
+    }
+  }
+
+  private processTranscriptWithAi(text: string) {
+    const s = this.solicitud();
+    if (!s) return;
+
+    this.isAiFilling.set(true);
+    
+    const fieldsDescription = this.formFields().map(f => `- ${f.label} (ID: ${f.name}, Tipo: ${f.type})`).join('\n');
+
+    const prompt = `
+[CONTEXTO]
+Estoy rellenando un formulario técnico para la solicitud ${s.codigoSeguimiento}.
+Etapa: ${s.tareaActualNombre}.
+
+[CAMPOS DISPONIBLES]
+${fieldsDescription}
+
+[DICTADO DEL USUARIO]
+"${text}"
+
+[INSTRUCCIÓN]
+Usa la herramienta 'rellenarFormularioTool' para mapear los datos del dictado a los campos del formulario. 
+Si el usuario no mencionó algún campo, ignóralo. 
+Responde confirmando qué campos has detectado.
+`;
+
+    this.aiService.enviarMensajeUsuario({
+      mensaje: prompt,
+      usuarioId: this.authService.currentUser()?.username || 'admin'
+    }).subscribe({
+      next: (res) => {
+        this.isAiFilling.set(false);
+        // Recargar la solicitud para ver los cambios aplicados por la IA vía Tool
+        this.cargarDependencias(s.id!);
+        this.voiceService.clear();
+      },
+      error: (err) => {
+        this.isAiFilling.set(false);
+        console.error('Error en el llenado por voz con IA', err);
       }
     });
   }
@@ -199,6 +336,11 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
         if (res.datos) {
           const solicitud = res.datos as SolicitudResponse;
           this.solicitud.set(solicitud);
+          this.formValues.set(solicitud.datosFormulario || {});
+          
+          if (solicitud.workflowDefinitionId && solicitud.tareaActualId) {
+            this.cargarConfiguracionFormulario(solicitud.workflowDefinitionId, solicitud.tareaActualId);
+          }
 
           if (
             solicitud.departamentoActual

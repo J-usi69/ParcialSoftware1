@@ -196,6 +196,85 @@
         </div>
         <p class="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 font-mono font-medium">{{ s.descripcion }}</p>
       </section>
+
+      <!-- Formulario Dinámico (Campos Extraídos o Manuales) -->
+      @if (formFields().length > 0) {
+      <section class="border-4 border-slate-900 bg-[#fffbeb] p-5 shadow-[6px_6px_0_0_#ca8a04] animate-fade-in">
+        <div class="mb-4 flex items-center justify-between border-b-2 border-yellow-700 pb-2">
+          <div class="flex items-center gap-2">
+            <mat-icon fontSet="material-symbols-rounded" class="text-yellow-800">dynamic_form</mat-icon>
+            <h3 class="text-xs font-black uppercase tracking-wider text-yellow-900 font-mono">Datos del Formulario</h3>
+          </div>
+          <div class="flex items-center gap-3">
+            @if (voiceService.isListening() || voiceService.transcript() || isAiFilling()) {
+              <div class="flex flex-col items-end">
+                <span class="text-[8px] font-black uppercase text-yellow-900 animate-pulse">
+                  {{ isAiFilling() ? '[IA PROCESANDO DATOS...]' : '[DICTADO ACTIVO]' }}
+                </span>
+                <p class="text-[7px] text-yellow-700 max-w-[150px] truncate font-mono">
+                  {{ voiceService.transcript() || 'Escuchando...' }}
+                </p>
+              </div>
+            }
+            <button (click)="toggleVoice()" 
+              class="w-10 h-10 flex items-center justify-center border-2 border-slate-900 shadow-[2px_2px_0_0_#0f172a] transition-all cursor-pointer"
+              [ngClass]="voiceService.isListening() ? 'bg-rose-500 animate-pulse' : 'bg-white hover:bg-slate-100'"
+              title="Rellenar por voz con IA">
+              <mat-icon fontSet="material-symbols-rounded" class="text-slate-900">
+                {{ voiceService.isListening() ? 'mic_off' : 'mic' }}
+              </mat-icon>
+            </button>
+            <span class="bg-yellow-900 text-white text-[8px] px-1.5 py-0.5 font-black uppercase tracking-tighter">IA Compatible</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 font-mono">
+          @for (field of formFields(); track field.name) {
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[9px] font-black uppercase text-yellow-800 flex items-center gap-1">
+              {{ field.label }}
+              @if (field.required) { <span class="text-rose-600">*</span> }
+            </label>
+            
+            @if (field.type === 'select') {
+              <select 
+                [value]="formValues()[field.name] || ''"
+                (change)="updateDynamicFieldValue(field.name, $any($event.target).value)"
+                class="wf-simple-input !border-yellow-700 !bg-white !py-1.5 !text-xs">
+                <option value="">-- Seleccione --</option>
+                @for (opt of (field.options || '').split(','); track opt) {
+                  <option [value]="opt.trim()">{{ opt.trim() }}</option>
+                }
+              </select>
+            } @else if (field.type === 'checkbox') {
+              <label class="inline-flex items-center gap-2 cursor-pointer py-1">
+                <input type="checkbox" 
+                  [checked]="formValues()[field.name]"
+                  (change)="updateDynamicFieldValue(field.name, $any($event.target).checked)"
+                  class="w-4 h-4 accent-yellow-900 border-2 border-slate-900">
+                <span class="text-[10px] font-bold text-slate-700">{{ field.placeholder || 'Activar' }}</span>
+              </label>
+            } @else {
+              <input 
+                [type]="field.type" 
+                [value]="formValues()[field.name] || ''"
+                (input)="updateDynamicFieldValue(field.name, $any($event.target).value)"
+                [placeholder]="field.placeholder || ''"
+                class="wf-simple-input !border-yellow-700 !bg-white !py-1.5 !text-xs">
+            }
+          </div>
+          }
+        </div>
+
+        <div class="mt-6 flex justify-end">
+          <button (click)="guardarDatosFormulario()" [disabled]="isSubmitting"
+            class="wf-simple-btn !bg-yellow-900 !text-white !border-yellow-900 !text-[10px] !py-2 !px-6 shadow-[3px_3px_0_0_#422006] hover:shadow-[1px_1px_0_0_#422006] hover:translate-x-[2px] hover:translate-y-[2px]">
+            <mat-icon fontSet="material-symbols-rounded" class="!text-sm">save</mat-icon>
+            Actualizar Formulario
+          </button>
+        </div>
+      </section>
+      }
     </div>
 
     <!-- Aside: BPMN y SLA -->

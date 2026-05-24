@@ -759,47 +759,33 @@ h1,h2,h3{font-weight:900}blockquote{border-left:4px solid #0f172a;margin:1rem 0;
 
     // 3. Colocar al copiloto en estado "Pensando..."
     this.loadingAi.set(true);
-    this.aiMessages.update(msgs => [...msgs, { sender: 'assistant', text: 'Analizando el documento y procesando tu solicitud...', timestamp: new Date(), loading: true }]);
+    this.aiMessages.update(msgs => [...msgs, { sender: 'assistant', text: 'Analizando con Gemini AI...', timestamp: new Date(), loading: true }]);
 
-    // 4. Formular prompt enriquecido con contexto total del documento y del workflow
-    const docName = this.documento()?.nombre || 'Nuevo Documento';
+    // 4. Formular prompt enriquecido (truncando para evitar latencia)
     const docText = this.stripHtml(this.contenido || '').trim();
-    const docWorkflowStage = this.nombreEtapaBpmn();
-    const docDesc = this.documento()?.descripcion || 'Sin descripción';
+    const truncatedDoc = docText.length > 5000 ? docText.substring(0, 5000) + '... [Truncado]' : docText;
     
-    // Ofrecerle a Gemini un contexto rico y estructurado
     const contextualPrompt = `
-[CONTEXTO DE TRABAJO]
-Documento: "${docName}"
-Descripción: "${docDesc}"
-Etapa de Workflow asociada: "${docWorkflowStage}"
-ID de Solicitud Física: "${this.documento()?.solicitudId || 'BPMN CENTRAL'}"
-Usuario: "${this.authService.currentUser()?.nombreCompleto || this.authService.currentUser()?.username}"
-
-[CONTENIDO ACTUAL DEL LIENZO]
+[CONTEXTO] Documento: "${this.documento()?.nombre || 'Doc'}", Etapa: "${this.nombreEtapaBpmn()}"
+[CONTENIDO]
 """
-${docText || '(El lienzo está vacío)'}
+${truncatedDoc || '(Vacío)'}
 """
+${hasSelection ? `\n[SELECCIÓN]\n"""\n${selectedText}\n"""\n` : ''}
+[SOLICITUD]
+${finalPrompt}
 
-${hasSelection ? `[TEXTO SELECCIONADO POR EL USUARIO]\n"""\n${selectedText}\n"""\n` : ''}
-
-[PETICIÓN DE ACCIÓN PARA EL COPILOTO DE IA]
-"${finalPrompt}"
-
-[INSTRUCCIONES DE RESPUESTA]
-1. Si se solicita crear o insertar contenido, responde con el texto formateado en Markdown (usando tablas de pipes |, negritas **, encabezados #).
-2. Si el usuario pide REEMPLAZAR, MEJORAR, CORREGIR o REESCRIBIR, devuelve el CONTENIDO COMPLETO del documento (o de la selección) ya modificado. NO utilices puntos suspensivos (...) ni marcas de omisión como "---" o "////" para indicar partes sin cambios; el usuario espera el texto final listo para usar.
-3. Si hay texto seleccionado, prioriza actuar sobre esa selección.
-4. Envuelve el contenido que debe ir al documento dentro de etiquetas <CONTENT>...</CONTENT> si incluyes explicaciones adicionales.
-5. Incluye una marca especial "PROCESADO_POR_IA" al final de tu respuesta técnica.
-6. Mantén un tono profesional y técnico, alineado con procesos de workflow departamental.
-7. Si es una plantilla, asegúrate de que sea completa y lista para ser editada.
+[INSTRUCCIONES]
+1. Si pides crear/insertar, responde con Markdown (tablas, negritas, #).
+2. Sin preámbulos. Ve al grano.
+3. Usa etiquetas <CONTENT>...</CONTENT> para el contenido que debe ir al documento.
 `;
 
     // 5. Armar el request API oficial compatible con ChatIARequest
     const request: ChatIARequest = {
       mensaje: contextualPrompt,
-      usuarioId: this.authService.currentUser()?.username || 'user-doc-editor'
+      usuarioId: this.authService.currentUser()?.username || 'user-doc-editor',
+      sinHerramientas: true
     };
 
     // 6. Invocar al servicio del backend
@@ -832,80 +818,18 @@ ${hasSelection ? `[TEXTO SELECCIONADO POR EL USUARIO]\n"""\n${selectedText}\n"""
         }
       },
       error: (err) => {
-        console.warn("IA Backend falló o no está activo. Activación pendiente en POST /api/v1/chat-ia/preguntar. Usando motor local de respaldo con Gemini Mock:", err);
-        
-        // Simulación inteligente para desarrollo interactivo excelente (Fallback local)
+        this.loadingAi.set(false);
+        this.aiMessages.update(msgs => msgs.filter(m => !m.loading));
+        console.warn("IA Backend falló. Usando motor local de respaldo:", err);
+
         setTimeout(() => {
-          this.loadingAi.set(false);
-          this.aiMessages.update(msgs => msgs.filter(m => !m.loading));
-
-          let simulatedResponse = '';
-          const lowPrompt = finalPrompt.toLowerCase();
-
-          if (lowPrompt.includes('tabla')) {
-            simulatedResponse = `
-              <CONTENT>
-              | Módulo / Tarea | Estado | Responsable |
-              |:---|:---|:---|
-              | Diseño del Proceso | COMPLETADO | Soporte TI |
-              | Aprobación de Contratos | PENDIENTE | Asesoría Legal |
-              | Auditoría Operativa | RECHAZADO | Control Interno |
-              </CONTENT>
-              <p>Aquí tienes la tabla estructurada a partir del contexto del documento. Puedes usar los botones inferiores para insertarla.</p>
-            `;
-          } else if (lowPrompt.includes('resumen') || lowPrompt.includes('resumir')) {
-            simulatedResponse = `
-              <CONTENT>
-              ### Resumen Ejecutivo Inteligente
-              **Documento:** ${docName}  
-              **Etapa de Workflow:** ${docWorkflowStage}
-              > El presente documento tiene como finalidad consolidar los criterios técnicos y administrativos de la etapa "${docWorkflowStage}". Se destaca la necesidad de validación inmediata por parte de los supervisores antes de publicar el borrador final.
-              </CONTENT>
-            `;
-          } else if (lowPrompt.includes('grafico') || lowPrompt.includes('diagrama') || lowPrompt.includes('flujo')) {
-            simulatedResponse = `
-              <h3>Diagrama de Flujo del Proceso</h3>
-              <div style="display: flex; flex-direction: column; gap: 8px; margin: 16px 0; font-family: monospace; max-width: 400px;">
-                <div style="padding: 10px; border: 2px solid #0f172a; background-color: #f1f5f9; font-weight: 900; text-align: center; box-shadow: 2px 2px 0 0 #0f172a;">
-                  Inicio: ${docWorkflowStage}
-                </div>
-                <div style="text-align: center; font-weight: 900; color: #0f172a;">↓</div>
-                <div style="padding: 10px; border: 2px solid #0f172a; background-color: #eff6ff; font-weight: 900; text-align: center; box-shadow: 2px 2px 0 0 #0f172a;">
-                  Generar Borrador de Expediente
-                </div>
-                <div style="text-align: center; font-weight: 900; color: #0f172a;">↓</div>
-                <div style="padding: 10px; border: 2px solid #0f172a; background-color: #f0fdf4; font-weight: 900; text-align: center; box-shadow: 2px 2px 0 0 #0f172a;">
-                  Aprobación y Firma Digital (Finalizado)
-                </div>
-              </div>
-              <p>PROCESADO_POR_IA</p>
-            `;
-          } else if (lowPrompt.includes('corregir') || lowPrompt.includes('mejorar') || lowPrompt.includes('ortografia')) {
-            simulatedResponse = `
-              <CONTENT>
-              Con respecto a la solicitud física **${this.documento()?.solicitudId || 'BPMN-1'}** en la fase de **"${docWorkflowStage}"**, certificamos que el expediente cumple a cabalidad con todos los requerimientos y normativas vigentes del departamento.
-              </CONTENT>
-              <p>He mejorado la redacción y corregido la ortografía manteniendo el tono profesional.</p>
-            `;
-          } else {
-            simulatedResponse = `
-              <p>He procesado tu consulta sobre la tarea <strong>"${docWorkflowStage}"</strong> del documento "${docName}":</p>
-              <p><em>"Entendido. Para optimizar este proceso, se sugiere añadir cláusulas de validación y control de firmas para mitigar riesgos en la de entrada en la etapa actual."</em></p>
-            `;
-          }
-
-          this.aiMessages.update(msgs => [...msgs, { sender: 'assistant', text: simulatedResponse, timestamp: new Date() }]);
-
-          // Auto-insert if requested
-          const cleanContent = this.extractContent(simulatedResponse);
-          if (lowPrompt.includes('inserta') || lowPrompt.includes('tabla') || lowPrompt.includes('crea') || lowPrompt.includes('escribe')) {
-            this.insertHtmlAtCursor(cleanContent);
-          } else if (lowPrompt.includes('reemplaza') || lowPrompt.includes('mejora')) {
-            this.replaceDocumentWithHtml(cleanContent);
-          }
-        }, 1200);
-      }
-    });
+          this.aiMessages.update(msgs => [...msgs, { 
+            sender: 'assistant', 
+            text: 'El satélite de IA está experimentando alta latencia o el servidor está ocupado. Por favor, intenta de nuevo en unos momentos o usa un mensaje más corto.', 
+            timestamp: new Date() 
+          }]);
+        }, 800);
+      }    });
   }
 
   /**
