@@ -1,0 +1,133 @@
+:host {
+  display: block;
+}
+
+/* ─── Balanced Neo-Brutalist Controls (Clean & Simple) ─── */
+
+.op-article {
+  background: #ffffff !important;
+  border: 2px solid #0f172a !important;
+  box-shadow: 4px 4px 0 0 #0f172a !important;
+  padding: 1.25rem !important;
+  margin-bottom: 1rem;
+}
+
+/* Clean Professional Input */
+.wf-simple-input {
+  background: #ffffff !important;
+  border: 2px solid #0f172a !important;
+  color: #0f172a !important;
+  padding: 0.75rem 1rem !important;
+  font-size: 0.95rem !important;
+  font-family: ui-monospace, monospace !important;
+  font-weight: 800 !important;
+  width: 100% !important;
+  outline: none !important;
+  transition: border-color 150ms ease;
+  border-radius: 0px !important;
+}
+
+.wf-simple-input:focus {
+  border-color: #3b82f6 !important;
+  background-color: #f8fafc !important;
+}
+
+/* Technical Label */
+.wf-simple-label {
+  display: block;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 900;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  letter-spacing: 0.05em;
+}
+
+/* Clean Select Wrapper */
+.wf-simple-select-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.wf-simple-select-wrapper select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2.5rem !important;
+}
+
+.wf-simple-select-icon {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #0f172a;
+  font-size: 20px !important;
+}
+
+/* Helper text */
+.wf-simple-hint {
+  margin-top: 6px;
+  font-size: 10px;
+  color: #94a3b8;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* Action Buttons (Standard Size) */
+.wf-simple-btn {
+  border: 2px solid #0f172a !important;
+  padding: 0.85rem 1.25rem !important;
+  font-size: 0.85rem !important;
+  font-weight: 900 !important;
+  text-transform: uppercase;
+  font-family: ui-monospace, monospace !important;
+  cursor: pointer;
+  transition: all 100ms ease;
+  box-shadow: 3px 3px 0 0 #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 0px !important;
+}
+
+.wf-simple-btn:hover:not(:disabled) {
+  background-color: #e2e8f0; /* Darker slate gray */
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 0 #0f172a;
+}
+
+.wf-simple-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.wf-simple-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Button Variants with Darker Hovers */
+.btn-blue { background-color: #3b82f6; color: white; }
+.btn-blue:hover:not(:disabled) { background-color: #2563eb !important; }
+
+.btn-violet { background-color: #8b5cf6; color: white; }
+.btn-violet:hover:not(:disabled) { background-color: #7c3aed !important; }
+
+.btn-teal { background-color: #0d9488; color: white; }
+.btn-teal:hover:not(:disabled) { background-color: #0f766e !important; }
+
+.btn-rose { background-color: #f43f5e; color: white; }
+.btn-rose:hover:not(:disabled) { background-color: #e11d48 !important; }
+
+.btn-dark { background-color: #0f172a; color: white; }
+.btn-dark:hover:not(:disabled) { background-color: #1e293b !important; }
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+  .op-article {
+    padding: 1rem !important;
+  }
+}

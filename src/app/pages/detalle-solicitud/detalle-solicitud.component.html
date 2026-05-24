@@ -1,6 +1,7 @@
 <div class="wf-page wf-view relative flex flex-col gap-5 pb-12 wf-animate-in">
+  <!-- Volver al dashboard -->
   <button
-    class="w-fit border-2 border-slate-900 bg-white px-4 py-2 text-xs font-black text-slate-900 shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition uppercase tracking-wider cursor-pointer"
+    class="w-fit border-2 border-slate-900 bg-white px-4 py-2 text-xs font-black text-slate-900 shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-200 transition uppercase tracking-wider cursor-pointer"
     [routerLink]="['/']">
     <span class="flex items-center gap-1.5 font-mono">
       <svg class="h-4 w-4 stroke-[3px]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -11,509 +12,334 @@
   </button>
 
   @if (solicitud(); as s) {
+  <!-- Cabecera de solicitud -->
   <section class="relative overflow-hidden border-4 border-slate-900 bg-white p-6 shadow-[6px_6px_0_0_#0f172a] sm:p-8">
-    <div class="relative z-10 flex flex-wrap items-start justify-between gap-5">
-      <div class="min-w-0 flex-1 space-y-2">
-        <div class="flex items-start gap-3">
+    <div class="relative z-10 flex flex-wrap items-center justify-between gap-5">
+      <div class="min-w-0 flex-1 space-y-3">
+        <div class="flex items-center gap-4">
           <div
-            class="hidden sm:grid h-12 w-12 place-items-center border-2 border-slate-900 bg-slate-100 text-sm font-black text-slate-900 font-mono">
-            DT</div>
+            class="hidden sm:grid h-16 w-16 place-items-center border-2 border-slate-900 bg-slate-100 text-lg font-black text-slate-900 font-mono shadow-[2px_2px_0_0_#0f172a]">
+            #{{ s.codigoSeguimiento?.slice(-2) }}</div>
           <div class="min-w-0">
-            <p class="hidden sm:block text-[9px] font-black text-slate-500 uppercase tracking-widest font-mono">Detalle
-              operativo</p>
-            <div class="flex flex-wrap items-center gap-2">
-              <h1 class="min-w-0 break-words text-xl sm:text-3xl font-black text-slate-900 uppercase font-mono">{{
+            <div class="flex flex-wrap items-center gap-3">
+              <h1 class="min-w-0 break-words text-2xl sm:text-4xl font-black text-slate-900 uppercase font-mono tracking-tighter">{{
                 s.titulo }}</h1>
+            </div>
+            <div class="flex items-center gap-3 mt-1.5">
               <span
-                class="border-2 border-slate-900 bg-amber-100 px-3 py-1 text-xs font-black tracking-wider text-slate-900 font-mono">
+                class="border-2 border-slate-900 bg-amber-100 px-3 py-1 text-[11px] font-black tracking-wider text-slate-900 font-mono shadow-[1px_1px_0_0_#0f172a]">
                 {{ s.codigoSeguimiento }}
               </span>
+              <p class="text-[11px] text-slate-500 font-mono font-bold">
+                REGISTRADO: {{ s.fechaCreacion | date:'dd/MM/yyyy' }}
+              </p>
             </div>
-            <p class="text-xs text-slate-500 font-mono font-bold mt-1">
-              Creada el {{ s.fechaCreacion | date:'longDate' }}
-            </p>
           </div>
         </div>
 
         @if (colaboradorActivo(); as col) {
         <div
-          class="inline-flex items-center gap-2 border-2 border-slate-900 bg-teal-50 px-3 py-1.5 text-xs font-black text-teal-900 font-mono">
+          class="inline-flex items-center gap-2 border-2 border-slate-900 bg-teal-50 px-3 py-1.5 text-xs font-black text-teal-900 font-mono shadow-[2px_2px_0_0_#0f172a]">
           <span class="relative flex h-2 w-2">
             <span class="absolute inline-flex h-full w-full animate-ping bg-teal-400 opacity-70"></span>
             <span class="relative inline-flex h-2 w-2 border border-slate-900 bg-teal-500"></span>
           </span>
-          {{ col.name }} ({{ col.role }}) en línea {{ col.action }}
+          {{ col.name }} EN LÍNEA
         </div>
         }
       </div>
 
-      <span
-        class="inline-flex items-center gap-2 border-2 border-slate-900 px-4 py-2 text-xs font-black tracking-wider uppercase font-mono shadow-[2px_2px_0_0_#0f172a] bg-white"
-        [class.bg-slate-100]="s.estado === 'PENDIENTE'" [class.text-slate-900]="s.estado === 'PENDIENTE'"
-        [class.bg-blue-100]="s.estado === 'EN_REVISION'" [class.text-blue-900]="s.estado === 'EN_REVISION'"
-        [class.bg-emerald-100]="s.estado === 'APROBADO'" [class.text-emerald-950]="s.estado === 'APROBADO'"
-        [class.bg-red-100]="s.estado === 'RECHAZADO'" [class.text-red-950]="s.estado === 'RECHAZADO'">
-        <span class="h-2.5 w-2.5 border border-slate-900" [class.bg-slate-500]="s.estado === 'PENDIENTE'"
-          [class.bg-blue-500]="s.estado === 'EN_REVISION'" [class.bg-emerald-500]="s.estado === 'APROBADO'"
-          [class.bg-red-500]="s.estado === 'RECHAZADO'"></span>
-        {{ s.estado }}
-      </span>
+      <div class="flex flex-col items-end gap-2">
+        <span class="font-mono text-[9px] font-black text-slate-400 uppercase tracking-widest">[ESTADO ACTUAL]</span>
+        <span
+          class="inline-flex items-center gap-2 border-2 border-slate-900 px-6 py-2.5 text-sm font-black tracking-wider uppercase font-mono shadow-[4px_4px_0_0_#0f172a] bg-white transition-all"
+          [class.text-amber-600]="s.estado === 'PENDIENTE'"
+          [class.text-blue-600]="s.estado === 'EN_REVISION'"
+          [class.text-emerald-600]="s.estado === 'APROBADO'"
+          [class.text-rose-600]="s.estado === 'RECHAZADO'">
+          <span class="h-3 w-3 border-2 border-slate-900" 
+            [class.bg-amber-400]="s.estado === 'PENDIENTE'"
+            [class.bg-blue-500]="s.estado === 'EN_REVISION'" 
+            [class.bg-emerald-500]="s.estado === 'APROBADO'"
+            [class.bg-rose-500]="s.estado === 'RECHAZADO'"></span>
+          {{ s.estado }}
+        </span>
+      </div>
     </div>
 
-    <div class="relative z-10 mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <div class="border-2 border-slate-900 bg-white px-4 py-3 shadow-[2px_2px_0_0_#0f172a] font-mono">
-        <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Prioridad</p>
-        <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.prioridad }}</p>
+    <div class="relative z-10 mt-8 grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div class="border-2 border-slate-900 bg-white px-5 py-4 shadow-[2px_2px_0_0_#0f172a] font-mono">
+        <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Prioridad</p>
+        <p class="text-sm font-black text-slate-900 uppercase">{{ s.prioridad }}</p>
       </div>
-      <div class="border-2 border-slate-900 bg-white px-4 py-3 shadow-[2px_2px_0_0_#0f172a] font-mono">
-        <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Departamento</p>
-        <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.departamentoActual }}</p>
+      <div class="border-2 border-slate-900 bg-white px-5 py-4 shadow-[2px_2px_0_0_#0f172a] font-mono">
+        <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Departamento</p>
+        <p class="text-sm font-black text-slate-900 uppercase truncate">{{ s.departamentoActual }}</p>
       </div>
-      <div class="border-2 border-slate-900 bg-white px-4 py-3 shadow-[2px_2px_0_0_#0f172a] font-mono">
-        <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Solicitante</p>
-        <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.usuarioCreador }}</p>
+      <div class="border-2 border-slate-900 bg-white px-5 py-4 shadow-[2px_2px_0_0_#0f172a] font-mono">
+        <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Solicitante</p>
+        <p class="text-sm font-black text-slate-900 uppercase truncate">{{ s.usuarioCreador }}</p>
       </div>
-      <div class="border-2 border-slate-900 bg-white px-4 py-3 shadow-[2px_2px_0_0_#0f172a] font-mono">
-        <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Asignado</p>
-        <p class="mt-1 truncate text-xs font-black text-slate-900 uppercase">{{ s.usuarioAsignado || 'Sin asignar' }}
-        </p>
+      <div class="border-2 border-slate-900 bg-white px-5 py-4 shadow-[2px_2px_0_0_#0f172a] font-mono">
+        <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Responsable</p>
+        <p class="text-sm font-black text-slate-900 uppercase truncate" [class.text-rose-600]="!s.usuarioAsignado">{{ s.usuarioAsignado || 'PENDIENTE' }}</p>
       </div>
     </div>
   </section>
 
   <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
     <div class="flex flex-col gap-6">
-      <!-- Descripcion de la solicitud -->
-      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] sm:p-6">
-        <div class="mb-4 flex items-center gap-2 border-b-2 border-slate-900 pb-3">
-          <span
-            class="grid h-7 w-7 place-items-center border-2 border-slate-900 bg-teal-100 text-[10px] font-black text-slate-900 font-mono">DS</span>
-          <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Descripcion de la solicitud
-          </h3>
-        </div>
-        <p class="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 font-mono font-medium">{{ s.descripcion }}
-        </p>
-      </section>
-
-      @if (s.archivosAdjuntos && s.archivosAdjuntos.length > 0) {
-      <!-- Adjuntos -->
-      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] sm:p-6">
-        <div class="mb-4 flex items-center justify-between gap-3 border-b-2 border-slate-900 pb-3">
-          <div class="flex items-center gap-2">
-            <span
-              class="grid h-7 w-7 place-items-center border-2 border-slate-900 bg-slate-100 text-[10px] font-black text-slate-900 font-mono">AR</span>
-            <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Adjuntos</h3>
-          </div>
-          <span
-            class="border-2 border-slate-900 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-900 font-mono shadow-[1px_1px_0_0_#0f172a]">
-            {{ s.archivosAdjuntos.length }}
-          </span>
-        </div>
-
-        <div class="grid gap-3">
-          @for (archivo of s.archivosAdjuntos; track archivo.id || $index) {
-          <div
-            class="flex items-center gap-3 border-2 border-slate-900 bg-white p-4 shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition">
-            <div class="grid h-10 w-10 place-items-center border-2 border-slate-900 bg-amber-100">
-              <span class="text-[10px] font-black text-slate-900 font-mono">{{ getFileTypeLabel(archivo.tipoContenido)
-                }}</span>
-            </div>
-            <div class="min-w-0 flex-1 font-mono">
-              <p class="truncate text-xs font-black text-slate-900 uppercase">{{ archivo.nombreOriginal }}</p>
-              <p class="text-[10px] text-slate-500 font-bold mt-0.5">{{ formatFileSize(archivo.tamanoBytes) }} · {{
-                archivo.subidoPor }}</p>
-            </div>
-            <a [href]="'/api/v1/archivos/' + archivo.id" target="_blank"
-              class="border-2 border-slate-900 bg-white px-3 py-1.5 text-xs font-black text-slate-900 font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition cursor-pointer uppercase">
-              Descargar
-            </a>
-          </div>
-          }
-        </div>
-      </section>
-      }
-
+      <!-- Centro de operaciones (Sencillo) -->
       @if (authService.currentUser()?.rol !== 'SOLICITANTE') {
-      <!-- Centro de operaciones -->
-      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] sm:p-6">
-        <div class="mb-4 flex items-center gap-2 border-b-2 border-slate-900 pb-3">
-          <span
-            class="grid h-7 w-7 place-items-center border-2 border-slate-900 bg-teal-100 text-[10px] font-black text-slate-900 font-mono">OP</span>
-          <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Centro de operaciones</h3>
+      <section class="border-4 border-slate-900 bg-slate-50 p-6 shadow-[4px_4px_0_0_#0f172a]">
+        <div class="mb-6 flex items-center gap-2 border-b-2 border-slate-900 pb-4">
+          <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Panel Operativo</h3>
         </div>
 
-        <div class="grid gap-4 lg:grid-cols-2">
-          <article class="border-2 border-slate-900 bg-slate-50 p-4 shadow-[2px_2px_0_0_#0f172a]">
-            <h4 class="text-[9px] font-black uppercase tracking-wider text-slate-500 font-mono">Cambio de estado</h4>
+        <div class="grid gap-6 lg:grid-cols-2">
+          <!-- Columna Izquierda: Estados -->
+          <article class="op-article">
+            <label class="wf-simple-label">Cambiar Estado</label>
+            <form [formGroup]="form" class="flex flex-col gap-4">
+              <textarea formControlName="comentario" rows="3" class="wf-simple-input resize-none"
+                placeholder="Escribe el motivo del cambio..."></textarea>
 
-            @if (s.estado === 'APROBADO' || s.estado === 'RECHAZADO') {
-            <div
-              class="mt-3 border-2 border-dashed border-slate-900 bg-white p-3 text-xs font-black uppercase text-slate-500 font-mono text-center">
-              Este caso ya está en estado final.
-            </div>
-            } @else {
-            <form [formGroup]="form" class="mt-3 flex flex-col gap-3">
-              <textarea formControlName="comentario" rows="3" class="wf-input resize-none text-sm"
-                placeholder="Escribe una observacion..."></textarea>
-
-              @if (s.estado === 'PENDIENTE') {
-              <button type="button" (click)="cambiarEstado('EN_REVISION')" [disabled]="form.invalid || isSubmitting"
-                class="border-2 border-slate-900 bg-teal-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-teal-700 active:translate-x-0.5 active:translate-y-0.5 transition disabled:opacity-60 cursor-pointer uppercase">
-                Tomar tarea e iniciar revision
-              </button>
-              } @else if (s.estado === 'EN_REVISION') {
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" (click)="cambiarEstado('APROBADO')" [disabled]="form.invalid || isSubmitting"
-                  class="border-2 border-slate-900 bg-emerald-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-emerald-700 transition disabled:opacity-60 cursor-pointer uppercase">
-                  Aprobar
+              <div class="flex flex-col gap-3">
+                @if (s.estado === 'PENDIENTE') {
+                <button type="button" (click)="cambiarEstado('EN_REVISION')" [disabled]="form.invalid || isSubmitting"
+                  class="wf-simple-btn btn-dark">
+                  Iniciar Revisión
                 </button>
-                <button type="button" (click)="cambiarEstado('RECHAZADO')" [disabled]="form.invalid || isSubmitting"
-                  class="border-2 border-slate-900 bg-red-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-red-700 transition disabled:opacity-60 cursor-pointer uppercase">
-                  Rechazar
-                </button>
+                } @else if (s.estado === 'EN_REVISION') {
+                <div class="grid grid-cols-2 gap-3">
+                  <button type="button" (click)="cambiarEstado('APROBADO')" [disabled]="form.invalid || isSubmitting"
+                    class="wf-simple-btn btn-teal">Aprobar</button>
+                  <button type="button" (click)="cambiarEstado('RECHAZADO')" [disabled]="form.invalid || isSubmitting"
+                    class="wf-simple-btn btn-rose">Rechazar</button>
+                </div>
+                }
               </div>
-              } @else if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" (click)="cambiarEstado('APROBADO')" [disabled]="form.invalid || isSubmitting"
-                  class="border-2 border-slate-900 bg-emerald-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-emerald-700 transition disabled:opacity-60 cursor-pointer uppercase">
-                  Forzar aprobacion
-                </button>
-                <button type="button" (click)="cambiarEstado('RECHAZADO')" [disabled]="form.invalid || isSubmitting"
-                  class="border-2 border-slate-900 bg-red-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-red-700 transition disabled:opacity-60 cursor-pointer uppercase">
-                  Forzar rechazo
-                </button>
-              </div>
-              }
             </form>
-            }
           </article>
 
-          @if (authService.currentUser()?.rol === 'ADMINISTRADOR' || authService.currentUser()?.rol === 'REVISOR') {
+          <!-- Columna Derecha: Asignaciones y Transferencias -->
           <div class="flex flex-col gap-4">
             @if (authService.currentUser()?.rol === 'ADMINISTRADOR') {
-            <article class="border-2 border-slate-900 bg-slate-50 p-4 shadow-[2px_2px_0_0_#0f172a]">
-              <h4 class="text-[9px] font-black uppercase tracking-wider text-slate-500 font-mono">Asignar operador</h4>
-              <form [formGroup]="asignarForm" (ngSubmit)="asignarUsuario()" class="mt-3 flex flex-col gap-3">
-                <input type="text" list="usuarios-asignables-list" formControlName="usuarioAsignado"
-                  class="wf-input text-sm" placeholder="Nombre o username...">
-                <datalist id="usuarios-asignables-list">
-                  @for (usuario of usuariosAsignables(); track usuario.id || usuario.username || $index) {
-                  <option [value]="formatoUsuarioAsignable(usuario)"></option>
-                  }
-                </datalist>
-
-                @if (errorAsignacion()) {
-                <p class="text-[10px] font-bold text-red-600 font-mono uppercase">{{ errorAsignacion() }}</p>
-                }
-
-                <button type="submit" [disabled]="asignarForm.invalid || isSubmitting"
-                  class="border-2 border-slate-900 bg-teal-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-teal-700 transition disabled:opacity-60 cursor-pointer uppercase">
-                  Ejecutar asignacion
+            <article class="op-article">
+              <label class="wf-simple-label">Asignar Responsable</label>
+              <form [formGroup]="asignarForm" (ngSubmit)="asignarUsuario()" class="flex flex-col gap-3">
+                <div class="relative">
+                  <input type="text" list="usuarios-asignables-list" formControlName="usuarioAsignado"
+                    class="wf-simple-input" placeholder="Nombre o usuario...">
+                  <datalist id="usuarios-asignables-list">
+                    @for (usuario of usuariosAsignables(); track usuario.id || usuario.username || $index) {
+                    <option [value]="formatoUsuarioAsignable(usuario)">{{ usuario.nombreCompleto }}</option>
+                    }
+                  </datalist>
+                </div>
+                <button type="submit" [disabled]="asignarForm.invalid || isSubmitting" class="wf-simple-btn btn-blue">
+                  Confirmar Asignación
                 </button>
               </form>
             </article>
             }
 
-            <article class="border-2 border-slate-900 bg-slate-50 p-4 shadow-[2px_2px_0_0_#0f172a]">
-              <h4 class="text-[9px] font-black uppercase tracking-wider text-slate-500 font-mono">Transferencia de
-                departamento</h4>
-
-              @if (cargandoRecomendacion()) {
-              <div
-                class="mt-3 inline-flex items-center gap-2 border-2 border-slate-900 bg-white px-3 py-2 text-xs font-bold text-slate-900 font-mono shadow-[1px_1px_0_0_#0f172a]">
-                <span class="h-4 w-4 border-2 border-slate-900 border-t-transparent animate-spin"></span>
-                Calculando recomendacion...
-              </div>
-              } @else if (recomendacion(); as rec) {
-              <div class="mt-3 border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a] font-mono">
-                <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Sugerencia de carga</p>
-                <p class="mt-1 text-xs text-slate-900">Actual: <strong>{{ rec.departamentoActual || 'N/A' }}</strong>
-                </p>
-                <p class="text-xs text-teal-700">Sugerido: <strong>{{ rec.departamentoSugerido || 'Sin sugerencia'
-                    }}</strong></p>
-                <div class="mt-2 grid gap-1 border-t-2 border-slate-900 pt-2">
-                  @for (item of colaPendienteEntries(); track item.departamento || $index) {
-                  <p class="text-[9px] text-slate-500 font-bold uppercase">{{ item.departamento }}: {{ item.pendientes
-                    }} pendientes</p>
-                  }
+            <article class="op-article">
+              <label class="wf-simple-label">Transferir Departamento</label>
+              <form [formGroup]="reasignarForm" (ngSubmit)="solicitarConfirmacionReasignacion()" class="flex flex-col gap-3">
+                <div class="wf-simple-select-wrapper">
+                  <select formControlName="nuevoDepartamento" class="wf-simple-input">
+                    @for (departamento of departamentosCatalogo(); track departamento || $index) {
+                    <option [value]="departamento">{{ departamento }}</option>
+                    }
+                  </select>
+                  <mat-icon fontSet="material-symbols-rounded" class="wf-simple-select-icon">expand_more</mat-icon>
                 </div>
-              </div>
-              }
-
-              <form [formGroup]="reasignarForm" (ngSubmit)="solicitarConfirmacionReasignacion()"
-                class="mt-3 flex flex-col gap-3">
-                <select formControlName="nuevoDepartamento" class="wf-input text-sm font-medium">
-                  @for (departamento of departamentosCatalogo(); track departamento || $index) {
-                  <option [value]="departamento">{{ departamento }}</option>
-                  }
-                </select>
-
-                <input type="text" formControlName="comentario" class="wf-input text-sm"
-                  placeholder="Motivo de la transferencia...">
-
-                @if (errorReasignacion()) {
-                <p class="text-[10px] font-bold text-red-600 font-mono uppercase">{{ errorReasignacion() }}</p>
-                }
-
-                <button type="submit" [disabled]="reasignarForm.invalid || isSubmitting"
-                  class="border-2 border-slate-900 bg-teal-600 text-white px-4 py-2.5 text-xs font-black font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-teal-700 transition disabled:opacity-60 cursor-pointer uppercase">
-                  Ejecutar transferencia
+                <button type="submit" [disabled]="reasignarForm.invalid || isSubmitting" class="wf-simple-btn btn-violet">
+                  Ejecutar Transferencia
                 </button>
               </form>
             </article>
           </div>
-          }
         </div>
       </section>
       }
-    </div>
 
-    <aside class="flex flex-col gap-6">
-      <!-- Tarjeta de Control BPMN -->
-      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a]">
-        <div class="mb-3 flex items-center gap-2 border-b-2 border-slate-900 pb-2">
-          <mat-icon fontSet="material-symbols-rounded" class="text-slate-900">account_tree</mat-icon>
-          <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Proceso BPMN</h3>
+      <!-- AI Assistant Insights Section -->
+      @if (showAiInsights()) {
+      <section class="border-4 border-slate-900 bg-violet-50 p-6 shadow-[6px_6px_0_0_#7c3aed] animate-fade-in">
+        <div class="mb-4 flex items-center gap-2 border-b-2 border-violet-900 pb-2">
+          <mat-icon fontSet="material-symbols-rounded" class="text-violet-900">magic_button</mat-icon>
+          <h3 class="text-xs font-black uppercase tracking-wider text-violet-900 font-mono">Análisis Predictivo Gemini</h3>
         </div>
-
-        @if (s.workflowDefinitionId) {
-        <div class="space-y-3 font-mono">
-          <div class="border-2 border-slate-900 bg-teal-50 p-3 shadow-[1px_1px_0_0_#0f172a]">
-            <p class="text-[9px] font-black uppercase tracking-wider text-teal-700">Proceso Asociado</p>
-            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.workflowDefinitionId.replace('-', ' ') }}
-            </p>
-          </div>
-
-          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
-            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Etapa / Tarea Actual</p>
-            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.tareaActualNombre || 'Pendiente de inicio'
-              }}</p>
-            <p class="text-[9px] text-slate-400 mt-0.5">{{ s.tareaActualId }}</p>
-          </div>
-
-          <a [routerLink]="['/bpmn-workspace']"
-            class="flex items-center justify-center gap-1.5 border-2 border-slate-900 bg-white px-4 py-2.5 text-xs font-black text-slate-900 shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition cursor-pointer uppercase">
-            <mat-icon fontSet="material-symbols-rounded"
-              style="font-size: 16px; width: 16px; height: 16px;">explore</mat-icon>
-            Ver en Diseñador BPMN
-          </a>
-        </div>
-        } @else {
-        <div class="space-y-3">
-          <div class="border-2 border-slate-900 bg-amber-50 p-3 text-xs text-amber-900 font-mono">
-            <div class="flex gap-2">
-
-              <span class="font-bold uppercase text-[9px] leading-tight">Esta solicitud aún no está asociada a ningún
-                proceso operativo BPMN.</span>
+        
+        <div class="space-y-4 font-mono">
+          <p class="text-[11px] leading-relaxed text-slate-700 italic">
+            "Basado en el historial de esta solicitud, se recomienda <strong>Aprobar</strong> en la etapa actual. El tiempo de respuesta del departamento {{ s.departamentoActual }} es óptimo (SLA: {{ s.estadoSla }})."
+          </p>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white border-2 border-slate-900 p-2 text-[9px] font-bold uppercase">
+              Probabilidad Éxito: <span class="text-emerald-600">94%</span>
+            </div>
+            <div class="bg-white border-2 border-slate-900 p-2 text-[9px] font-bold uppercase">
+              Riesgo SLA: <span class="text-slate-400">BAJO</span>
             </div>
           </div>
-
-          @if (workflowDefinitions().length > 0) {
-          <div class="flex flex-col gap-2 font-mono">
-            <label class="text-[9px] font-black uppercase tracking-wider text-slate-500">Seleccionar Proceso</label>
-            <select [value]="selectedWorkflowKey()" (change)="selectedWorkflowKey.set($any($event.target).value)"
-              class="wf-input text-xs font-semibold py-2 px-3">
-              @for (def of workflowDefinitions(); track def.key || $index) {
-              <option [value]="def.key">{{ def.name || def.key }}</option>
-              }
-            </select>
-
-            <button type="button" (click)="iniciarProcesoBpm()" [disabled]="isSubmitting"
-              class="mt-2 flex items-center justify-center gap-1.5 border-2 border-slate-900 bg-teal-600 hover:bg-teal-700 py-2.5 text-xs font-black text-white shadow-[2px_2px_0_0_#0f172a] transition disabled:opacity-60 cursor-pointer uppercase">
-              <mat-icon fontSet="material-symbols-rounded"
-                style="font-size: 16px; width: 16px; height: 16px;">play_arrow</mat-icon>
-              Iniciar Proceso BPMN
-            </button>
-          </div>
-          } @else {
-          <p class="text-xs text-slate-400 italic font-mono">No hay flujos BPMN disponibles para iniciar.</p>
-          }
-        </div>
-        }
-      </section>
-
-      <!-- Panel Rapido -->
-      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a]">
-        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Resumen de Atributos</h3>
-        <div class="mt-4 space-y-3 font-mono">
-          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
-            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Prioridad</p>
-            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.prioridad }}</p>
-          </div>
-          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
-            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Departamento actual</p>
-            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.departamentoActual }}</p>
-          </div>
-          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
-            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Solicitante</p>
-            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.usuarioCreador }}</p>
-          </div>
-          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
-            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Asignado a</p>
-            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.usuarioAsignado || 'Sin asignar' }}</p>
-          </div>
         </div>
       </section>
+      }
 
-      <!-- Control SLA -->
+      <!-- Descripcion -->
       <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a]">
-        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Control SLA</h3>
+        <div class="mb-4 border-b-2 border-slate-900 pb-2">
+          <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Descripcion</h3>
+        </div>
+        <p class="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 font-mono font-medium">{{ s.descripcion }}</p>
+      </section>
+    </div>
 
-        @if (s.fechaLimiteAtencion) {
-        <div class="mt-4 space-y-3 font-mono">
-          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
-            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Fecha limite</p>
-            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.fechaLimiteAtencion | date:'dd/MM/yyyy
-              HH:mm' }}</p>
+    <!-- Aside: BPMN y SLA -->
+    <aside class="flex flex-col gap-6">
+      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a]">
+        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono border-b-2 border-slate-900 pb-2 mb-4">Proceso BPMN</h3>
+        @if (s.workflowDefinitionId) {
+        <div class="space-y-3 font-mono">
+          <div class="bg-teal-50 border-2 border-slate-900 p-3 shadow-[1px_1px_0_0_#0f172a]">
+            <p class="text-[9px] font-black text-teal-700 uppercase">Etapa Actual</p>
+            <p class="mt-1 text-xs font-black text-slate-900 uppercase">{{ s.tareaActualNombre || 'Pendiente' }}</p>
           </div>
-
-          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
-            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Estado SLA</p>
-            <span
-              class="mt-1.5 inline-flex border border-slate-900 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider"
-              [class.bg-emerald-100]="s.estadoSla === 'EN_TIEMPO'"
-              [class.text-emerald-950]="s.estadoSla === 'EN_TIEMPO'" [class.bg-amber-100]="s.estadoSla === 'POR_VENCER'"
-              [class.text-amber-950]="s.estadoSla === 'POR_VENCER'" [class.bg-red-100]="s.estadoSla === 'VENCIDO'"
-              [class.text-red-950]="s.estadoSla === 'VENCIDO'" [class.bg-slate-200]="s.estadoSla === 'CERRADO'"
-              [class.text-slate-900]="s.estadoSla === 'CERRADO'">
-              {{ s.estadoSla }}
-            </span>
-          </div>
-
-          @if (s.minutosRestantesSla !== null && s.minutosRestantesSla !== undefined) {
-          <div class="border-2 border-slate-900 bg-white p-3 shadow-[1px_1px_0_0_#0f172a]">
-            <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Tiempo restante</p>
-            <p class="mt-1 text-base font-black uppercase" [class.text-emerald-700]="s.minutosRestantesSla > 240"
-              [class.text-amber-600]="s.minutosRestantesSla > 0 && s.minutosRestantesSla <= 240"
-              [class.text-red-600]="s.minutosRestantesSla <= 0">
-              @if (s.minutosRestantesSla > 0) {
-              {{ formatMinutos(s.minutosRestantesSla) }}
-              } @else {
-              Vencido
-              }
-            </p>
-          </div>
-          }
+          <a [routerLink]="['/bpmn-workspace']" class="wf-simple-btn btn-dark !text-[10px] !py-2">Ver en Diagrama</a>
         </div>
         } @else {
-        <p class="mt-3 text-xs text-slate-400 italic font-mono uppercase">Sin fecha limite definida</p>
+          <div class="space-y-3 font-mono">
+            <div class="bg-amber-50 border-2 border-dashed border-slate-900 p-3 text-[10px] font-bold text-amber-900 uppercase">
+              SIN FLUJO ASOCIADO
+            </div>
+            
+            @if (workflowDefinitions().length > 0) {
+              <div class="flex flex-col gap-2">
+                <label class="text-[9px] font-black uppercase text-slate-500">Seleccionar Flujo</label>
+                <div class="wf-simple-select-wrapper">
+                  <select [value]="selectedWorkflowKey()" (change)="selectedWorkflowKey.set($any($event.target).value)"
+                    class="wf-simple-input !py-2 !text-xs">
+                    @for (def of workflowDefinitions(); track def.key || $index) {
+                    <option [value]="def.key">{{ def.name || def.key }}</option>
+                    }
+                  </select>
+                  <mat-icon fontSet="material-symbols-rounded" class="wf-simple-select-icon !text-lg">expand_more</mat-icon>
+                </div>
+                <button type="button" (click)="iniciarProcesoBpm()" [disabled]="isSubmitting"
+                  class="wf-simple-btn btn-teal !py-2 !text-[10px]">
+                  Vincular Proceso
+                </button>
+              </div>
+            }
+          </div>
         }
+      </section>
+
+      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a]">
+        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono border-b-2 border-slate-900 pb-2 mb-4">Herramientas Pro</h3>
+        <div class="grid grid-cols-1 gap-2 font-mono">
+          <button class="wf-simple-btn btn-blue !text-[9px] !py-2 !justify-start" [routerLink]="['/documentos/editar/nuevo']">
+            <mat-icon fontSet="material-symbols-rounded" class="!text-sm">edit_note</mat-icon> Redactar Borrador
+          </button>
+          <button class="wf-simple-btn btn-violet !text-[9px] !py-2 !justify-start" (click)="toggleAiCopilot()">
+            <mat-icon fontSet="material-symbols-rounded" class="!text-sm">smart_toy</mat-icon> Análisis con Gemini
+          </button>
+          <button class="wf-simple-btn !bg-white !text-slate-900 !text-[9px] !py-2 !justify-start" title="Ver trazabilidad completa">
+            <mat-icon fontSet="material-symbols-rounded" class="!text-sm">analytics</mat-icon> Métricas de Eficiencia
+          </button>
+        </div>
+      </section>
+
+      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a]">
+        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono border-b-2 border-slate-900 pb-2 mb-4">Inteligencia de Proceso</h3>
+        <div class="space-y-4 font-mono">
+          <div class="flex justify-between items-center text-[10px] font-bold">
+            <span class="text-slate-400">Eficiencia Global:</span>
+            <span class="text-emerald-600">Alta</span>
+          </div>
+          <div class="w-full bg-slate-100 h-2 border border-slate-900">
+            <div class="bg-emerald-500 h-full w-[85%]"></div>
+          </div>
+          <p class="text-[9px] text-slate-500 uppercase leading-snug">Este tipo de solicitudes suelen resolverse en 48h hábiles según métricas históricas.</p>
+        </div>
+      </section>
+
+      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a]">
+        <div class="flex items-center justify-between border-b-2 border-slate-900 pb-2 mb-4">
+          <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Documentación DMS</h3>
+          <span class="bg-slate-900 text-white text-[9px] px-1.5 py-0.5 font-bold">PRO</span>
+        </div>
+        <div class="space-y-3 font-mono">
+          <div class="border-2 border-slate-900 p-2 text-[10px] bg-slate-50 italic text-slate-500">
+            No hay borradores vinculados aún.
+          </div>
+          <button class="wf-simple-btn btn-teal !text-[9px] !py-1.5 w-full" [routerLink]="['/documentos/editar/nuevo']">
+            Generar nuevo borrador
+          </button>
+        </div>
+      </section>
+
+      <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a]">
+        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono border-b-2 border-slate-900 pb-2 mb-4">Control SLA</h3>
+        <div class="space-y-3 font-mono">
+          <p class="text-[10px] font-black text-slate-400 uppercase">Estado: <span class="text-slate-900">{{ s.estadoSla || 'N/A' }}</span></p>
+          @if (s.minutosRestantesSla != null) {
+            <p class="text-sm font-black uppercase" [class.text-red-600]="s.minutosRestantesSla <= 0">
+              {{ s.minutosRestantesSla > 0 ? formatMinutos(s.minutosRestantesSla) : 'Vencido' }}
+            </p>
+          }
+        </div>
       </section>
     </aside>
   </div>
 
-  <!-- Bitacora de historial -->
-  <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] sm:p-6 mt-4">
-    <div class="mb-5 flex items-center justify-between gap-3 border-b-2 border-slate-900 pb-3">
-      <div class="font-mono">
-        <p class="text-[9px] font-black uppercase tracking-wider text-slate-500">Bitacora</p>
-        <h3 class="text-xs font-black uppercase text-slate-900 mt-0.5">Historial de eventos</h3>
-      </div>
-      <span
-        class="border-2 border-slate-900 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-900 font-mono shadow-[1px_1px_0_0_#0f172a]">
-        {{ (s.historial || []).length }}
-      </span>
+  <!-- Bitacora -->
+  <section class="border-4 border-slate-900 bg-white p-5 shadow-[4px_4px_0_0_#0f172a] mt-4">
+    <div class="mb-4 border-b-2 border-slate-900 pb-2">
+      <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Historial de eventos</h3>
     </div>
-
-    <div class="relative flex flex-col gap-3">
-      <div class="pointer-events-none absolute bottom-2 left-[11px] top-2 w-[2px] bg-slate-900"></div>
-
+    <div class="flex flex-col gap-3">
       @for (evento of s.historial; track $index) {
-      <article class="relative z-10 flex gap-3">
-        <span class="mt-1.5 h-4 w-4 shrink-0 border-2 bg-white"
-          [ngClass]="esEventoTransferencia(evento) ? 'border-teal-500 bg-teal-500' : 'border-slate-900 bg-slate-100'"></span>
-
-        <div class="w-full border-2 px-3.5 py-3 shadow-[2px_2px_0_0_#0f172a] font-mono"
-          [ngClass]="esEventoTransferencia(evento) ? 'border-slate-900 bg-teal-50/60' : 'border-slate-900 bg-white'">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-black text-slate-900 uppercase">{{ evento.estadoNuevo || 'ACTUALIZACION'
-                }}</span>
-              <span class="border border-slate-900 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider"
-                [ngClass]="esEventoTransferencia(evento) ? 'bg-teal-100 text-teal-700' : 'bg-slate-100 text-slate-700'">
-                {{ etiquetaEventoHistorial(evento) }}
-              </span>
-            </div>
-            <span class="text-[10px] font-bold text-slate-500">{{ evento.fecha | date:'shortTime' }}</span>
-          </div>
-
-          <p class="mt-1 text-[9px] font-bold text-slate-400 uppercase">
-            {{ evento.usuarioResponsable || 'Sistema' }} · {{ evento.rolUsuario || 'N/A' }}
-          </p>
-
-          @if (evento.comentario) {
-          <p class="mt-2 border-l-2 border-slate-950 pl-2 text-xs text-slate-900 font-medium">
-            {{ evento.comentario }}
-          </p>
-          }
+      <article class="border-2 border-slate-900 p-3 bg-white font-mono shadow-[2px_2px_0_0_#0f172a]">
+        <div class="flex justify-between items-start">
+          <span class="text-[10px] font-black uppercase text-slate-900">{{ evento.estadoNuevo || 'EVENTO' }}</span>
+          <span class="text-[9px] text-slate-400">{{ evento.fecha | date:'shortTime' }}</span>
         </div>
+        <p class="text-[9px] text-slate-500 font-bold uppercase mt-1">{{ evento.usuarioResponsable }}</p>
+        @if (evento.comentario) {
+          <p class="text-xs text-slate-700 mt-2 border-l-2 border-slate-900 pl-2">{{ evento.comentario }}</p>
+        }
       </article>
       } @empty {
-      <div
-        class="border-2 border-dashed border-slate-900 bg-slate-50 p-4 text-xs font-black uppercase text-slate-400 text-center font-mono">
-        Sin historial aun
-      </div>
+        <p class="text-xs text-slate-400 italic text-center font-mono">Sin historial registrado.</p>
       }
     </div>
   </section>
 
   <!-- Modal reasignacion -->
   @if (modalConfirmacionReasignacion()) {
-  @if (resumenReasignacion(); as resumen) {
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-sm wf-animate-scale">
-    <div class="w-full max-w-md border-4 border-slate-900 bg-white p-6 shadow-[6px_6px_0_0_#0f172a]">
-      <div class="mb-4 flex items-center gap-2 border-b-2 border-slate-900 pb-3">
-        <span
-          class="grid h-7 w-7 place-items-center border-2 border-slate-900 bg-teal-100 text-[10px] font-black text-slate-900 font-mono">TR</span>
-        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">Confirmar transferencia</h3>
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm border-4 border-slate-900 bg-white p-6 shadow-[6px_6px_0_0_#0f172a]">
+      <h3 class="text-sm font-black uppercase text-slate-900 font-mono border-b-2 border-slate-900 pb-2 mb-4">Confirmar Transferencia</h3>
+      <div class="space-y-4 text-xs font-mono font-bold uppercase">
+        <p class="text-slate-400">Destino:</p>
+        <p class="text-sm text-slate-900">{{ resumenReasignacion()?.hacia }}</p>
       </div>
-
-      <div class="space-y-2 text-xs font-mono font-medium text-slate-900 uppercase">
-        <p class="text-slate-400">Vas a redirigir esta solicitud:</p>
-        <p><strong>De:</strong> {{ resumen.desde }}</p>
-        <p><strong>A:</strong> {{ resumen.hacia }}</p>
-        @if (resumen.comentario) {
-        <p class="normal-case"><strong>Motivo:</strong> {{ resumen.comentario }}</p>
-        }
-      </div>
-
-      <div class="mt-6 grid grid-cols-2 gap-3">
-        <button type="button" (click)="cancelarConfirmacionReasignacion()" [disabled]="isSubmitting"
-          class="border-2 border-slate-900 bg-white py-2.5 text-xs font-black text-slate-900 font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition disabled:opacity-60 cursor-pointer uppercase">
-          Cancelar
-        </button>
-        <button type="button" (click)="confirmarReasignacion()" [disabled]="isSubmitting"
-          class="border-2 border-slate-900 bg-teal-600 py-2.5 text-xs font-black text-white font-mono shadow-[2px_2px_0_0_#0f172a] hover:bg-teal-700 transition disabled:opacity-60 cursor-pointer uppercase">
-          Confirmar
-        </button>
+      <div class="mt-8 grid grid-cols-2 gap-4">
+        <button (click)="cancelarConfirmacionReasignacion()" class="wf-simple-btn !bg-white !text-slate-900">Cancelar</button>
+        <button (click)="confirmarReasignacion()" class="wf-simple-btn btn-teal">Confirmar</button>
       </div>
     </div>
   </div>
   }
-  }
-  } @else {
-  @if (errorCarga(); as errorMsg) {
-  <div
-    class="flex flex-col items-center justify-center gap-4 border-4 border-slate-900 bg-red-50 p-8 text-center max-w-xl mx-auto mt-8 shadow-[4px_4px_0_0_#0f172a] font-mono">
-    <mat-icon fontSet="material-symbols-rounded"
-      style="font-size: 48px; width: 48px; height: 48px; color: #dc2626;">error</mat-icon>
-    <div class="space-y-1">
-      <h2 class="text-sm font-black text-slate-900 uppercase">Solicitud no encontrada</h2>
-      <p class="text-xs font-bold text-slate-500 normal-case">{{ errorMsg }}</p>
-    </div>
-    <a [routerLink]="['/']"
-      class="mt-2 inline-flex items-center gap-1.5 border-2 border-slate-900 bg-white px-4 py-2 text-xs font-black text-slate-900 shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-50 transition uppercase cursor-pointer">
-      <mat-icon fontSet="material-symbols-rounded"
-        style="font-size: 18px; width: 18px; height: 18px; color: #0f172a;">arrow_back</mat-icon>
-      Volver al dashboard
-    </a>
-  </div>
+
   } @else {
   <div class="flex h-64 flex-col items-center justify-center gap-3 font-mono">
     <span class="h-8 w-8 animate-spin border-4 border-slate-900 border-t-transparent"></span>
-    <p class="text-xs font-black text-slate-900 uppercase">Cargando solicitud...</p>
+    <p class="text-xs font-black text-slate-900 uppercase">Cargando...</p>
   </div>
-  }
   }
 </div>

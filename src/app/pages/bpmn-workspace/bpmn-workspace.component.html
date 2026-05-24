@@ -181,305 +181,314 @@
       </div>
     </section>
 
-    <!-- ─── Operational Drill-Down Drawer ──────────────────────── -->
-    <div class="drill-down-drawer" [class.dd-open]="drillDownOpen()">
-      @if (selectedElement(); as el) {
-      <div class="dd-header">
-        <div class="dd-header-left">
-          <h3>{{ el.name }}</h3>
-          <span>
-            {{ el.type.replace('bpmn:', '') }} · {{ el.id }}
-            @if (getEstadoFromElementId(el.id)) {
-              — <strong style="color: var(--theme-primary-color);">Etapa de Workflow</strong>
-            } @else {
-              — <em>Tarea Operacional</em>
-            }
-          </span>
+    <!-- ─── Operational Drill-Down Modal ──────────────────────── -->
+    @if (drillDownOpen() && selectedElement(); as el) {
+    <div class="wf-ws-modal-overlay" style="z-index: 2000;" (click)="closeDrillDown()">
+      <div class="wf-ws-modal-card" style="max-width: 48rem; width: 100%; max-height: 85vh; display: flex; flex-direction: column; padding: 1.5rem; border-radius: 0;" (click)="$event.stopPropagation()">
+        
+        <!-- Modal Header -->
+        <div class="wf-ws-modal-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 0.8rem; margin-bottom: 0.5rem; flex-shrink: 0;">
+          <div class="dd-header-left" style="display: flex; flex-direction: column; gap: 2px;">
+            <h3 class="wf-ws-modal-title" style="margin: 0; font-size: 15px; font-weight: 900; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; text-transform: uppercase;">
+              {{ el.name || 'Tarea sin título' }}
+            </h3>
+            <span style="font-size: 9px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
+              {{ el.type.replace('bpmn:', '') }} · {{ el.id }}
+              @if (getEstadoFromElementId(el.id)) {
+                — <strong style="color: var(--theme-primary-color);">Etapa de Workflow</strong>
+              } @else {
+                — <em>Tarea Operacional</em>
+              }
+            </span>
+          </div>
+          <button (click)="closeDrillDown()" class="text-slate-400 hover:text-slate-900 font-mono text-xl font-black cursor-pointer leading-none" style="border: none; background: none; outline: none; padding: 4px;">
+            ×
+          </button>
         </div>
-        <button (click)="closeDrillDown()" class="dd-close-btn">
-          <mat-icon fontSet="material-symbols-rounded">close</mat-icon>
-        </button>
-      </div>
 
-      @if (getEstadoFromElementId(el.id)) {
-      <!-- Metrics Summary Bar (only for workflow stages) -->
-      <div class="dd-metrics-bar">
-        <div class="dd-metric-card">
-          <span class="dd-metric-value">{{ drillDownMetrics().total }}</span>
-          <span class="dd-metric-label">Total</span>
-        </div>
-        <div class="dd-metric-card" [class.is-danger]="drillDownMetrics().slaCritico > 0">
-          <span class="dd-metric-value">{{ drillDownMetrics().slaCritico }}</span>
-          <span class="dd-metric-label">SLA Crítico</span>
-        </div>
-        <div class="dd-metric-card" [class.is-warn]="drillDownMetrics().urgentes > 0">
-          <span class="dd-metric-value">{{ drillDownMetrics().urgentes }}</span>
-          <span class="dd-metric-label">Urgentes</span>
-        </div>
-        <div class="dd-metric-card is-info">
-          <span class="dd-metric-value">{{ drillDownMetrics().promedioLabel || '—' }}</span>
-          <span class="dd-metric-label">Promedio</span>
-        </div>
-      </div>
-      } @else {
-      <!-- Simplified view for operational tasks -->
-      <div style="padding: 12px 16px; background: #ffffff; border-left: 3.5px solid #6366f1; margin: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
-        <p style="margin: 0; font-size: 10.5px; font-weight: 700; color: #475569; line-height: 1.5;">
-          Esta es una <strong style="color: #4f46e5;">Tarea Operacional</strong> en el flujo.<br>
-          Usa la pestaña <strong>Solicitudes</strong> para vincular manualmente tickets de tu departamento.
-        </p>
-      </div>
-      }
-
-      <!-- Full Tabs -->
-      <div class="dd-tabs">
-        <button class="dd-tab" [class.active]="drillDownTab() === 'solicitudes'" (click)="drillDownTab.set('solicitudes')">Solicitudes</button>
-        <button class="dd-tab" [class.active]="drillDownTab() === 'documentos'" (click)="drillDownTab.set('documentos')">Documentos</button>
-        @if (getEstadoFromElementId(el.id)) {
-        <button class="dd-tab" [class.active]="drillDownTab() === 'backlog'" (click)="drillDownTab.set('backlog')">Backlog</button>
-        <button class="dd-tab" [class.active]="drillDownTab() === 'usuarios'" (click)="drillDownTab.set('usuarios')">Usuarios</button>
-        <button class="dd-tab" [class.active]="drillDownTab() === 'tiempos'" (click)="drillDownTab.set('tiempos')">Tiempos</button>
-        }
-      </div>
-
-      <!-- Tab Content -->
-      <div class="dd-body">
-
-        <!-- TAB: SOLICITUDES -->
-        @if (drillDownTab() === 'solicitudes') {
-          @if (drillDownTickets().length === 0) {
-            <div class="dd-empty">No hay solicitudes {{ getEstadoFromElementId(el.id) ? 'activas en esta etapa' : 'vinculadas a esta tarea' }}.</div>
+        <!-- Modal Body Content with internal scrolling -->
+        <div style="flex: 1; overflow-y: auto; padding-right: 4px;" class="wf-custom-scrollbar">
+          @if (getEstadoFromElementId(el.id)) {
+          <!-- Metrics Summary Bar (only for workflow stages) -->
+          <div class="dd-metrics-bar" style="margin: 0 0 16px 0; padding: 0 0 12px 0; display: grid; grid-template-cols: repeat(4, 1fr); gap: 10px; border-bottom: 2px dashed #e2e8f0; background: transparent;">
+            <div class="dd-metric-card" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a;">
+              <span class="dd-metric-value" style="font-size: 16px; font-weight: 900;">{{ drillDownMetrics().total }}</span>
+              <span class="dd-metric-label" style="font-size: 8px; font-weight: 900;">Total</span>
+            </div>
+            <div class="dd-metric-card" [class.is-danger]="drillDownMetrics().slaCritico > 0" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a;">
+              <span class="dd-metric-value" style="font-size: 16px; font-weight: 900;">{{ drillDownMetrics().slaCritico }}</span>
+              <span class="dd-metric-label" style="font-size: 8px; font-weight: 900;">SLA Crítico</span>
+            </div>
+            <div class="dd-metric-card" [class.is-warn]="drillDownMetrics().urgentes > 0" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a;">
+              <span class="dd-metric-value" style="font-size: 16px; font-weight: 900;">{{ drillDownMetrics().urgentes }}</span>
+              <span class="dd-metric-label" style="font-size: 8px; font-weight: 900;">Urgentes</span>
+            </div>
+            <div class="dd-metric-card is-info" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a;">
+              <span class="dd-metric-value" style="font-size: 16px; font-weight: 900;">{{ drillDownMetrics().promedioLabel || '—' }}</span>
+              <span class="dd-metric-label" style="font-size: 8px; font-weight: 900;">Promedio</span>
+            </div>
+          </div>
           } @else {
-            <table class="dd-table">
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Título</th>
-                  <th>Prioridad</th>
-                  <th>SLA</th>
-                  @if (!getEstadoFromElementId(el.id)) {
-                    <th style="text-align: right;">Acción</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (t of drillDownTickets(); track t.id) {
-                <tr>
-                  <td><a class="td-link" [routerLink]="['/detalle', t.id]" target="_blank">{{ t.codigoSeguimiento }}</a></td>
-                  <td style="max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" [title]="t.titulo">{{ t.titulo }}</td>
-                  <td>
-                    <span class="dd-priority-dot" [class]="t.prioridad?.toLowerCase()"></span>
-                    {{ t.prioridad }}
-                  </td>
-                  <td>
-                    <span class="dd-sla-badge"
-                      [class.vencido]="t.estadoSla === 'VENCIDO'"
-                      [class.por-vencer]="t.estadoSla === 'POR_VENCER'"
-                      [class.en-tiempo]="t.estadoSla === 'EN_TIEMPO' || t.estadoSla === 'CERRADO'">
-                      {{ t.estadoSla || '—' }}
-                    </span>
-                  </td>
-                  @if (!getEstadoFromElementId(el.id)) {
-                    <td style="text-align: right;">
-                      <button (click)="desasignarTicketDeTarea(t.codigoSeguimiento!)" 
-                        style="border: 1px solid #fca5a5; background: #fff1f2; color: #ef4444; border-radius: 4px; cursor: pointer; padding: 4px; display: inline-flex; align-items: center; justify-content: center; transition: all 100ms ease;"
-                        class="hover:bg-red-50"
-                        title="Desasignar de esta tarea">
-                        <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px;">link_off</mat-icon>
-                      </button>
-                    </td>
-                  }
-                </tr>
-                }
-              </tbody>
-            </table>
+          <!-- Simplified view for operational tasks -->
+          <div style="padding: 12px; background: #eff6ff; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left: 6px solid #2563eb; margin: 0 0 16px 0;">
+            <p style="margin: 0; font-size: 11px; font-weight: 800; color: #1e3a8a; line-height: 1.5; font-family: ui-monospace, monospace; text-transform: uppercase;">
+              Esta es una <strong style="color: #2563eb;">Tarea Operacional</strong> en el flujo.<br>
+              Usa la pestaña <strong>Solicitudes</strong> para vincular manualmente tickets de tu departamento.
+            </p>
+          </div>
           }
 
-          <!-- Assignment UI for operational tasks -->
-          @if (!getEstadoFromElementId(el.id)) {
-            <div class="dd-assignment-section" style="margin-top: 20px; border-top: 1.5px dashed #cbd5e1; padding-top: 16px;">
-              <h4 style="margin: 0 0 10px 0; font-size: 10px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px;">
-                <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px; color: #0f172a;">playlist_add</mat-icon>
-                [Asignar Cola]: ({{ obtenerSolicitudesSinAsignarDeDepto().length }})
-              </h4>
-              
-              @if (obtenerSolicitudesSinAsignarDeDepto().length === 0) {
-                <p style="margin: 4px 0 0; font-size: 10px; color: #94a3b8; font-style: italic;">
-                  No hay solicitudes sin asignar en la cola de este departamento.
-                </p>
+          <!-- Full Tabs -->
+          <div class="dd-tabs" style="margin: 0 0 16px 0; border-bottom: 2px solid #0f172a; padding: 0 0 4px 0; background: transparent; display: flex; gap: 6px;">
+            <button class="dd-tab" style="border-radius: 0; border: 2px solid #0f172a; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900;" [class.active]="drillDownTab() === 'solicitudes'" (click)="drillDownTab.set('solicitudes')">Solicitudes</button>
+            <button class="dd-tab" style="border-radius: 0; border: 2px solid #0f172a; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900;" [class.active]="drillDownTab() === 'documentos'" (click)="drillDownTab.set('documentos')">Documentos</button>
+            @if (getEstadoFromElementId(el.id)) {
+            <button class="dd-tab" style="border-radius: 0; border: 2px solid #0f172a; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900;" [class.active]="drillDownTab() === 'backlog'" (click)="drillDownTab.set('backlog')">Backlog</button>
+            <button class="dd-tab" style="border-radius: 0; border: 2px solid #0f172a; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900;" [class.active]="drillDownTab() === 'usuarios'" (click)="drillDownTab.set('usuarios')">Usuarios</button>
+            <button class="dd-tab" style="border-radius: 0; border: 2px solid #0f172a; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 900;" [class.active]="drillDownTab() === 'tiempos'" (click)="drillDownTab.set('tiempos')">Tiempos</button>
+            }
+          </div>
+
+          <!-- Tab Content Body -->
+          <div class="dd-body" style="padding: 0; background: transparent;">
+
+            <!-- TAB: SOLICITUDES -->
+            @if (drillDownTab() === 'solicitudes') {
+              @if (drillDownTickets().length === 0) {
+                <div class="dd-empty">No hay solicitudes {{ getEstadoFromElementId(el.id) ? 'activas en esta etapa' : 'vinculadas a esta tarea' }}.</div>
               } @else {
-                <div style="display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; padding-right: 4px;" class="wf-custom-scrollbar">
-                  @for (s of obtenerSolicitudesSinAsignarDeDepto(); track s.id) {
-                    <div style="display: flex; justify-content: space-between; align-items: center; background-color: #ffffff; border-left: 3.5px solid #0d9488; padding: 8px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); margin-bottom: 6px;">
-                      <div style="display: flex; flex-direction: column; gap: 2px; max-width: 70%;">
-                        <span style="font-size: 11px; font-weight: 900; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" [title]="s.titulo">{{ s.titulo }}</span>
-                        <span style="font-size: 8px; font-weight: 800; color: #64748b; text-transform: uppercase;">{{ s.codigoSeguimiento }} · {{ s.prioridad }}</span>
-                      </div>
-                      <button (click)="asignarTicketATarea(s.codigoSeguimiento!)" 
-                        style="display: flex; align-items: center; gap: 2px; font-size: 9px; padding: 4px 8px; border: 1.5px solid #0d9488; background-color: #f0fdf4; color: #0f766e; font-weight: 900; cursor: pointer; transition: all 100ms ease; text-transform: uppercase; box-shadow: 1.5px 1.5px 0 0 #0d9488;"
-                        class="hover:bg-teal-100">
-                        <mat-icon fontSet="material-symbols-rounded" style="font-size: 11px; width: 11px; height: 11px; color: #0f766e;">add</mat-icon>
-                        Asignar
-                      </button>
+                <table class="dd-table" style="border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a;">
+                  <thead>
+                    <tr style="background: #f1f5f9;">
+                      <th style="border-bottom: 2px solid #0f172a; border-right: 2px solid #0f172a;">Código</th>
+                      <th style="border-bottom: 2px solid #0f172a; border-right: 2px solid #0f172a;">Título</th>
+                      <th style="border-bottom: 2px solid #0f172a; border-right: 2px solid #0f172a;">Prioridad</th>
+                      <th style="border-bottom: 2px solid #0f172a; border-right: {{ !getEstadoFromElementId(el.id) ? '2px solid #0f172a' : 'none' }};">SLA</th>
+                      @if (!getEstadoFromElementId(el.id)) {
+                        <th style="text-align: right; border-bottom: 2px solid #0f172a;">Acción</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (t of drillDownTickets(); track t.id) {
+                    <tr>
+                      <td style="border-bottom: 1px solid #0f172a; border-right: 2px solid #0f172a;"><a class="td-link" [routerLink]="['/detalle', t.id]" target="_blank">{{ t.codigoSeguimiento }}</a></td>
+                      <td style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid #0f172a; border-right: 2px solid #0f172a;" [title]="t.titulo">{{ t.titulo }}</td>
+                      <td style="border-bottom: 1px solid #0f172a; border-right: 2px solid #0f172a;">
+                        <span class="dd-priority-dot" [class]="t.prioridad?.toLowerCase()"></span>
+                        {{ t.prioridad }}
+                      </td>
+                      <td style="border-bottom: 1px solid #0f172a; border-right: {{ !getEstadoFromElementId(el.id) ? '2px solid #0f172a' : 'none' }};">
+                        <span class="dd-sla-badge"
+                          [class.vencido]="t.estadoSla === 'VENCIDO'"
+                          [class.por-vencer]="t.estadoSla === 'POR_VENCER'"
+                          [class.en-tiempo]="t.estadoSla === 'EN_TIEMPO' || t.estadoSla === 'CERRADO'">
+                          {{ t.estadoSla || '—' }}
+                        </span>
+                      </td>
+                      @if (!getEstadoFromElementId(el.id)) {
+                        <td style="text-align: right; border-bottom: 1px solid #0f172a;">
+                          <button (click)="desasignarTicketDeTarea(t.codigoSeguimiento!)" 
+                            style="border: 2px solid #0f172a; background: #fff1f2; color: #ef4444; cursor: pointer; padding: 4px; display: inline-flex; align-items: center; justify-content: center; transition: all 100ms ease; box-shadow: 1.5px 1.5px 0 0 #0f172a;"
+                            class="hover:translate-x-[0.5px] hover:translate-y-[0.5px] hover:shadow-[1px_1px_0_0_#0f172a]"
+                            title="Desasignar de esta tarea">
+                            <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px;">link_off</mat-icon>
+                          </button>
+                        </td>
+                      }
+                    </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+
+              <!-- Assignment UI for operational tasks -->
+              @if (!getEstadoFromElementId(el.id)) {
+                <div class="dd-assignment-section" style="margin-top: 20px; border-top: 2px dashed #0f172a; padding-top: 16px;">
+                  <h4 style="margin: 0 0 10px 0; font-size: 10px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; font-family: ui-monospace, monospace;">
+                    <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px; color: #0f172a;">playlist_add</mat-icon>
+                    [Asignar Cola]: ({{ obtenerSolicitudesSinAsignarDeDepto().length }})
+                  </h4>
+                  
+                  @if (obtenerSolicitudesSinAsignarDeDepto().length === 0) {
+                    <p style="margin: 4px 0 0; font-size: 10px; color: #64748b; font-style: italic;">
+                      No hay solicitudes sin asignar en la cola de este departamento.
+                    </p>
+                  } @else {
+                    <div style="display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; padding-right: 4px;" class="wf-custom-scrollbar">
+                      @for (s of obtenerSolicitudesSinAsignarDeDepto(); track s.id) {
+                        <div style="display: flex; justify-content: space-between; align-items: center; background-color: #ffffff; border: 2px solid #0f172a; border-left: 6px solid #0d9488; padding: 8px 12px; box-shadow: 2px 2px 0 0 #0f172a; margin-bottom: 6px;">
+                          <div style="display: flex; flex-direction: column; gap: 2px; max-width: 70%;">
+                            <span style="font-size: 11px; font-weight: 900; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" [title]="s.titulo">{{ s.titulo }}</span>
+                            <span style="font-size: 8px; font-weight: 800; color: #64748b; text-transform: uppercase; font-family: ui-monospace, monospace;">{{ s.codigoSeguimiento }} · {{ s.prioridad }}</span>
+                          </div>
+                          <button (click)="asignarTicketATarea(s.codigoSeguimiento!)" 
+                            style="display: flex; align-items: center; gap: 2px; font-size: 9px; padding: 4px 8px; border: 2px solid #0d9488; background-color: #f0fdf4; color: #0f766e; font-weight: 900; cursor: pointer; transition: all 100ms ease; text-transform: uppercase; box-shadow: 1.5px 1.5px 0 0 #0d9488;"
+                            class="hover:translate-x-[0.5px] hover:translate-y-[0.5px] hover:shadow-[1px_1px_0_0_#0d9488]">
+                            <mat-icon fontSet="material-symbols-rounded" style="font-size: 11px; width: 11px; height: 11px; color: #0f766e;">add</mat-icon>
+                            Asignar
+                          </button>
+                        </div>
+                      }
                     </div>
                   }
                 </div>
               }
-            </div>
-          }
-        }
+            }
 
-        <!-- TAB: BACKLOG -->
-        @if (drillDownTab() === 'backlog') {
-          <div class="dd-backlog-grid">
-            <div class="dd-backlog-item" style="border-left-color: #ef4444;">
-              <span class="dd-backlog-count" style="color: #ef4444;">{{ countByPriority('URGENTE') }}</span>
-              <span class="dd-backlog-label">Urgente</span>
-            </div>
-            <div class="dd-backlog-item" style="border-left-color: #f97316;">
-              <span class="dd-backlog-count" style="color: #f97316;">{{ countByPriority('ALTA') }}</span>
-              <span class="dd-backlog-label">Alta</span>
-            </div>
-            <div class="dd-backlog-item" style="border-left-color: #22c55e;">
-              <span class="dd-backlog-count" style="color: #22c55e;">{{ countByPriority('MEDIA') }}</span>
-              <span class="dd-backlog-label">Media</span>
-            </div>
-            <div class="dd-backlog-item" style="border-left-color: #94a3b8;">
-              <span class="dd-backlog-count" style="color: #94a3b8;">{{ countByPriority('BAJA') }}</span>
-              <span class="dd-backlog-label">Baja</span>
-            </div>
-          </div>
-          <div style="margin-top: 8px;">
-            <div class="dd-backlog-grid">
-              <div class="dd-backlog-item" style="border-left-color: #dc2626;">
-                <span class="dd-backlog-count" style="color: #dc2626;">{{ drillDownMetrics().slaCritico }}</span>
-                <span class="dd-backlog-label">SLA Vencido</span>
+            <!-- TAB: BACKLOG -->
+            @if (drillDownTab() === 'backlog') {
+              <div class="dd-backlog-grid">
+                <div class="dd-backlog-item" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left-width: 6px; border-left-color: #ef4444;">
+                  <span class="dd-backlog-count" style="color: #ef4444;">{{ countByPriority('URGENTE') }}</span>
+                  <span class="dd-backlog-label">Urgente</span>
+                </div>
+                <div class="dd-backlog-item" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left-width: 6px; border-left-color: #f97316;">
+                  <span class="dd-backlog-count" style="color: #f97316;">{{ countByPriority('ALTA') }}</span>
+                  <span class="dd-backlog-label">Alta</span>
+                </div>
+                <div class="dd-backlog-item" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left-width: 6px; border-left-color: #22c55e;">
+                  <span class="dd-backlog-count" style="color: #22c55e;">{{ countByPriority('MEDIA') }}</span>
+                  <span class="dd-backlog-label">Media</span>
+                </div>
+                <div class="dd-backlog-item" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left-width: 6px; border-left-color: #94a3b8;">
+                  <span class="dd-backlog-count" style="color: #94a3b8;">{{ countByPriority('BAJA') }}</span>
+                  <span class="dd-backlog-label">Baja</span>
+                </div>
               </div>
-              <div class="dd-backlog-item" style="border-left-color: #d97706;">
-                <span class="dd-backlog-count" style="color: #d97706;">{{ drillDownMetrics().slaPorVencer }}</span>
-                <span class="dd-backlog-label">SLA Por Vencer</span>
-              </div>
-            </div>
-          </div>
-        }
-
-        <!-- TAB: DOCUMENTOS -->
-        @if (drillDownTab() === 'documentos') {
-          @if (obtenerDocumentosEtapaFiltrados().length === 0) {
-            <div class="dd-empty">No hay documentos vinculados a esta etapa.</div>
-          } @else {
-            <div style="display: flex; flex-direction: column; gap: 8px;">
-              @for (doc of obtenerDocumentosEtapaFiltrados(); track doc.id) {
-              <div style="display: flex; align-items: center; justify-content: space-between; background: #ffffff; border: 1px solid #f1f5f9; border-left: 4px solid #0d9488; padding: 12px 14px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.01); transition: all 150ms ease;" class="hover:shadow-md hover:border-slate-200">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                  <mat-icon fontSet="material-symbols-rounded" style="font-size: 18px; width: 18px; height: 18px; color: #0d9488;">{{ doc.tipo === 'COLLABORATIVE' ? 'article' : 'description' }}</mat-icon>
-                  <div>
-                    <div style="font-size: 12px; font-weight: 800; color: #0f172a;">{{ doc.nombre }}</div>
-                    <div style="font-size: 9px; color: #64748b; font-weight: 700; text-transform: uppercase; margin-top: 1px;">v{{ doc.versionActual }} · {{ doc.creadoPor }}</div>
+              <div style="margin-top: 10px;">
+                <div class="dd-backlog-grid">
+                  <div class="dd-backlog-item" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left-width: 6px; border-left-color: #dc2626;">
+                    <span class="dd-backlog-count" style="color: #dc2626;">{{ drillDownMetrics().slaCritico }}</span>
+                    <span class="dd-backlog-label">SLA Vencido</span>
+                  </div>
+                  <div class="dd-backlog-item" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left-width: 6px; border-left-color: #d97706;">
+                    <span class="dd-backlog-count" style="color: #d97706;">{{ drillDownMetrics().slaPorVencer }}</span>
+                    <span class="dd-backlog-label">SLA Por Vencer</span>
                   </div>
                 </div>
-                @if (doc.tipo === 'COLLABORATIVE') {
-                <a [routerLink]="['/documentos/editar', doc.id]" target="_blank"
-                  style="font-size: 9px; font-weight: 800; color: #0d9488; text-decoration: none; border: 1px solid #e2e8f0; background: #f0fdf4; padding: 4px 10px; border-radius: 6px; text-transform: uppercase; transition: all 100ms ease;"
-                  class="hover:bg-teal-600 hover:text-white hover:border-teal-600">Editar</a>
-                }
               </div>
-              }
-            </div>
           }
 
-          <!-- Link new doc -->
-          @if (authService.currentUser()?.rol !== 'SOLICITANTE') {
-          <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 10px; background: #f8fafc; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0;">
-            <label style="font-size: 9px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 4px;">
-              <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px; color: #475569;">link</mat-icon>
-              Vincular Nuevo Documento
-            </label>
-            
-            <div style="display: flex; flex-direction: column; gap: 8px;">
-              <select #ddTipoVinculo (change)="0" style="width: 100%; font-size: 11px; font-weight: 700; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 12px; border-radius: 8px; outline: none; background: #fff; cursor: pointer; transition: all 150ms;" class="focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
-                <option value="TAREA" selected>1. Vincular a esta Etapa (Evidencia)</option>
-                <option value="SOLICITUD">1. Vincular a Expediente Global</option>
-              </select>
-
-              <select #ddTicketSelect 
-                [style.display]="ddTipoVinculo.value === 'SOLICITUD' ? 'block' : 'none'"
-                style="width: 100%; font-size: 11px; font-weight: 700; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 12px; border-radius: 8px; outline: none; background: #fff; cursor: pointer; transition: all 150ms;" class="focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
-                <option value="" disabled selected>2. Seleccione el ticket en cola...</option>
-                @for (t of drillDownTickets(); track t.id) {
-                  <option [value]="t.id">{{ t.codigoSeguimiento }} - {{ t.titulo }}</option>
-                }
-              </select>
-
-              <select #ddLinkSelect (change)="ddLinkSelect.value && vincularDocumento(ddLinkSelect.value, ddTipoVinculo.value === 'SOLICITUD' ? 'SOLICITUD' : 'TAREA', ddTipoVinculo.value === 'SOLICITUD' ? ddTicketSelect.value : undefined); ddLinkSelect.value = ''"
-                style="width: 100%; font-size: 11px; font-weight: 700; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 12px; cursor: pointer; background-color: #ffffff; border-radius: 8px; outline: none; transition: all 150ms;" class="focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
-                <option value="" disabled selected>{{ ddTipoVinculo.value === 'SOLICITUD' ? '3. Seleccione el documento...' : '2. Seleccione el documento...' }}</option>
-                @for (doc of documentos(); track doc.id) {
-                  @if (!getLinkedDocIds(el.id).includes(doc.id)) {
-                  <option [value]="doc.id">{{ doc.nombre }}</option>
+            <!-- TAB: DOCUMENTOS -->
+            @if (drillDownTab() === 'documentos') {
+              @if (obtenerDocumentosEtapaFiltrados().length === 0) {
+                <div class="dd-empty">No hay documentos vinculados a esta etapa.</div>
+              } @else {
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  @for (doc of obtenerDocumentosEtapaFiltrados(); track doc.id) {
+                  <div style="display: flex; align-items: center; justify-content: space-between; background: #ffffff; border: 2px solid #0f172a; border-left: 6px solid #0d9488; padding: 12px 14px; box-shadow: 2px 2px 0 0 #0f172a; transition: all 150ms ease;" class="hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[3px_3px_0_0_#0f172a]">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                      <mat-icon fontSet="material-symbols-rounded" style="font-size: 18px; width: 18px; height: 18px; color: #0d9488;">{{ doc.tipo === 'COLLABORATIVE' ? 'article' : 'description' }}</mat-icon>
+                      <div>
+                        <div style="font-size: 12px; font-weight: 800; color: #0f172a;">{{ doc.nombre }}</div>
+                        <div style="font-size: 9px; color: #64748b; font-weight: 700; text-transform: uppercase; margin-top: 1px; font-family: ui-monospace, monospace;">v{{ doc.versionActual }} · {{ doc.creadoPor }}</div>
+                      </div>
+                    </div>
+                    @if (doc.tipo === 'COLLABORATIVE') {
+                    <a [routerLink]="['/documentos/editar', doc.id]" target="_blank"
+                      style="font-size: 9px; font-weight: 800; color: #0d9488; text-decoration: none; border: 2px solid #0f172a; background: #f0fdf4; padding: 4px 10px; text-transform: uppercase; transition: all 100ms ease; box-shadow: 1.5px 1.5px 0 0 #0f172a;"
+                      class="hover:translate-x-[0.5px] hover:translate-y-[0.5px] hover:shadow-[1px_1px_0_0_#0f172a]">Editar</a>
+                    }
+                  </div>
                   }
-                }
-              </select>
-            </div>
-          </div>
-          }
-        }
-
-        <!-- TAB: USUARIOS -->
-        @if (drillDownTab() === 'usuarios') {
-          @if (drillDownUsers().length === 0) {
-            <div class="dd-empty">No hay usuarios asignados a solicitudes en esta etapa.</div>
-          } @else {
-            <div style="display: flex; flex-direction: column; gap: 6px;">
-              @for (user of drillDownUsers(); track user.name) {
-              <div class="dd-user-row">
-                <div class="dd-user-info">
-                  <div class="dd-user-avatar">{{ user.name.substring(0, 2).toUpperCase() }}</div>
-                  <span class="dd-user-name">{{ user.name }}</span>
                 </div>
-                <span class="dd-user-badge">{{ user.count }} ticket{{ user.count !== 1 ? 's' : '' }}</span>
+              }
+
+              <!-- Link new doc -->
+              @if (authService.currentUser()?.rol !== 'SOLICITANTE') {
+              <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 10px; background: #f8fafc; padding: 16px; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a;">
+                <label style="font-size: 9px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 4px; font-family: ui-monospace, monospace;">
+                  <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px; color: #0f172a;">link</mat-icon>
+                  Vincular Nuevo Documento
+                </label>
+                
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  <select #ddTipoVinculo (change)="0" style="width: 100%; font-size: 11px; font-weight: 800; color: #0f172a; border: 2px solid #0f172a; padding: 8px 12px; outline: none; background: #fff; cursor: pointer; border-radius: 0;">
+                    <option value="TAREA" selected>1. Vincular a esta Etapa (Evidencia)</option>
+                    <option value="SOLICITUD">1. Vincular a Expediente Global</option>
+                  </select>
+
+                  <select #ddTicketSelect 
+                    [style.display]="ddTipoVinculo.value === 'SOLICITUD' ? 'block' : 'none'"
+                    style="width: 100%; font-size: 11px; font-weight: 800; color: #0f172a; border: 2px solid #0f172a; padding: 8px 12px; outline: none; background: #fff; cursor: pointer; border-radius: 0;">
+                    <option value="" disabled selected>2. Seleccione el ticket en cola...</option>
+                    @for (t of drillDownTickets(); track t.id) {
+                      <option [value]="t.id">{{ t.codigoSeguimiento }} - {{ t.titulo }}</option>
+                    }
+                  </select>
+
+                  <select #ddLinkSelect (change)="ddLinkSelect.value && vincularDocumento(ddLinkSelect.value, ddTipoVinculo.value === 'SOLICITUD' ? 'SOLICITUD' : 'TAREA', ddTipoVinculo.value === 'SOLICITUD' ? ddTicketSelect.value : undefined); ddLinkSelect.value = ''"
+                    style="width: 100%; font-size: 11px; font-weight: 800; color: #0f172a; border: 2px solid #0f172a; padding: 8px 12px; cursor: pointer; background-color: #ffffff; outline: none; border-radius: 0;">
+                    <option value="" disabled selected>{{ ddTipoVinculo.value === 'SOLICITUD' ? '3. Seleccione el documento...' : '2. Seleccione el documento...' }}</option>
+                    @for (doc of documentos(); track doc.id) {
+                      @if (!getLinkedDocIds(el.id).includes(doc.id)) {
+                      <option [value]="doc.id">{{ doc.nombre }}</option>
+                      }
+                    }
+                  </select>
+                </div>
               </div>
               }
-            </div>
-          }
-        }
+            }
 
-        <!-- TAB: TIEMPOS -->
-        @if (drillDownTab() === 'tiempos') {
-          <div style="display: flex; flex-direction: column; gap: 10px;">
-            <div class="dd-backlog-item" style="border-left-color: #0d9488;">
-              <span class="dd-backlog-count" style="color: #0d9488;">~{{ drillDownMetrics().promedioLabel || '0m' }}</span>
-              <span class="dd-backlog-label">Tiempo promedio en esta etapa</span>
-            </div>
-            <div class="dd-backlog-item" style="border-left-color: #6366f1;">
-              <span class="dd-backlog-count">{{ drillDownMetrics().total }}</span>
-              <span class="dd-backlog-label">Solicitudes procesándose ahora</span>
-            </div>
-            @if (drillDownTickets().length > 0) {
-              <div style="font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-top: 12px; letter-spacing: 0.05em;">Más antiguas en cola</div>
-              <div style="display: flex; flex-direction: column; gap: 4px;">
-                @for (t of drillDownTickets().slice(0, 5); track t.id) {
-                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-left: 3.5px solid #0d9488; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.02); margin-bottom: 6px;">
-                  <div>
-                    <div style="font-size: 11px; font-weight: 900; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">{{ t.codigoSeguimiento }}</div>
-                    <div style="font-size: 8px; color: #475569; font-weight: 800;">{{ t.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</div>
+            <!-- TAB: USUARIOS -->
+            @if (drillDownTab() === 'usuarios') {
+              @if (drillDownUsers().length === 0) {
+                <div class="dd-empty">No hay usuarios asignados a solicitudes en esta etapa.</div>
+              } @else {
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  @for (user of drillDownUsers(); track user.name) {
+                  <div class="dd-user-row" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left-width: 6px; border-left-color: #6366f1;">
+                    <div class="dd-user-info">
+                      <div class="dd-user-avatar" style="border-radius: 0; border: 1.5px solid #0f172a; font-family: ui-monospace, monospace;">{{ user.name.substring(0, 2).toUpperCase() }}</div>
+                      <span class="dd-user-name" style="font-weight: 900;">{{ user.name }}</span>
+                    </div>
+                    <span class="dd-user-badge" style="border-radius: 0; border: 2px solid #0f172a; font-family: ui-monospace, monospace; font-size: 8px; font-weight: 900;">{{ user.count }} ticket{{ user.count !== 1 ? 's' : '' }}</span>
                   </div>
-                  <span class="dd-sla-badge"
-                    [class.vencido]="t.estadoSla === 'VENCIDO'"
-                    [class.por-vencer]="t.estadoSla === 'POR_VENCER'"
-                    [class.en-tiempo]="t.estadoSla === 'EN_TIEMPO'">
-                    {{ t.minutosRestantesSla != null ? t.minutosRestantesSla + 'min' : '—' }}
-                  </span>
+                  }
                 </div>
+              }
+            }
+
+            <!-- TAB: TIEMPOS -->
+            @if (drillDownTab() === 'tiempos') {
+              <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div class="dd-backlog-item" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left-width: 6px; border-left-color: #0d9488;">
+                  <span class="dd-backlog-count" style="color: #0d9488;">~{{ drillDownMetrics().promedioLabel || '0m' }}</span>
+                  <span class="dd-backlog-label">Tiempo promedio en esta etapa</span>
+                </div>
+                <div class="dd-backlog-item" style="border-radius: 0; border: 2px solid #0f172a; box-shadow: 2px 2px 0 0 #0f172a; border-left-width: 6px; border-left-color: #6366f1;">
+                  <span class="dd-backlog-count">{{ drillDownMetrics().total }}</span>
+                  <span class="dd-backlog-label">Solicitudes procesándose ahora</span>
+                </div>
+                @if (drillDownTickets().length > 0) {
+                  <div style="font-size: 9px; font-weight: 900; color: #0f172a; text-transform: uppercase; margin-top: 12px; letter-spacing: 0.05em; font-family: ui-monospace, monospace;">[Más antiguas en cola]</div>
+                  <div style="display: flex; flex-direction: column; gap: 4px;">
+                    @for (t of drillDownTickets().slice(0, 5); track t.id) {
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border: 2px solid #0f172a; border-left: 6px solid #0d9488; background: #ffffff; box-shadow: 2px 2px 0 0 #0f172a; margin-bottom: 6px;">
+                      <div>
+                        <div style="font-size: 11px; font-weight: 900; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">{{ t.codigoSeguimiento }}</div>
+                        <div style="font-size: 8px; color: #475569; font-weight: 800;">{{ t.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</div>
+                      </div>
+                      <span class="dd-sla-badge"
+                        [class.vencido]="t.estadoSla === 'VENCIDO'"
+                        [class.por-vencer]="t.estadoSla === 'POR_VENCER'"
+                        [class.en-tiempo]="t.estadoSla === 'EN_TIEMPO'">
+                        {{ t.minutosRestantesSla != null ? t.minutosRestantesSla + 'min' : '—' }}
+                      </span>
+                    </div>
+                    }
+                  </div>
                 }
               </div>
             }
-          </div>
-        }
 
+          </div>
+        </div>
       </div>
-      }
     </div>
+    }
 
     <!-- Tabbed Control Sidebar (Right) -->
     <aside class="wf-ws-sidebar">
@@ -510,9 +519,22 @@
             <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Lanes BPMN</span>
           </div>
 
-          <div style="background-color: #eff6ff; border-left: 3.5px solid #2563eb; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; font-weight: 800; color: #1e3a8a; text-transform: uppercase;">
-            <p style="margin: 0 0 6px;"><span style="text-decoration: underline;">Etapas de Proceso</span>: Pasos diagramados en BPMN 2.0.</p>
-            <p style="margin: 0;"><span style="text-decoration: underline;">Cola de Trabajo</span>: Solicitudes reales activas.</p>
+          <!-- Department Search & Stats -->
+          <div class="flex flex-col gap-2 mb-4">
+            <div class="relative flex items-center">
+              <input type="text" [ngModel]="deptSearchQuery()" (ngModelChange)="deptSearchQuery.set($event)"
+                placeholder="Filtrar departamentos..."
+                class="wf-ws-input w-full pr-10 py-1.5 text-[10px]" />
+              <mat-icon fontSet="material-symbols-rounded"
+                class="absolute right-3 text-[16px] w-[16px] h-[16px] text-slate-900">search</mat-icon>
+            </div>
+            
+            <div style="background-color: #eff6ff; border-left: 3.5px solid #2563eb; padding: 10px; font-family: ui-monospace, monospace; font-size: 9px; font-weight: 800; color: #1e3a8a; text-transform: uppercase;">
+              <div class="flex justify-between items-center mb-1">
+                <span>Organización activa</span>
+                <span class="px-1.5 py-0.5 bg-blue-600 text-white">{{ filteredDepartamentos().length }} DEPTOS</span>
+              </div>
+            </div>
           </div>
 
           <!-- Loading depts state -->
@@ -523,178 +545,95 @@
           </div>
           } @else {
           <div class="wf-ws-dept-list">
-            @for (d of departamentos(); track d.id || d.nombre || $index) {
-            <div class="wf-ws-dept-card" [class.opacity-60]="!d.activo" style="margin-bottom: 12px;">
-              <div class="wf-ws-dept-header" style="display: flex; justify-content: space-between; align-items: center;">
-                <h3 class="wf-ws-dept-name" style="margin: 0; font-size: 13px; font-weight: 900; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; text-transform: uppercase;">{{
-                  d.nombre }}</h3>
-                <span class="inline-block h-2.5 w-2.5 rounded-full"
-                  [style.background-color]="d.activo ? '#10b981' : '#64748b'"></span>
-              </div>
-              @if (d.descripcion) {
-              <p class="wf-ws-dept-desc" style="margin: 6px 0 10px; font-size: 11px; color: #475569; line-height: 1.45; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
-                {{ d.descripcion }}</p>
-              }
-
-              <!-- Department workload summary -->
-              <div
-                style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 6px;">
-                <span class="px-2.5 py-1 text-[9px] font-black tracking-wider uppercase"
-                  [style.background-color]="getDeptWorkloadCount(d.nombre) > 0 ? '#fff1f2' : '#e2e8f0'"
-                  [style.color]="getDeptWorkloadCount(d.nombre) > 0 ? '#e11d48' : '#475569'"
-                  [style.border-left]="getDeptWorkloadCount(d.nombre) > 0 ? '2px solid #e11d48' : '2px solid #475569'">
-                  {{ getDeptWorkloadCount(d.nombre) }} en cola
-                </span>
-
-                <div style="display: flex; gap: 6px;">
-                  @if (authService.currentUser()?.rol === 'ADMINISTRADOR' || authService.currentUser()?.rol ===
-                  'REVISOR') {
-                  <button (click)="crearYColocarTarea(d.nombre)"
-                    style="border: 2px dashed #0f172a; background-color: #ffffff; color: #0f172a; padding: 4px 8px; font-size: 9px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; box-shadow: 2px 2px 0 0 #0f172a; text-transform: uppercase;"
-                    class="hover:bg-slate-100 transition-colors"
-                    title="Crear y colocar una nueva Cajita/Tarea de proceso en el diagrama">
-                    <mat-icon fontSet="material-symbols-rounded" style="font-size: 11px; width: 11px; height: 11px;">add</mat-icon>
-                    <span>Tarea BPMN</span>
-                  </button>
-                  }
-                  <button (click)="navigateToCrear(d.nombre)"
-                    style="border: 2px solid #0f172a; background-color: #ffffff; color: #0f172a; padding: 4px 8px; font-size: 9px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; box-shadow: 2px 2px 0 0 #0f172a; text-transform: uppercase;"
-                    class="hover:bg-slate-100 transition-colors">
-                    <mat-icon fontSet="material-symbols-rounded" style="font-size: 11px; width: 11px; height: 11px;">add_circle</mat-icon>
-                    <span>Solicitar</span>
-                  </button>
+            @for (d of filteredDepartamentos(); track d.id || d.nombre || $index) {
+            <div class="wf-ws-dept-card-new" [class.is-expanded]="expandedDeptId() === d.nombre" [class.opacity-60]="!d.activo">
+              <!-- Compact Header -->
+              <div class="wf-ws-dept-header-compact" (click)="toggleDeptExpand(d.nombre)">
+                <div class="flex items-center gap-2">
+                  <div class="w-1.5 h-6 bg-teal-500" [style.background-color]="d.activo ? '#10b981' : '#64748b'"></div>
+                  <h3 class="wf-ws-dept-name-compact">{{ d.nombre }}</h3>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                  <span class="text-[9px] font-black text-slate-500">CARGA: {{ getDeptWorkloadCount(d.nombre) }}</span>
+                  <mat-icon fontSet="material-symbols-rounded" 
+                    class="text-[16px] w-[16px] h-[16px] transition-transform duration-200"
+                    [style.transform]="expandedDeptId() === d.nombre ? 'rotate(180deg)' : 'rotate(0deg)'">expand_more</mat-icon>
                 </div>
               </div>
 
-              <!-- BPMN Tasks Linked to Department (Collapsible) -->
-              <div class="mt-2.5 border-t border-slate-200 pt-2.5">
-                <button (click)="toggleDeptExpand(d.nombre)"
-                  style="display: flex; justify-content: space-between; align-items: center; width: 100%; border: none; background: none; padding: 4px 0; cursor: pointer;"
-                  class="hover:opacity-80 transition-opacity">
-                  <h4
-                    style="margin: 0; font-size: 9px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 4px;">
-                    <mat-icon fontSet="material-symbols-rounded"
-                      style="font-size: 12px; width: 12px; height: 12px; color: #0f172a;">account_tree</mat-icon>
-                    Etapas del Proceso ({{ obtenerTareasDeDepto(d.nombre).length }})
-                  </h4>
-                  <div style="display: flex; align-items: center; gap: 4px;">
-                    <span style="font-size: 9px; font-weight: 900; color: #0f172a;">{{ expandedDepts()[d.nombre] ?
-                      'Contraer' : 'Expandir' }}</span>
-                    <mat-icon fontSet="material-symbols-rounded"
-                      style="font-size: 14px; width: 14px; height: 14px; color: #0f172a; transition: transform 0.2s;"
-                      [style.transform]="expandedDepts()[d.nombre] ? 'rotate(180deg)' : 'rotate(0deg)'">expand_more</mat-icon>
-                  </div>
-                </button>
-
-                @if (expandedDepts()[d.nombre]) {
-                <div
-                  style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px; max-height: 150px; overflow-y: auto; padding-right: 4px;"
-                  class="wf-custom-scrollbar">
-                  @if (obtenerTareasDeDepto(d.nombre).length === 0) {
-                  <p style="margin: 4px 0 0; font-size: 10px; color: #94a3b8; font-style: italic;">
-                    No hay etapas definidas para este departamento en el diagrama.
-                  </p>
-                  } @else {
-                  @for (t of obtenerTareasDeDepto(d.nombre); track t.id || t.name || $index) {
-                  <div (click)="focusTask(t.id)" class="wf-ws-inner-task-row group">
-                    <div style="display: flex; flex-direction: column; gap: 2px;">
-                      <span style="font-size: 11px; font-weight: 900; color: #0f172a;"
-                        class="group-hover:text-slate-900 transition-colors">{{ t.name }}</span>
-                      <span style="font-size: 8px; font-weight: 800; color: #64748b; text-transform: uppercase;">ID: {{
-                        t.id }}</span>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                      <span class="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider"
-                        [style.background-color]="t.estado === 'BLOQUEADO' ? '#fff1f2' : t.estado === 'SLA_CRITICO' ? '#fff1f2' : t.estado === 'APROBADO' ? '#f0fdf4' : '#fffbeb'"
-                        [style.color]="t.estado === 'BLOQUEADO' ? '#e11d48' : t.estado === 'SLA_CRITICO' ? '#e11d48' : t.estado === 'APROBADO' ? '#15803d' : '#b45309'">
-                        {{ t.estado }}
-                      </span>
-                    </div>
-                  </div>
-                  }
-                  }
-                </div>
+              @if (expandedDeptId() === d.nombre) {
+              <div class="wf-ws-dept-expanded-content animate-slide-down">
+                @if (d.descripcion) {
+                <p class="text-[10px] text-slate-500 mb-3 font-medium leading-relaxed">{{ d.descripcion }}</p>
                 }
-              </div>
 
-              <!-- Solicitudes en Cola (Active Requests) (Collapsible) -->
-              <div class="mt-2.5 border-t border-slate-200 pt-2.5">
-                <button (click)="toggleDeptSolicitudesExpand(d.nombre)"
-                  style="display: flex; justify-content: space-between; align-items: center; width: 100%; border: none; background: none; padding: 4px 0; cursor: pointer;"
-                  class="hover:opacity-80 transition-opacity">
-                  <h4
-                    style="margin: 0; font-size: 9px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 4px;">
-                    <mat-icon fontSet="material-symbols-rounded" style="font-size: 12px; width: 12px; height: 12px; color: #0f172a;">inbox</mat-icon>
-                    Cola de Trabajo ({{ obtenerSolicitudesDeDepto(d.nombre).length }})
-                  </h4>
-                  <div style="display: flex; align-items: center; gap: 4px;">
-                    <span style="font-size: 9px; font-weight: 900; color: #0f172a;">{{
-                      expandedDeptsSolicitudes()[d.nombre] ? 'Contraer' : 'Expandir' }}</span>
-                    <mat-icon fontSet="material-symbols-rounded"
-                      style="font-size: 14px; width: 14px; height: 14px; color: #0f172a; transition: transform 0.2s;"
-                      [style.transform]="expandedDeptsSolicitudes()[d.nombre] ? 'rotate(180deg)' : 'rotate(0deg)'">expand_more</mat-icon>
-                  </div>
-                </button>
+                <!-- Action Toolbar -->
+                <div class="flex flex-wrap gap-2 mb-4 p-2 bg-slate-50 border border-slate-200">
+                  <button (click)="navigateToCrear(d.nombre)" class="wf-ws-mini-btn btn-primary">
+                    <mat-icon fontSet="material-symbols-rounded">add_circle</mat-icon> Solicitar
+                  </button>
+                  @if (authService.currentUser()?.rol === 'ADMINISTRADOR' || authService.currentUser()?.rol === 'REVISOR') {
+                  <button (click)="crearYColocarTarea(d.nombre)" class="wf-ws-mini-btn btn-outline">
+                    <mat-icon fontSet="material-symbols-rounded">add</mat-icon> Tarea BPMN
+                  </button>
+                  }
+                  <button (click)="highlightLane(d.nombre)" class="wf-ws-mini-btn btn-outline">
+                    <mat-icon fontSet="material-symbols-rounded">center_focus_strong</mat-icon> Enfocar
+                  </button>
+                  <button (click)="enviarSolicitudesAlDiagrama(d.nombre)" class="wf-ws-mini-btn btn-success">
+                    <mat-icon fontSet="material-symbols-rounded">publish</mat-icon> Importar
+                  </button>
+                </div>
 
-                @if (expandedDeptsSolicitudes()[d.nombre]) {
-                <div
-                  style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px; max-height: 150px; overflow-y: auto; padding-right: 4px;"
-                  class="wf-custom-scrollbar">
-                  @if (obtenerSolicitudesDeDepto(d.nombre).length === 0) {
-                  <p style="margin: 4px 0 0; font-size: 10px; color: #94a3b8; font-style: italic;">
-                    Sin solicitudes activas.
-                  </p>
-                  } @else {
-                  @for (s of obtenerSolicitudesDeDepto(d.nombre); track s.id || $index) {
-                  <div (click)="navigateToDetalle(s.id!)" class="wf-ws-inner-request-row group">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 4px;">
-                      <span style="font-size: 11px; font-weight: 900; color: #0f172a;"
-                        class="group-hover:text-slate-900 transition-colors line-clamp-1">{{ s.titulo }}</span>
-                      <span class="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider flex-shrink-0"
-                        [style.background-color]="s.estado === 'PENDIENTE' ? '#fffbeb' : s.estado === 'EN_REVISION' ? '#eff6ff' : s.estado === 'APROBADO' ? '#f0fdf4' : s.estado === 'RECHAZADO' ? '#fff1f2' : '#f1f5f9'"
-                        [style.color]="s.estado === 'PENDIENTE' ? '#b45309' : s.estado === 'EN_REVISION' ? '#1d4ed8' : s.estado === 'APROBADO' ? '#15803d' : s.estado === 'RECHAZADO' ? '#e11d48' : '#475569'">
-                        {{ s.estado }}
-                      </span>
+                <!-- BPMN Tasks & Requests Collapsibles -->
+                <div class="flex flex-col gap-2">
+                  <!-- Tasks -->
+                  <div class="border-t border-slate-100 pt-2">
+                    <div class="flex justify-between items-center mb-2 px-1">
+                      <span class="text-[8px] font-black uppercase text-slate-400 tracking-tighter">Etapas vinculadas ({{ obtenerTareasDeDepto(d.nombre).length }})</span>
                     </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2px;"
-                      class="text-[8px] font-bold text-slate-500">
-                      <span>{{ s.codigoSeguimiento }} · {{ s.usuarioCreador }}</span>
-                      <div style="display: flex; align-items: center; gap: 4px;">
-                        @if (isTicketAssigned(s.codigoSeguimiento!)) {
-                          <span style="color: #0f766e; font-weight: 900; background-color: #f0fdf4; padding: 1px 5px; display: inline-flex; align-items: center; gap: 2px;">
-                            <mat-icon fontSet="material-symbols-rounded" style="font-size: 8px; width: 8px; height: 8px; color: #0f766e;">link</mat-icon> En Etapa
-                          </span>
-                        } @else {
-                          <span style="color: #e11d48; font-weight: 900; background-color: #fff1f2; padding: 1px 5px; display: inline-flex; align-items: center; gap: 2px;">
-                            <mat-icon fontSet="material-symbols-rounded" style="font-size: 8px; width: 8px; height: 8px; color: #e11d48;">link_off</mat-icon> Sin Asignar
-                          </span>
-                        }
-                        <span style="color: #0f172a; font-weight: 900; margin-left: 2px; text-decoration: underline;">Ver Detalle →</span>
+                    <div class="max-h-[120px] overflow-y-auto pr-1 wf-custom-scrollbar">
+                      @for (t of obtenerTareasDeDepto(d.nombre); track t.id) {
+                      <div (click)="focusTask(t.id)" class="wf-ws-dept-row task-row">
+                        <span class="text-[10px] font-black truncate">{{ t.name }}</span>
+                        <span class="text-[8px] font-bold px-1.5 py-0.5" 
+                          [style.background-color]="t.estado === 'APROBADO' ? '#f0fdf4' : '#fffbeb'"
+                          [style.color]="t.estado === 'APROBADO' ? '#15803d' : '#b45309'">{{ t.estado }}</span>
                       </div>
+                      } @empty {
+                      <p class="text-[9px] text-slate-400 italic text-center py-2">Sin etapas en diagrama</p>
+                      }
                     </div>
                   </div>
-                  }
-                  }
-                </div>
-                }
-              </div>
 
-              <!-- Main Canvas Lane Focus action -->
-              <div
-                style="display: flex; justify-content: flex-end; margin-top: 12px; border-top: 1px solid #e2e8f0; padding-top: 8px; gap: 6px; align-items: center;">
-                <button (click)="enviarSolicitudesAlDiagrama(d.nombre)" class="wf-ws-dept-action-btn"
-                  style="display: flex; align-items: center; gap: 4px; font-size: 10px; padding: 5px 10px; border: 1.5px solid #0f172a; background-color: #f0fdf4; color: #0f766e; font-weight: bold; cursor: pointer; transition: all 100ms ease; box-shadow: 2px 2px 0 0 #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; text-transform: uppercase;">
-                  <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
-                    style="font-size: 14px; width: 14px; height: 14px;">publish</mat-icon>
-                  <span>Importar</span>
-                </button>
-                <button (click)="highlightLane(d.nombre)" class="wf-ws-dept-action-btn"
-                  style="display: flex; align-items: center; gap: 4px; font-size: 10px; padding: 5px 10px; border: 1.5px solid #0f172a; background-color: #ffffff; color: #0f172a; font-weight: bold; cursor: pointer; transition: all 100ms ease; box-shadow: 2px 2px 0 0 #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; text-transform: uppercase;">
-                  <mat-icon fontSet="material-symbols-rounded" aria-hidden="true"
-                    style="font-size: 14px; width: 14px; height: 14px;">center_focus_strong</mat-icon>
-                  <span>Enfocar</span>
-                </button>
+                  <!-- Requests -->
+                  <div class="border-t border-slate-100 pt-2">
+                    <button (click)="toggleDeptSolicitudesExpand(d.nombre)" class="w-full flex justify-between items-center mb-2 px-1 hover:bg-slate-50">
+                      <span class="text-[8px] font-black uppercase text-slate-400 tracking-tighter">Cola de trabajo ({{ obtenerSolicitudesDeDepto(d.nombre).length }})</span>
+                      <mat-icon fontSet="material-symbols-rounded" class="text-[12px] w-[12px] h-[12px]"
+                        [style.transform]="expandedDeptsSolicitudes()[d.nombre] ? 'rotate(180deg)' : 'rotate(0deg)'">expand_more</mat-icon>
+                    </button>
+                    
+                    @if (expandedDeptsSolicitudes()[d.nombre]) {
+                    <div class="max-h-[150px] overflow-y-auto pr-1 wf-custom-scrollbar">
+                      @for (s of obtenerSolicitudesDeDepto(d.nombre); track s.id) {
+                      <div (click)="navigateToDetalle(s.id!)" class="wf-ws-dept-row request-row">
+                        <div class="flex flex-col gap-0.5 overflow-hidden">
+                          <span class="text-[10px] font-black truncate">{{ s.titulo }}</span>
+                          <span class="text-[7px] font-bold text-slate-400">{{ s.codigoSeguimiento }}</span>
+                        </div>
+                        <span class="text-[8px] font-black" [style.color]="s.estado === 'RECHAZADO' ? '#e11d48' : '#1d4ed8'">{{ s.estado }}</span>
+                      </div>
+                      } @empty {
+                      <p class="text-[9px] text-slate-400 italic text-center py-2">Sin solicitudes activas</p>
+                      }
+                    </div>
+                    }
+                  </div>
+                </div>
               </div>
+              }
             </div>
             }
           </div>

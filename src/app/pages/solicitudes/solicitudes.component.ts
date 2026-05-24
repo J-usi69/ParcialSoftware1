@@ -1,7 +1,7 @@
 import { Component, computed, inject, OnInit, signal, effect } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
@@ -20,7 +20,6 @@ type EstadoSla = 'EN_TIEMPO' | 'POR_VENCER' | 'VENCIDO' | 'CERRADO';
   standalone: true,
   imports: [
     CommonModule,
-    RouterLink,
     FormsModule,
     MatIconModule,
     DatePipe

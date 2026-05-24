@@ -570,8 +570,31 @@
       </div>
 
       <!-- TipTap Editor -->
+      @if (id === 'nuevo' && showBlankOverlay()) {
+      <div class="blank-state-overlay animate-fade-in font-mono">
+        <div class="blank-state-content">
+          <mat-icon fontSet="material-symbols-rounded" class="blank-icon">description</mat-icon>
+          <h3>Comienza tu Documento</h3>
+          <p>Elige una plantilla de IA o empieza a escribir en el lienzo.</p>
+
+          <div class="template-grid">
+            @for (tmp of aiTemplates; track tmp.label) {
+              <button (click)="aplicarPlantilla(tmp)" class="template-card-btn">
+                <mat-icon fontSet="material-symbols-rounded">magic_button</mat-icon>
+                <span>{{ tmp.label }}</span>
+              </button>
+            }
+          </div>
+
+          <button (click)="saltarBlanco()" class="start-blank-btn">
+            Saltar y escribir en blanco
+          </button>
+        </div>
+      </div>
+      }
+
       <tiptap-editor [editor]="editor" [class.editor-readonly]="!estaBloqueadoPorMi()"
-        class="tiptap-container"></tiptap-editor>
+        class="tiptap-container" [class.blur-content]="id === 'nuevo' && showBlankOverlay()"></tiptap-editor>
 
       <!-- Document utilities / statistics bar -->
       <div class="sheet-footer-utilities font-mono">
@@ -582,10 +605,15 @@
             <span>Limpiar</span>
           </button>
           }
+          <button (click)="exportarPDF()" class="util-action-btn" title="Exportar como PDF" style="background-color: #fef2f2; color: #dc2626; border-color: #dc2626;">
+            <mat-icon fontSet="material-symbols-rounded">picture_as_pdf</mat-icon>
+            <span>PDF</span>
+          </button>
           <button (click)="descargarHtml()" class="util-action-btn" title="Descargar como HTML">
             <mat-icon fontSet="material-symbols-rounded">download</mat-icon>
             <span>HTML</span>
           </button>
+
           <button (click)="descargarTxt()" class="util-action-btn" title="Descargar como texto plano">
             <mat-icon fontSet="material-symbols-rounded">text_snippet</mat-icon>
             <span>TXT</span>

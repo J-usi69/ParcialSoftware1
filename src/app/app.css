@@ -842,25 +842,24 @@
 	animation: slideIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ── Global Neo-Brutalist Stark Input Styles ── */
-.wf-input, .wf-ws-input {
+.wf-input, .wf-ws-input, textarea.wf-input {
   background: #ffffff !important;
-  border: 2px solid #0f172a !important;
+  border: 3px solid #0f172a !important;
   color: #0f172a !important;
-  padding: 0.5rem 0.75rem !important;
-  font-size: 0.75rem !important;
+  padding: 0.85rem 1rem !important;
+  font-size: 0.95rem !important;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
   font-weight: 900 !important;
   outline: none !important;
   width: 100% !important;
-  box-shadow: 2px 2px 0 0 #0f172a !important;
+  box-shadow: 3px 3px 0 0 #0f172a !important;
   border-radius: 0px !important;
   transition: all 100ms ease !important;
 }
 
 .wf-input:focus, .wf-ws-input:focus {
   background-color: #f8fafc !important;
-  box-shadow: 3px 3px 0 0 #0f172a !important;
+  box-shadow: 4px 4px 0 0 #0f172a !important;
 }
 
 /* ── Estilos Optimizados para Móvil Vertical (Vertical Mobile Viewports) ── */

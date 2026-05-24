@@ -155,104 +155,110 @@
     </div>
   } @else {
     <!-- Main Results Catalog -->
-    <div class="border-2 border-slate-900 bg-white shadow-[4px_4px_0_0_#0f172a] overflow-hidden">
-      <!-- Desktop & Tablet Catalog View -->
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-900 text-white font-mono text-[10px] font-black uppercase tracking-wider border-b-2 border-slate-900">
-              <th class="p-3.5 border-r border-slate-800">Código</th>
-              <th class="p-3.5 border-r border-slate-800">Título / Descripción</th>
-              <th class="p-3.5 border-r border-slate-800 hidden md:table-cell">Departamento</th>
-              <th class="p-3.5 border-r border-slate-800 hidden sm:table-cell">Creador</th>
-              <th class="p-3.5 border-r border-slate-800">Estado</th>
-              <th class="p-3.5 border-r border-slate-800">Prioridad</th>
-              <th class="p-3.5 border-r border-slate-800 hidden md:table-cell">SLA</th>
-              <th class="p-3.5 text-center">Acciones</th>
+    <div class="wf-catalog-container">
+      <table class="wf-catalog-table">
+        <thead>
+          <tr class="font-mono text-[10px] font-black uppercase tracking-wider">
+            <th class="sticky-id-col">Código</th>
+            <th>Título / Descripción</th>
+            <th class="hidden md:table-cell">Ubicación</th>
+            <th class="hidden sm:table-cell">Responsables</th>
+            <th>Estado</th>
+            <th>Prioridad</th>
+            <th class="hidden md:table-cell">Vencimiento SLA</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="font-mono text-xs text-slate-900">
+          @if (solicitudes().length === 0) {
+            <tr>
+              <td colspan="8" class="p-20 text-center bg-slate-50">
+                <mat-icon class="text-slate-300 text-4xl h-12 w-12 mx-auto" fontSet="material-symbols-rounded">folder_open</mat-icon>
+                <p class="font-mono text-xs font-black text-slate-400 uppercase tracking-widest mt-6">
+                  [SISTEMA] NO SE ENCONTRARON REGISTROS OPERATIVOS
+                </p>
+              </td>
             </tr>
-          </thead>
-          <tbody class="divide-y-2 divide-slate-100 font-mono text-xs text-slate-900">
-            @if (solicitudes().length === 0) {
-              <tr>
-                <td colspan="8" class="p-12 text-center bg-slate-50">
-                  <mat-icon class="text-slate-400 text-3xl h-10 w-10 mx-auto" fontSet="material-symbols-rounded">find_in_page</mat-icon>
-                  <p class="font-mono text-xs font-bold text-slate-500 uppercase tracking-widest mt-4">
-                    [Sin Registros] No se encontraron solicitudes que coincidan con la búsqueda.
-                  </p>
+          } @else {
+            @for (item of solicitudes(); track item.id) {
+              <tr class="wf-catalog-row" (click)="verDetalle(item.id)">
+                <!-- Tracking code -->
+                <td class="sticky-id-col">
+                  <span class="font-black text-blue-700">#{{ item.codigoSeguimiento || item.id?.slice(0, 8) }}</span>
                 </td>
-              </tr>
-            } @else {
-              @for (item of solicitudes(); track item.id) {
-                <tr class="hover:bg-slate-50/80 transition-colors group">
-                  <!-- Tracking code -->
-                  <td class="p-3.5 border-r border-slate-100 font-black text-emerald-800 tracking-tight whitespace-nowrap">
-                    #{{ item.codigoSeguimiento || item.id?.slice(0, 8) }}
-                  </td>
-                  
-                  <!-- Title & Description -->
-                  <td class="p-3.5 border-r border-slate-100 max-w-xs md:max-w-md">
-                    <p class="font-black text-slate-900 truncate leading-snug">{{ item.titulo }}</p>
-                    <p class="text-[10px] text-slate-500 truncate mt-0.5 leading-snug">{{ item.descripcion || 'Sin descripción' }}</p>
-                    <span class="text-[8px] text-slate-400 uppercase tracking-wide block mt-1">
-                      Fecha: {{ item.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}
-                    </span>
-                  </td>
+                
+                <!-- Title & Description -->
+                <td class="max-w-md">
+                  <div class="flex flex-col">
+                    <span class="col-title-main">{{ item.titulo }}</span>
+                    <span class="col-desc-sub">{{ item.descripcion || 'Sin descripción técnica registrada.' }}</span>
+                    <span class="col-meta-tag">CREACIÓN: {{ item.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</span>
+                  </div>
+                </td>
  
-                  <!-- Department -->
-                  <td class="p-3.5 border-r border-slate-100 hidden md:table-cell uppercase font-bold text-[10px] text-slate-700 whitespace-nowrap">
-                    {{ item.departamentoActual || 'BPMN CENTRAL' }}
-                  </td>
+                <!-- Department / Location -->
+                <td class="hidden md:table-cell">
+                  <div class="flex flex-col gap-1">
+                    <span class="text-[10px] font-black text-slate-700 uppercase tracking-tight">{{ item.departamentoActual || 'BPMN CENTRAL' }}</span>
+                    <span class="text-[8px] font-bold text-slate-400 uppercase">[DEPARTAMENTO]</span>
+                  </div>
+                </td>
  
-                  <!-- Creator -->
-                  <td class="p-3.5 border-r border-slate-100 hidden sm:table-cell text-slate-600 whitespace-nowrap">
-                    {{ item.usuarioCreador || 'Sistema' }}
-                  </td>
+                <!-- Responsibles -->
+                <td class="hidden sm:table-cell">
+                  <div class="flex flex-col gap-1.5">
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] font-black text-slate-500 uppercase">DE:</span>
+                      <span class="text-[11px] font-black text-slate-600">{{ item.usuarioCreador || 'SISTEMA' }}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] font-black text-slate-500 uppercase">PARA:</span>
+                      <span class="text-[11px] font-black text-slate-900">{{ item.usuarioAsignado || 'PENDIENTE' }}</span>
+                    </div>
+                  </div>
+                </td>
  
-                  <!-- Status -->
-                  <td class="p-3.5 border-r border-slate-100 whitespace-nowrap">
-                    <span [class]="getEstadoBadgeClass(item.estado)">
-                      {{ item.estado }}
-                    </span>
-                  </td>
+                <!-- Status -->
+                <td>
+                  <span [class]="getEstadoBadgeClass(item.estado)" class="wf-badge-square">
+                    {{ item.estado }}
+                  </span>
+                </td>
  
-                  <!-- Priority -->
-                  <td class="p-3.5 border-r border-slate-100 whitespace-nowrap">
-                    <span [class]="getPrioridadBadgeClass(item.prioridad)">
-                      {{ item.prioridad }}
-                    </span>
-                  </td>
+                <!-- Priority -->
+                <td>
+                  <span [class]="getPrioridadBadgeClass(item.prioridad)" class="wf-badge-square">
+                    {{ item.prioridad }}
+                  </span>
+                </td>
  
-                  <!-- SLA status -->
-                  <td class="p-3.5 border-r border-slate-100 hidden md:table-cell whitespace-nowrap">
-                    <span [class]="getSlaBadgeClass(item.estadoSla)">
+                <!-- SLA status -->
+                <td class="hidden md:table-cell">
+                  <div class="flex flex-col gap-2">
+                    <span [class]="getSlaBadgeClass(item.estadoSla)" class="wf-badge-square w-fit">
                       {{ item.estadoSla || 'EN TIEMPO' }}
                     </span>
                     @if (item.minutosRestantesSla != null && item.estadoSla !== 'CERRADO') {
-                      <span class="text-[9px] text-slate-500 block mt-1 font-bold">
-                        @if (item.minutosRestantesSla < 0) {
-                          Excedido por {{ -item.minutosRestantesSla }}m
-                        } @else {
-                          Resta {{ item.minutosRestantesSla }}m
-                        }
-                      </span>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-black uppercase" [class.text-rose-600]="item.minutosRestantesSla < 0" [class.text-slate-500]="item.minutosRestantesSla >= 0">
+                          {{ item.minutosRestantesSla < 0 ? 'VENCIDO ' + (-item.minutosRestantesSla) + 'm' : 'RESTAN ' + item.minutosRestantesSla + 'm' }}
+                        </span>
+                      </div>
                     }
-                  </td>
+                  </div>
+                </td>
  
-                  <!-- Action button -->
-                  <td class="p-3.5 text-center whitespace-nowrap">
-                    <button
-                      (click)="verDetalle(item.id)"
-                      class="border-2 border-slate-900 bg-white hover:bg-slate-900 hover:text-white px-3 py-1.5 text-[10px] font-black uppercase text-slate-900 transition-all shadow-[2px_2px_0_0_#0f172a] active:translate-y-[2px] active:shadow-none"
-                    >
-                      [Ver Detalle]
-                    </button>
-                  </td>
-                </tr>
-              }
+                <!-- Action button -->
+                <td class="text-center" (click)="$event.stopPropagation()">
+                  <button (click)="verDetalle(item.id)" class="wf-action-btn-list">
+                    Ver Expediente
+                  </button>
+                </td>
+              </tr>
             }
-          </tbody>
-        </table>
-      </div>
+          }
+        </tbody>
+      </table>
     </div>
   }
 </div>

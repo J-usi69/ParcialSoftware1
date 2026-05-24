@@ -88,6 +88,7 @@ export class DocumentEditorComponent implements OnInit, OnDestroy {
   contenido = '';
   comentarioSnapshot = '';
   adquiridoLock = false;
+  showBlankOverlay = signal(false);
 
   // Toggle drawer and popover states
   showInfo = signal(false);
@@ -135,6 +136,41 @@ export class DocumentEditorComponent implements OnInit, OnDestroy {
     }
   });
 
+  // AI Templates
+  aiTemplates = [
+    { label: 'Acta de Reunión', prompt: 'Genera una plantilla de Acta de Reunión con secciones para: Fecha, Participantes, Temas Tratados y Acuerdos.' },
+    { label: 'Contrato de Servicios', prompt: 'Genera un borrador de Contrato de Prestación de Servicios Técnicos profesional.' },
+    { label: 'Informe de Avance', prompt: 'Genera una estructura de Informe de Avance de Proyecto para mi departamento.' },
+    { label: 'Solicitud de Presupuesto', prompt: 'Genera una carta formal solicitando aprobación de presupuesto extraordinario.' }
+  ];
+
+  aplicarPlantilla(template: any) {
+    this.askAi(template.prompt);
+    this.showAiCopilot.set(true);
+    this.showBlankOverlay.set(false);
+  }
+
+  saltarBlanco() {
+    this.showBlankOverlay.set(false);
+    this.contenido = '<h1>Nuevo Documento</h1><p>Escribe aquí...</p>';
+    this.editor.commands.setContent(this.contenido);
+  }
+
+  exportarPDF() {
+    const element = document.querySelector('.tiptap-container');
+    if (!element) return;
+
+    // Usamos el visor de impresión nativo del navegador para máxima fidelidad
+    // pero con un truco de CSS temporal para limpiar el UI del editor
+    const originalTitle = document.title;
+    const docName = this.documento()?.nombre || 'Documento';
+    document.title = docName;
+    
+    window.print();
+    
+    document.title = originalTitle;
+  }
+
   ngOnInit() {
     this.route.params.subscribe(params => {
       this.id = params['id'];
@@ -142,8 +178,8 @@ export class DocumentEditorComponent implements OnInit, OnDestroy {
         this.cargando.set(false);
         this.documento.set({
           id: 'nuevo',
-          nombre: 'Documento en Blanco (No guardado)',
-          descripcion: 'Crea el documento hablando con la IA.',
+          nombre: 'Nuevo Documento',
+          descripcion: 'Documento en blanco creado manualmente.',
           tipo: 'COLLABORATIVE',
           versionActual: 1,
           solicitudId: 'bpmn-central',
@@ -154,12 +190,11 @@ export class DocumentEditorComponent implements OnInit, OnDestroy {
           bloqueadoPor: this.authService.currentUser()?.username || 'Yo',
           versiones: []
         } as unknown as Documento);
-        this.contenido = '<h1>Nuevo Documento</h1><p>Escribe aquí o habla con el Asistente IA...</p>';
+        this.contenido = '<h1>Nuevo Documento</h1><p>Escribe aquí o usa el asistente IA...</p>';
         this.editor.commands.setContent(this.contenido, { emitUpdate: false });
-        this.recalcularPaginacion();
         this.adquiridoLock = true;
-        this.showAiCopilot.set(true); // Auto-open AI Copilot for new docs
-        this.cargarComentarios();
+        this.showBlankOverlay.set(true);
+        this.showAiCopilot.set(true);
       } else if (this.id) {
         this.cargarYBloquear();
         this.cargarComentarios();
@@ -297,7 +332,12 @@ export class DocumentEditorComponent implements OnInit, OnDestroy {
             // Cargar solicitudes físicas reales asociadas al estado de la etapa
             const estadoAsociado = this.mapearSolicitudIdAEstado(doc.solicitudId);
             if (estadoAsociado) {
-              this.workflowApi.listarTodas().subscribe({
+              const miUser = this.authService.currentUser();
+              const req$ = (miUser?.rol === 'SOLICITANTE') 
+                ? this.workflowApi.listarPorUsuario(miUser.username)
+                : this.workflowApi.listarTodas();
+
+              req$.subscribe({
                 next: (res) => {
                   const todas = res.datos ?? [];
                   const enEtapa = todas.filter(t => t.estado === estadoAsociado);
@@ -709,14 +749,19 @@ h1,h2,h3{font-weight:900}blockquote{border-left:4px solid #0f172a;margin:1rem 0;
     const finalPrompt = prompt || this.voiceService.transcript();
     if (!finalPrompt.trim()) return;
 
-    // 1. Agregar el mensaje del usuario al chat de inmediato
+    // 1. Obtener contexto de selección actual
+    const selection = this.editor.state.selection;
+    const hasSelection = !selection.empty;
+    const selectedText = hasSelection ? this.editor.state.doc.textBetween(selection.from, selection.to, ' ') : '';
+
+    // 2. Agregar el mensaje del usuario al chat de inmediato
     this.aiMessages.update(msgs => [...msgs, { sender: 'user', text: finalPrompt, timestamp: new Date() }]);
 
-    // 2. Colocar al copiloto en estado "Pensando..."
+    // 3. Colocar al copiloto en estado "Pensando..."
     this.loadingAi.set(true);
     this.aiMessages.update(msgs => [...msgs, { sender: 'assistant', text: 'Analizando el documento y procesando tu solicitud...', timestamp: new Date(), loading: true }]);
 
-    // 3. Formular prompt enriquecido con contexto total del documento y del workflow
+    // 4. Formular prompt enriquecido con contexto total del documento y del workflow
     const docName = this.documento()?.nombre || 'Nuevo Documento';
     const docText = this.stripHtml(this.contenido || '').trim();
     const docWorkflowStage = this.nombreEtapaBpmn();
@@ -729,25 +774,35 @@ Documento: "${docName}"
 Descripción: "${docDesc}"
 Etapa de Workflow asociada: "${docWorkflowStage}"
 ID de Solicitud Física: "${this.documento()?.solicitudId || 'BPMN CENTRAL'}"
+Usuario: "${this.authService.currentUser()?.nombreCompleto || this.authService.currentUser()?.username}"
 
 [CONTENIDO ACTUAL DEL LIENZO]
 """
 ${docText || '(El lienzo está vacío)'}
 """
 
+${hasSelection ? `[TEXTO SELECCIONADO POR EL USUARIO]\n"""\n${selectedText}\n"""\n` : ''}
+
 [PETICIÓN DE ACCIÓN PARA EL COPILOTO DE IA]
 "${finalPrompt}"
 
-Instrucción importante para el backend: Responde en formato de marcado HTML limpio o en texto plano estructurado que pueda insertarse directamente en el editor.
+[INSTRUCCIONES DE RESPUESTA]
+1. Si se solicita crear o insertar contenido, responde con el texto formateado en Markdown (usando tablas de pipes |, negritas **, encabezados #).
+2. Si el usuario pide REEMPLAZAR, MEJORAR, CORREGIR o REESCRIBIR, devuelve el CONTENIDO COMPLETO del documento (o de la selección) ya modificado. NO utilices puntos suspensivos (...) ni marcas de omisión como "---" o "////" para indicar partes sin cambios; el usuario espera el texto final listo para usar.
+3. Si hay texto seleccionado, prioriza actuar sobre esa selección.
+4. Envuelve el contenido que debe ir al documento dentro de etiquetas <CONTENT>...</CONTENT> si incluyes explicaciones adicionales.
+5. Incluye una marca especial "PROCESADO_POR_IA" al final de tu respuesta técnica.
+6. Mantén un tono profesional y técnico, alineado con procesos de workflow departamental.
+7. Si es una plantilla, asegúrate de que sea completa y lista para ser editada.
 `;
 
-    // 4. Armar el request API oficial compatible con ChatIARequest
+    // 5. Armar el request API oficial compatible con ChatIARequest
     const request: ChatIARequest = {
       mensaje: contextualPrompt,
       usuarioId: this.authService.currentUser()?.username || 'user-doc-editor'
     };
 
-    // 5. Invocar al servicio del backend
+    // 6. Invocar al servicio del backend
     this.aiService.enviarMensajeUsuario(request).subscribe({
       next: (response) => {
         this.loadingAi.set(false);
@@ -759,10 +814,21 @@ Instrucción importante para el backend: Responde en formato de marcado HTML lim
         // Agregar la respuesta final al chat
         this.aiMessages.update(msgs => [...msgs, { sender: 'assistant', text: aiResponse, timestamp: new Date() }]);
 
-        // Auto-insertar en el editor de forma inteligente si la petición parece requerir inserción inmediata
+        // Auto-insertar o Reemplazar en el editor de forma inteligente
         const lowPrompt = finalPrompt.toLowerCase();
-        if (lowPrompt.includes('inserta') || lowPrompt.includes('tabla') || lowPrompt.includes('crea') || lowPrompt.includes('escribe')) {
-          this.insertHtmlAtCursor(aiResponse);
+        const keywordsInsert = ['inserta', 'tabla', 'crea', 'escribe', 'añade', 'agrega', 'genera'];
+        const keywordsReplace = ['reemplaza', 'reescribe', 'mejora', 'corrige', 'actualiza', 'reformula'];
+
+        const cleanContent = this.extractContent(aiResponse);
+
+        if (keywordsReplace.some(k => lowPrompt.includes(k))) {
+          if (hasSelection) {
+            this.insertHtmlAtCursor(cleanContent); // insertHtmlAtCursor replaces selection by default in Tiptap
+          } else {
+            this.replaceDocumentWithHtml(cleanContent);
+          }
+        } else if (keywordsInsert.some(k => lowPrompt.includes(k)) || lowPrompt.length < 20) {
+          this.insertHtmlAtCursor(cleanContent);
         }
       },
       error: (err) => {
@@ -778,43 +844,23 @@ Instrucción importante para el backend: Responde en formato de marcado HTML lim
 
           if (lowPrompt.includes('tabla')) {
             simulatedResponse = `
-              <p>Aquí tienes la tabla estructurada a partir del contexto del documento:</p>
-              <table style="width:100%; border-collapse: collapse; margin: 12px 0;">
-                <thead>
-                  <tr style="background-color: #f1f5f9;">
-                    <th style="border: 2px solid #0f172a; padding: 8px; font-family: monospace; font-weight: 900;">Módulo / Tarea</th>
-                    <th style="border: 2px solid #0f172a; padding: 8px; font-family: monospace; font-weight: 900;">Estado</th>
-                    <th style="border: 2px solid #0f172a; padding: 8px; font-family: monospace; font-weight: 900;">Responsable</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td style="border: 2px solid #0f172a; padding: 8px;">Diseño del Proceso</td>
-                    <td style="border: 2px solid #0f172a; padding: 8px;"><span style="color: #22c55e; font-weight: bold;">Completado</span></td>
-                    <td style="border: 2px solid #0f172a; padding: 8px;">Soporte TI</td>
-                  </tr>
-                  <tr>
-                    <td style="border: 2px solid #0f172a; padding: 8px;">Aprobación de Contratos</td>
-                    <td style="border: 2px solid #0f172a; padding: 8px;"><span style="color: #eab308; font-weight: bold;">Pendiente</span></td>
-                    <td style="border: 2px solid #0f172a; padding: 8px;">Asesoría Legal</td>
-                  </tr>
-                  <tr>
-                    <td style="border: 2px solid #0f172a; padding: 8px;">Auditoría Operativa</td>
-                    <td style="border: 2px solid #0f172a; padding: 8px;"><span style="color: #ef4444; font-weight: bold;">Rechazado</span></td>
-                    <td style="border: 2px solid #0f172a; padding: 8px;">Control Interno</td>
-                  </tr>
-                </tbody>
-              </table>
-              <p><em>Puedes hacer clic en los botones del mensaje para insertarla o sobrescribir el documento.</em></p>
+              <CONTENT>
+              | Módulo / Tarea | Estado | Responsable |
+              |:---|:---|:---|
+              | Diseño del Proceso | COMPLETADO | Soporte TI |
+              | Aprobación de Contratos | PENDIENTE | Asesoría Legal |
+              | Auditoría Operativa | RECHAZADO | Control Interno |
+              </CONTENT>
+              <p>Aquí tienes la tabla estructurada a partir del contexto del documento. Puedes usar los botones inferiores para insertarla.</p>
             `;
           } else if (lowPrompt.includes('resumen') || lowPrompt.includes('resumir')) {
             simulatedResponse = `
-              <h3>Resumen Ejecutivo Inteligente</h3>
-              <p><strong>Documento:</strong> ${docName}<br>
-              <strong>Etapa de Workflow:</strong> ${docWorkflowStage}</p>
-              <blockquote style="border-left: 4px solid #7c3aed; padding-left: 12px; margin: 12px 0; color: #4b5563;">
-                El presente documento tiene como finalidad consolidar los criterios técnicos y administrativos de la etapa <em>"${docWorkflowStage}"</em>. Se destaca la necesidad de validación inmediata por parte de los supervisores antes de publicar el borrador final.
-              </blockquote>
+              <CONTENT>
+              ### Resumen Ejecutivo Inteligente
+              **Documento:** ${docName}  
+              **Etapa de Workflow:** ${docWorkflowStage}
+              > El presente documento tiene como finalidad consolidar los criterios técnicos y administrativos de la etapa "${docWorkflowStage}". Se destaca la necesidad de validación inmediata por parte de los supervisores antes de publicar el borrador final.
+              </CONTENT>
             `;
           } else if (lowPrompt.includes('grafico') || lowPrompt.includes('diagrama') || lowPrompt.includes('flujo')) {
             simulatedResponse = `
@@ -832,14 +878,14 @@ Instrucción importante para el backend: Responde en formato de marcado HTML lim
                   Aprobación y Firma Digital (Finalizado)
                 </div>
               </div>
-              <p><em>Diagrama CSS autogenerado representando el flujo de la tarea <strong>${docWorkflowStage}</strong> de forma simple y robusta.</em></p>
+              <p>PROCESADO_POR_IA</p>
             `;
           } else if (lowPrompt.includes('corregir') || lowPrompt.includes('mejorar') || lowPrompt.includes('ortografia')) {
             simulatedResponse = `
-              <p>He revisado la ortografía y redacción. Aquí tienes la propuesta mejorada con estilo premium y tono profesional:</p>
-              <blockquote style="border-left: 4px solid #0d9488; padding-left: 12px; margin: 12px 0; color: #4b5563;">
-                Con respecto a la solicitud física <strong>${this.documento()?.solicitudId || 'BPMN-1'}</strong> en la fase de <strong>"${docWorkflowStage}"</strong>, certificamos que el expediente cumple a cabalidad con todos los requerimientos y normativas vigentes del departamento.
-              </blockquote>
+              <CONTENT>
+              Con respecto a la solicitud física **${this.documento()?.solicitudId || 'BPMN-1'}** en la fase de **"${docWorkflowStage}"**, certificamos que el expediente cumple a cabalidad con todos los requerimientos y normativas vigentes del departamento.
+              </CONTENT>
+              <p>He mejorado la redacción y corregido la ortografía manteniendo el tono profesional.</p>
             `;
           } else {
             simulatedResponse = `
@@ -851,12 +897,31 @@ Instrucción importante para el backend: Responde en formato de marcado HTML lim
           this.aiMessages.update(msgs => [...msgs, { sender: 'assistant', text: simulatedResponse, timestamp: new Date() }]);
 
           // Auto-insert if requested
+          const cleanContent = this.extractContent(simulatedResponse);
           if (lowPrompt.includes('inserta') || lowPrompt.includes('tabla') || lowPrompt.includes('crea') || lowPrompt.includes('escribe')) {
-            this.insertHtmlAtCursor(simulatedResponse);
+            this.insertHtmlAtCursor(cleanContent);
+          } else if (lowPrompt.includes('reemplaza') || lowPrompt.includes('mejora')) {
+            this.replaceDocumentWithHtml(cleanContent);
           }
         }, 1200);
       }
     });
+  }
+
+  /**
+   * Extrae el contenido relevante de la respuesta de la IA, eliminando etiquetas y marcas.
+   */
+  private extractContent(text: string): string {
+    if (!text) return '';
+    
+    // Si la IA envolvió el contenido en etiquetas <CONTENT>, lo extraemos
+    const match = text.match(/<CONTENT>([\s\S]*?)<\/CONTENT>/i);
+    let content = match ? match[1] : text;
+    
+    // Limpiamos la marca PROCESADO_POR_IA
+    content = content.replace(/PROCESADO_POR_IA/g, '').trim();
+    
+    return content;
   }
 
   /**
@@ -866,6 +931,9 @@ Instrucción importante para el backend: Responde en formato de marcado HTML lim
   convertirMarkdownAHtml(text: string): string {
     if (!text) return '';
     let html = text.trim();
+
+    // Remove AI Marker before processing
+    html = html.replace(/PROCESADO_POR_IA/g, '').trim();
 
     // 1. Detectar y convertir tablas Markdown de tipo: | Tarea | Estado |
     const lines = html.split('\n');
@@ -888,23 +956,27 @@ Instrucción importante para el backend: Responde en formato de marcado HTML lim
 
         if (!inTable) {
           inTable = true;
-          tableHtml = '<table style="width: 100%; border-collapse: collapse; margin: 16px 0; border: 2px solid #0f172a; box-shadow: 4px 4px 0 0 #0f172a;"><thead><tr style="background-color: #f1f5f9; border-bottom: 2px solid #0f172a;">';
+          tableHtml = '<table style="width: 100%; border-collapse: collapse; margin: 24px 0; border: 3px solid #0f172a; box-shadow: 6px 6px 0 0 #0f172a;"><thead><tr style="background-color: #f1f5f9; border-bottom: 3px solid #0f172a;">';
           cells.forEach(cell => {
-            tableHtml += `<th style="border: 2px solid #0f172a; padding: 10px; text-align: left; font-weight: 900; font-family: monospace; font-size: 11px;">${cell}</th>`;
+            tableHtml += `<th style="border: 2px solid #0f172a; padding: 12px; text-align: left; font-weight: 900; font-family: monospace; font-size: 12px; text-transform: uppercase;">${cell}</th>`;
           });
           tableHtml += '</tr></thead><tbody>';
         } else {
-          tableHtml += '<tr style="border-bottom: 1px solid #e2e8f0;">';
+          tableHtml += '<tr style="border-bottom: 2px solid #0f172a;">';
           cells.forEach(cell => {
-            let cellStyle = 'border: 2px solid #0f172a; padding: 10px; font-size: 11px;';
+            let cellStyle = 'border: 2px solid #0f172a; padding: 12px; font-size: 12px;';
             let cellContent = cell;
-            if (cell.toLowerCase().includes('completado') || cell.toLowerCase().includes('aprobado') || cell.toLowerCase().includes('exito')) {
-              cellContent = `<span style="color: #16a34a; font-weight: 900;">${cell}</span>`;
-            } else if (cell.toLowerCase().includes('pendiente') || cell.toLowerCase().includes('revision') || cell.toLowerCase().includes('proceso')) {
-              cellContent = `<span style="color: #d97706; font-weight: 900;">${cell}</span>`;
-            } else if (cell.toLowerCase().includes('rechazado') || cell.toLowerCase().includes('critico') || cell.toLowerCase().includes('error')) {
-              cellContent = `<span style="color: #dc2626; font-weight: 900;">${cell}</span>`;
+            
+            // Highlight status keywords
+            const lowerCell = cell.toLowerCase();
+            if (lowerCell.includes('completado') || lowerCell.includes('aprobado') || lowerCell.includes('éxito')) {
+              cellContent = `<span style="background: #dcfce7; color: #16a34a; font-weight: 900; padding: 2px 4px; border: 1px solid #16a34a;">${cell}</span>`;
+            } else if (lowerCell.includes('pendiente') || lowerCell.includes('revisión') || lowerCell.includes('proceso')) {
+              cellContent = `<span style="background: #fef9c3; color: #ca8a04; font-weight: 900; padding: 2px 4px; border: 1px solid #ca8a04;">${cell}</span>`;
+            } else if (lowerCell.includes('rechazado') || lowerCell.includes('crítico') || lowerCell.includes('error') || lowerCell.includes('vencido')) {
+              cellContent = `<span style="background: #fef2f2; color: #dc2626; font-weight: 900; padding: 2px 4px; border: 1px solid #dc2626;">${cell}</span>`;
             }
+            
             tableHtml += `<td style="${cellStyle}">${cellContent}</td>`;
           });
           tableHtml += '</tr>';
@@ -929,23 +1001,26 @@ Instrucción importante para el backend: Responde en formato de marcado HTML lim
     // 2. Bold text **texto** -> <strong>texto</strong>
     html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 
-    // 3. Negritas con un solo asterisco *texto* -> <em>texto</em>
+    // 3. Italic text *texto* -> <em>texto</em>
     html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
 
     // 4. Listas desordenadas - item o * item -> <ul><li>item</li></ul>
     html = html.replace(/^\s*[-*]\s+(.*?)$/gm, '<li>$1</li>');
-    html = html.replace(/(<li>.*?<\/li>)+/gs, '<ul>$&</ul>');
+    // Wrap consecutive li items in ul
+    html = html.replace(/(?:<li>.*?<\/li>\s*)+/gs, (match) => `<ul style="margin-bottom: 1.25rem; padding-left: 1.5rem;">${match}</ul>`);
 
     // 5. Encabezados Markdown #, ##, ###
-    html = html.replace(/^\s*###\s+(.*?)$/gm, '<h3>$1</h3>');
-    html = html.replace(/^\s*##\s+(.*?)$/gm, '<h2>$1</h2>');
-    html = html.replace(/^\s*#\s+(.*?)$/gm, '<h1>$1</h1>');
+    html = html.replace(/^\s*###\s+(.*?)$/gm, '<h3 style="font-weight: 800; font-size: 1.1rem; border-left: 4px solid #0f172a; padding-left: 8px; margin-top: 1.5rem;">$1</h3>');
+    html = html.replace(/^\s*##\s+(.*?)$/gm, '<h2 style="font-weight: 900; font-size: 1.35rem; border-bottom: 2px solid #cbd5e1; padding-bottom: 4px; margin-top: 1.75rem;">$1</h2>');
+    html = html.replace(/^\s*#\s+(.*?)$/gm, '<h1 style="font-weight: 900; font-size: 1.75rem; border-bottom: 4px solid #0f172a; padding-bottom: 8px; margin-top: 2rem;">$1</h1>');
 
     // 6. Blockquotes > texto
-    html = html.replace(/^\s*>\s+(.*?)$/gm, '<blockquote style="border-left: 4px solid #7c3aed; padding-left: 12px; margin: 12px 0; color: #4b5563;">$1</blockquote>');
+    html = html.replace(/^\s*>\s+(.*?)$/gm, '<blockquote style="border-left: 6px solid #0f172a; background: #f1f5f9; padding: 12px 16px; margin: 16px 0; font-style: italic; color: #334155; box-shadow: 4px 4px 0 0 #0f172a;">$1</blockquote>');
 
-    // 7. Saltos de línea simples o dobles
-    html = html.replace(/\n\n/g, '</p><p>');
+    // 7. Saltos de línea
+    // Double newlines to paragraphs
+    html = html.split(/\n\n+/).map(p => p.trim() ? `<p style="margin-bottom: 1.25rem;">${p}</p>` : '').join('');
+    // Single newlines to breaks (if not already inside a tag)
     html = html.replace(/\n/g, '<br>');
 
     return html;

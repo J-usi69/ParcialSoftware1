@@ -104,14 +104,22 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
   creatingDept = signal(false);
   newDeptNombre = signal('');
   newDeptDesc = signal('');
-  expandedDepts = signal<Record<string, boolean>>({});
+  deptSearchQuery = signal('');
+  
+  filteredDepartamentos = computed(() => {
+    const query = this.deptSearchQuery().toLowerCase().trim();
+    if (!query) return this.departamentos();
+    return this.departamentos().filter(d => 
+      d.nombre.toLowerCase().includes(query) || 
+      d.descripcion?.toLowerCase().includes(query)
+    );
+  });
+
+  expandedDeptId = signal<string | null>(null);
   expandedDeptsSolicitudes = signal<Record<string, boolean>>({});
 
   toggleDeptExpand(deptName: string) {
-    this.expandedDepts.update(prev => ({
-      ...prev,
-      [deptName]: !prev[deptName]
-    }));
+    this.expandedDeptId.update(current => current === deptName ? null : deptName);
   }
 
   toggleDeptSolicitudesExpand(deptName: string) {
@@ -607,7 +615,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         // Auto-expand and focus the corresponding department card in the sidebar
         const assignedDepto = businessObject?.$attrs?.['wf:departamento'];
         if (assignedDepto) {
-          this.expandedDepts.update(prev => ({ ...prev, [assignedDepto]: true }));
+          this.expandedDeptId.set(assignedDepto);
         }
       });
 
@@ -1048,17 +1056,23 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         const card = document.createElement('div');
         card.className = `bpmn-overlay-metrics estado-${classEstado}${hasTraffic ? ' has-traffic' : ''}`;
 
+        // Neo-Brutalist Expandable Overlay
         card.innerHTML = `
-          <div class="om-row om-main">
-            <span class="om-count">${metrics.total}</span>
-            <span class="om-label">solicitud${metrics.total !== 1 ? 'es' : ''}</span>
+          <div class="om-header">
+            <div class="om-row om-main">
+              <span class="om-count">${metrics.total}</span>
+              <span class="om-label">${metrics.total === 1 ? 'Solicitud' : 'Solicitudes'}</span>
+            </div>
+            ${hasTraffic ? '<span class="om-expand-hint">VER +</span>' : ''}
           </div>
-          ${metrics.slaCritico > 0 ? `<div class="om-row om-danger"><span class="om-icon">⚠</span>${metrics.slaCritico} SLA crítico</div>` : ''}
-          ${metrics.urgentes > 0 ? `<div class="om-row om-warn"><span class="om-icon">🔴</span>${metrics.urgentes} urgente${metrics.urgentes !== 1 ? 's' : ''}</div>` : ''}
-          ${hasTraffic ? `<div class="om-row om-time"><span class="om-icon">⏱</span>~${metrics.promedioLabel}</div>` : ''}
+          <div class="om-details">
+            ${metrics.slaCritico > 0 ? `<div class="om-row om-danger"><span class="om-icon">SLA:</span>${metrics.slaCritico} CRÍTICO</div>` : ''}
+            ${metrics.urgentes > 0 ? `<div class="om-row om-warn"><span class="om-icon">PRIO:</span>${metrics.urgentes} URGENTE${metrics.urgentes !== 1 ? 'S' : ''}</div>` : ''}
+            ${hasTraffic ? `<div class="om-row om-time"><span class="om-icon">TIEMPO:</span>~${metrics.promedioLabel}</div>` : ''}
+          </div>
         `;
 
-        overlays.add(elementId, { position: { top: -14, left: 0 }, html: card });
+        overlays.add(elementId, { position: { top: -20, left: 0 }, html: card });
       }
 
       this.nodeMetricsMap.set(metricsMap);

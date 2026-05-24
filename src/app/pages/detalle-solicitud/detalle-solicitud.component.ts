@@ -6,7 +6,7 @@ import { SolicitudResponse } from '../../api/model/solicitudResponse';
 import { CambiarEstadoRequest } from '../../api/model/cambiarEstadoRequest';
 import { AsignarUsuarioRequest } from '../../api/model/asignarUsuarioRequest';
 import { ReasignarDepartamentoRequest } from '../../api/model/reasignarDepartamentoRequest';
-import { DatePipe, NgClass } from '@angular/common';
+import { DatePipe, NgClass, UpperCasePipe } from '@angular/common';
 import { AuthService } from '../../auth/auth.service';
 import { MatIconModule } from '@angular/material/icon';
 import {
@@ -31,8 +31,9 @@ interface EventoHistorialView {
 @Component({
   selector: 'app-detalle-solicitud',
   standalone: true,
-  imports: [RouterLink, DatePipe, NgClass, ReactiveFormsModule, MatIconModule],
-  templateUrl: './detalle-solicitud.component.html'
+  imports: [RouterLink, DatePipe, NgClass, UpperCasePipe, ReactiveFormsModule, MatIconModule],
+  templateUrl: './detalle-solicitud.component.html',
+  styleUrl: './detalle-solicitud.component.css'
 })
 export class DetalleSolicitudComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
@@ -99,6 +100,11 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
   });
 
   isSubmitting = false;
+  showAiInsights = signal(false);
+
+  toggleAiCopilot() {
+    this.showAiInsights.update(v => !v);
+  }
 
   ngOnInit() {
     this.cargarCatalogoDepartamentos();

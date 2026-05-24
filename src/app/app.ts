@@ -34,12 +34,11 @@ export class App implements OnDestroy {
   private static readonly PRIMARY_ITEMS: SidebarRoute[] = [
     { label: 'Inicio', route: '/', icon: 'space_dashboard' },
     { label: 'Solicitudes', route: '/solicitudes', icon: 'inbox' },
-    { label: 'Nueva', route: '/crear', icon: 'assignment_add', roles: ['SOLICITANTE', 'ADMINISTRADOR'] },
+    { label: 'Informes', route: '/informes', icon: 'analytics' },
     { label: 'DMS', route: '/documentos', icon: 'description' },
   ];
 
   private static readonly TOOLS_ITEMS: SidebarRoute[] = [
-    { label: 'Informes', route: '/informes', icon: 'analytics' },
     { label: 'Asistente IA', route: '/asistente', icon: 'smart_toy' },
     { label: 'Mapa de flujo', route: '/mapa-avanzado', icon: 'alt_route' },
     { label: 'Modo Técnico', route: '/bpmn-workspace', icon: 'hub' },
