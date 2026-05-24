@@ -33,8 +33,9 @@ export class ChatWidgetComponent implements OnDestroy {
       const user = this.authService.currentUser();
       return { open, tick, user };
     },
-    stream: ({params}) => {
-      if (!params.open || !params.user) return of({} as any);
+    stream: (loader: any) => {
+      const request = loader.request;
+      if (!request || !request.open || !request.user) return of({} as Record<string, SolicitudResponse[]>);
       return this.workflowSupportService.obtenerDiagramaCalles();
     }
   });
@@ -46,13 +47,14 @@ export class ChatWidgetComponent implements OnDestroy {
       const user = this.authService.currentUser();
       return { open, tick, user };
     },
-    stream: ({params}) => {
-      if (!params.open || !params.user) return of(null as any);
+    stream: (loader: any) => {
+      const request = loader.request;
+      if (!request || !request.open || !request.user) return of(null as any);
       return this.workflowSupportService.obtenerResumenPresencia();
     }
   });
 
-  callesData = computed(() => this.callesResource.value() || {});
+  callesData = computed(() => this.callesResource.value() || ({} as Record<string, SolicitudResponse[]>));
   presencia = computed(() => this.presenciaResource.value() || null);
 
   constructor() {

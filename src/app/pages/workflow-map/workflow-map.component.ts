@@ -17,6 +17,7 @@ import { SolicitudResponse } from '../../api/model/solicitudResponse';
 import { AuthService } from '../../auth/auth.service';
 import {
   PresenciaResumen,
+  PresenciaUsuario,
   ReasignacionRecomendacion,
   WorkflowSupportService
 } from '../../workflow/workflow-support.service';
@@ -936,12 +937,13 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   colaPendienteResumen(): Array<{ departamento: string; cantidad: number }> {
-    if (!this.recomendacionSeleccionada?.colaPendiente) {
+    const cola = this.recomendacionSeleccionada?.colaPendiente;
+    if (!cola) {
       return [];
     }
 
-    return Object.entries(this.recomendacionSeleccionada.colaPendiente)
-      .map(([departamento, cantidad]) => ({ departamento, cantidad }))
+    return Object.entries(cola)
+      .map(([departamento, cantidad]) => ({ departamento, cantidad: cantidad as number }))
       .sort((a, b) => a.cantidad - b.cantidad || a.departamento.localeCompare(b.departamento));
   }
 
@@ -1230,7 +1232,7 @@ export class WorkflowMapComponent implements OnInit, AfterViewInit, OnDestroy {
     const usuarios = this.presenciaResumen?.usuariosOnline ?? [];
     const deptoNormalizado = this.normalizarTexto(departamento);
 
-    return usuarios.filter((u) => this.normalizarTexto(u.departamento) === deptoNormalizado).length;
+    return usuarios.filter((u: PresenciaUsuario) => this.normalizarTexto(u.depto) === deptoNormalizado).length;
   }
 
   private normalizarTexto(valor: string | undefined | null): string {

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { SolicitudResponse } from '../../api/model/solicitudResponse';
-import { PresenciaResumen } from '../../workflow/workflow-support.service';
+import { PresenciaResumen, PresenciaUsuario } from '../../workflow/workflow-support.service';
 import {
   AiInsight,
   InsightSeverity,
@@ -103,7 +103,7 @@ export class AiCopilotService {
   ): LaneStats[] {
     return Object.entries(callesData).map(([dept, solicitudes]) => {
       const colaboradores = (presencia?.usuariosOnline ?? [])
-        .filter(u => this.normalize(u.departamento) === this.normalize(dept)).length;
+        .filter((u: PresenciaUsuario) => this.normalize(u.depto) === this.normalize(dept)).length;
 
       return {
         departamento: dept,

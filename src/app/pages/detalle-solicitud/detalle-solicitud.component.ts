@@ -6,7 +6,7 @@ import { SolicitudResponse } from '../../api/model/solicitudResponse';
 import { CambiarEstadoRequest } from '../../api/model/cambiarEstadoRequest';
 import { AsignarUsuarioRequest } from '../../api/model/asignarUsuarioRequest';
 import { ReasignarDepartamentoRequest } from '../../api/model/reasignarDepartamentoRequest';
-import { DatePipe, NgClass, UpperCasePipe } from '@angular/common';
+import { DatePipe, NgClass, UpperCasePipe, DecimalPipe } from '@angular/common';
 import { AuthService } from '../../auth/auth.service';
 import { MatIconModule } from '@angular/material/icon';
 import {
@@ -15,9 +15,10 @@ import {
   PresenciaUsuario
 } from '../../workflow/workflow-support.service';
 import { AdminUser, AdminUsersService } from '../../admin/admin-users.service';
-import { FormFieldDefinition } from '../bpmn-workspace/bpmn-workspace.models';
+import { FormFieldDefinition, DrillDownTab } from '../bpmn-workspace/bpmn-workspace.models';
 import { VoiceRecognitionService } from '../../shared/services/voice-recognition.service';
 import { AsistenteIAService } from '../../api/api/asistenteIA.service';
+import { PrediccionIA } from '../../workflow/workflow-support.service';
 
 interface ResumenReasignacion {
   desde: string;
@@ -34,7 +35,7 @@ interface EventoHistorialView {
 @Component({
   selector: 'app-detalle-solicitud',
   standalone: true,
-  imports: [RouterLink, DatePipe, NgClass, ReactiveFormsModule, MatIconModule],
+  imports: [RouterLink, DatePipe, NgClass, DecimalPipe, ReactiveFormsModule, MatIconModule],
   templateUrl: './detalle-solicitud.component.html',
   styleUrl: './detalle-solicitud.component.css'
 })
@@ -52,6 +53,10 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
   cargando = signal(true);
   errorCarga = signal<string | null>(null);
   isAiFilling = signal(false);
+  
+  // Predictive Engine State
+  prediccionIA = signal<PrediccionIA | null>(null);
+  loadingPredictivo = signal(false);
 
   /** Collaborative Presence: Global Signal */
   presenciaResumen = this.workflowSupportService.presenciaResumen;
@@ -179,6 +184,11 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
   }
 
   private async extraerCamposDeXml(xml: string, tareaId: string) {
+    if (!xml || !tareaId) {
+      this.formFields.set([]);
+      return;
+    }
+
     try {
       const [{ default: BpmnModdle }] = await Promise.all([
         import('bpmn-moddle')
@@ -186,18 +196,78 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
       const moddle = new BpmnModdle({
         wf: 'http://workflow.com/schema'
       });
+      
       const { rootElement } = await moddle.fromXML(xml);
-      const process = rootElement.rootElements.find((e: any) => e.$type === 'bpmn:Process');
-      if (process && process.flowElements) {
-        const task = process.flowElements.find((e: any) => e.id === tareaId);
-        if (task && task.$attrs && task.$attrs['wf:form']) {
-          this.formFields.set(JSON.parse(task.$attrs['wf:form']));
+      
+      // Función recursiva para buscar el elemento por ID en cualquier parte del árbol
+      const buscarElemento = (root: any, id: string): any => {
+        if (!root) return null;
+        if (root.id === id) return root;
+        
+        // Buscar en elementos de flujo (UserTasks, Tasks, etc)
+        if (root.flowElements) {
+          for (const el of root.flowElements) {
+            if (el.id === id) return el;
+            const found = buscarElemento(el, id);
+            if (found) return found;
+          }
+        }
+        
+        // Buscar en elementos raíz (Procesos, Colaboraciones)
+        if (root.rootElements) {
+          for (const el of root.rootElements) {
+            const found = buscarElemento(el, id);
+            if (found) return found;
+          }
+        }
+
+        // Buscar en participantes (Pools)
+        if (root.participants) {
+          for (const p of root.participants) {
+            if (p.processRef) {
+              const found = buscarElemento(p.processRef, id);
+              if (found) return found;
+            }
+          }
+        }
+        
+        return null;
+      };
+
+      const task = buscarElemento(rootElement, tareaId);
+      
+      if (task) {
+        // Intentar obtener el atributo wf:form de varias formas (moddle puede variar según el namespace)
+        const formAttr = task.$attrs?.['wf:form'] || task['wf:form'] || task.get?.('wf:form');
+        
+        if (formAttr) {
+          try {
+            const parsed = JSON.parse(formAttr);
+            this.formFields.set(Array.isArray(parsed) ? parsed : []);
+          } catch (e) {
+            console.error('Error parsing JSON from wf:form attribute', e);
+            this.formFields.set([]);
+          }
+        } else {
+          this.formFields.set([]);
+        }
+      } else {
+        // Fallback: Búsqueda por fuerza bruta en el string XML si el parser falla
+        const regex = new RegExp(`id="${tareaId}"[^>]*wf:form='([^']*)'`, 'i');
+        const match = xml.match(regex);
+        if (match && match[1]) {
+          try {
+            const parsed = JSON.parse(match[1]);
+            this.formFields.set(Array.isArray(parsed) ? parsed : []);
+          } catch (e) {
+            this.formFields.set([]);
+          }
         } else {
           this.formFields.set([]);
         }
       }
     } catch (e) {
-      console.error('Error parsing BPMN XML for form fields', e);
+      console.error('Error in extraerCamposDeXml:', e);
       this.formFields.set([]);
     }
   }
@@ -356,6 +426,7 @@ Responde confirmando qué campos has detectado.
           }
 
           this.sincronizarDepartamentoSeleccionado();
+          this.ejecutarAnalisisPredictivo(id);
         } else {
           this.errorCarga.set("Los datos devueltos por el servidor son inválidos o están incompletos.");
         }
@@ -365,6 +436,20 @@ Responde confirmando qué campos has detectado.
         console.error('Error fetching details', err);
         const msg = err.error?.mensaje || err.message || "Error al conectar con el servidor.";
         this.errorCarga.set(`No se pudo cargar la solicitud: ${msg}`);
+      }
+    });
+  }
+
+  private ejecutarAnalisisPredictivo(id: string) {
+    this.loadingPredictivo.set(true);
+    this.workflowSupportService.obtenerAnalisisPredictivo(id).subscribe({
+      next: (pred) => {
+        this.prediccionIA.set(pred);
+        this.loadingPredictivo.set(false);
+      },
+      error: (err) => {
+        console.warn('Error en análisis predictivo TensorFlow', err);
+        this.loadingPredictivo.set(false);
       }
     });
   }

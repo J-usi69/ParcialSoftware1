@@ -5,7 +5,7 @@ import { ChatWidgetComponent } from './components/chat-widget/chat-widget.compon
 import { PwaInstallBannerComponent } from './components/pwa-install-banner/pwa-install-banner.component';
 import { OnlineUsersWidgetComponent, OnlineUser } from './components/online-users-widget/online-users-widget.component';
 import { AuthService } from './auth/auth.service';
-import { WorkflowSupportService } from './workflow/workflow-support.service';
+import { WorkflowSupportService, PresenciaUsuario } from './workflow/workflow-support.service';
 import { BASE_PATH } from './api/variables';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -109,15 +109,19 @@ export class App implements OnDestroy {
   public readonly cacheBuster = new Date().getTime();
 
   onlineUsersForWidget = computed<OnlineUser[]>(() => {
-    const visibles = this.workflowSupportService.presenciaResumen()?.usuariosOnline ?? [];
-    return visibles.map(u => ({
-      username: u.username,
-      nombreCompleto: u.nombreCompleto,
-      rol: u.rol,
-      departamento: u.departamento,
-      avatarUrl: (u as any).avatarUrl,
-      ultimoLatido: u.ultimoLatido
-    }));
+    const res = this.workflowSupportService.presenciaResumen();
+    const visibles = res?.usuariosOnline ?? [];
+    
+    return visibles.map((u: any): OnlineUser => {
+      return {
+        username: u.username,
+        nombreCompleto: u.nombreCompleto,
+        rol: u.rol,
+        departamento: u.depto || u.departamento,
+        avatarUrl: u.avatarUrl || undefined,
+        ultimoLatido: u.lastSeen ? String(u.lastSeen) : undefined
+      } as OnlineUser;
+    });
   });
 
   totalOnlineSistema = computed(() => {

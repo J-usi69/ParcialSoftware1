@@ -845,98 +845,134 @@
 .om-row.om-warn { color: #ea580c; }
 .om-row.om-time { color: #0f766e; }
 
-/* ─── Optimized Department Sidebar ─── */
+/* ─── Premium Department Sidebar ─── */
+.wf-ws-dept-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 0.5rem 0;
+}
+
 .wf-ws-dept-card-new {
-  border: 2px solid #0f172a;
+  border: 3px solid #0f172a;
   background: #ffffff;
-  margin-bottom: 8px;
-  transition: all 150ms ease;
-  box-shadow: 2px 2px 0 0 #0f172a;
+  margin-bottom: 0.5rem;
+  transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 4px 4px 0 0 #0f172a;
+  position: relative;
+  overflow: hidden;
+}
+
+.wf-ws-dept-card-new:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 0 #0f172a;
 }
 
 .wf-ws-dept-card-new.is-expanded {
-  box-shadow: 4px 4px 0 0 #0f172a;
   transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 0 #3b82f6;
+  border-color: #0f172a;
 }
 
 .wf-ws-dept-header-compact {
-  padding: 8px 12px;
+  padding: 1.25rem 1.5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
   background: #ffffff;
+  transition: background 150ms ease;
 }
 
 .wf-ws-dept-header-compact:hover {
-  background: #f1f5f9;
+  background: #f8fafc;
 }
 
 .wf-ws-dept-name-compact {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 900;
   color: #0f172a;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wf-ws-dept-name-compact::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: #10b981;
+  display: inline-block;
+  border: 1.5px solid #0f172a;
+}
+
+.wf-ws-dept-card-new.is-expanded .wf-ws-dept-name-compact {
+  color: #1d4ed8;
 }
 
 .wf-ws-dept-expanded-content {
-  padding: 0 12px 12px;
-  border-top: 1.5px solid #0f172a;
-  background: #ffffff;
+  padding: 1.5rem;
+  border-top: 3px solid #0f172a;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
 .wf-ws-mini-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  font-size: 9px;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 10px;
   font-weight: 900;
   text-transform: uppercase;
-  border: 1.5px solid #0f172a;
+  border: 2px solid #0f172a;
   background: #ffffff;
   color: #0f172a;
   cursor: pointer;
-  transition: all 100ms ease;
-  box-shadow: 1.5px 1.5px 0 0 #0f172a;
-}
-
-.wf-ws-mini-btn mat-icon {
-  font-size: 11px;
-  width: 11px;
-  height: 11px;
+  transition: all 150ms ease;
+  box-shadow: 3px 3px 0 0 #0f172a;
 }
 
 .wf-ws-mini-btn:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 2.5px 2.5px 0 0 #0f172a;
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0 0 #0f172a;
 }
 
-.wf-ws-mini-btn.btn-primary { background: #10b981; }
-.wf-ws-mini-btn.btn-success { background: #f0fdf4; color: #0f766e; }
+.wf-ws-mini-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 0 #0f172a;
+}
+
+.wf-ws-mini-btn.btn-primary { background: #10b981; color: #fff; }
+.wf-ws-mini-btn.btn-success { background: #3b82f6; color: #fff; }
 .wf-ws-mini-btn.btn-outline { background: #ffffff; }
 
 .wf-ws-dept-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 6px 8px;
-  margin-bottom: 3px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  background: #ffffff;
+  border: 2px solid #0f172a;
   cursor: pointer;
-  transition: all 100ms ease;
+  transition: all 150ms ease;
+  box-shadow: 2px 2px 0 0 #e2e8f0;
 }
 
 .wf-ws-dept-row:hover {
-  background: #ffffff;
-  border-color: #0f172a;
-  transform: translateX(2px);
+  border-color: #3b82f6;
+  box-shadow: 4px 4px 0 0 #3b82f6;
+  transform: translateX(3px);
 }
 
-.wf-ws-dept-row.task-row { border-left: 3px solid #6366f1; }
-.wf-ws-dept-row.request-row { border-left: 3px solid #f59e0b; }
+.wf-ws-dept-row.task-row { border-left-width: 6px; border-left-color: #6366f1; }
+.wf-ws-dept-row.request-row { border-left-width: 6px; border-left-color: #f59e0b; }
 
 /* ─── Drill-Down Drawer Panel ──────────────────────────────── */
 .drill-down-drawer {

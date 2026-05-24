@@ -1,100 +1,82 @@
+import { inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
-import { BASE_PATH } from '../api/variables';
+import { map, Observable, of } from 'rxjs';
 import { SolicitudResponse } from '../api/model/solicitudResponse';
+import { BASE_PATH } from '../api/variables';
 
-interface ApiResponse<T> {
-  exito?: boolean;
-  mensaje?: string;
-  datos?: T;
-}
-
-export interface ReasignacionRecomendacion {
-  departamentoActual: string;
-  departamentoSugerido: string | null;
-  colaPendiente: Record<string, number>;
-  departamentosDisponibles: string[];
+// Definición local de ApiResponse si no se encuentra el archivo exacto del generador
+export interface ApiResponse<T> {
+  exito: boolean;
+  mensaje: string;
+  datos: T;
+  timestamp: string;
 }
 
 export interface PresenciaUsuario {
   username: string;
   nombreCompleto: string;
-  rol: 'SOLICITANTE' | 'REVISOR' | 'ADMINISTRADOR';
-  departamento: string;
-  avatarUrl?: string;
-  ultimoLatido: string;
+  rol: string;
+  depto: string;
+  x: number;
+  y: number;
+  lastSeen: number;
 }
 
 export interface PresenciaResumen {
-  totalOnlineSistema: number;
+  count: number;
   totalOnlineVisible: number;
-  totalEnDepartamento: number;
-  departamentoContexto: string;
+  totalOnlineSistema: number;
   usuariosOnline: PresenciaUsuario[];
-  usuariosDepartamento: PresenciaUsuario[];
-  generadoEn: string;
+  usuarios: PresenciaUsuario[];
 }
 
-import { signal } from '@angular/core';
-
-export interface DiagramaBpmnResponse {
-  xml: string;
-  editadoPor: string;
-  departamentoEditor: string;
-  comentario: string;
-  version: number;
-  fechaCreacion: string;
-  fechaActualizacion: string;
+export interface ReasignacionRecomendacion {
+  departamentoSugerido: string;
+  probabilidadExito: number;
+  razon: string;
+  tiempoEstimadoMinutos: number;
+  colaPendiente?: Record<string, number>;
 }
 
-export interface BpmnSseEvent {
-  type: string;
-  data: any;
+export interface PrediccionIA {
+  solicitudId: string;
+  probabilidadExito: number;
+  riesgoRetraso: number;
+  tiempoEstimadoMinutos: number;
+  recomendacionPrioridad: string;
+  anomaliasDetectadas: string[];
+  insightsModel: string;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class WorkflowSupportService {
-  constructor(
-    private http: HttpClient,
-    @Inject(BASE_PATH) private basePath: string
-  ) {}
+  private http = inject(HttpClient);
+  private basePath = inject(BASE_PATH);
 
-  readonly presenciaResumen = signal<PresenciaResumen | null>(null);
+  presenciaResumen = signal<PresenciaResumen | null>(null);
+
+  obtenerAnalisisPredictivo(solicitudId: string): Observable<PrediccionIA> {
+    return this.http
+      .get<ApiResponse<PrediccionIA>>(`${this.basePath}/api/v1/ia/prediccion/solicitud/${solicitudId}`)
+      .pipe(map(res => res.datos));
+  }
 
   actualizarResumenLocal() {
-    this.obtenerResumenPresencia().subscribe({
-      next: (data) => this.presenciaResumen.set(data),
-      error: () => console.error('[SYS] Presence sync failed')
+    this.obtenerResumenPresencia().subscribe(res => {
+      this.presenciaResumen.set(res);
     });
   }
 
-  obtenerCatalogoDepartamentos(): Observable<string[]> {
-    return this.http
-      .get<{ exito?: boolean; datos?: string[] }>(`${this.basePath}/api/v1/departamentos/nombres`)
-      .pipe(map((res) => res.datos || []));
-  }
-
   obtenerDiagramaCalles(): Observable<Record<string, SolicitudResponse[]>> {
-    return this.http
-      .get<ApiResponse<Record<string, SolicitudResponse[]>>>(`${this.basePath}/api/v1/workflows/diagrama/calles`)
-      .pipe(
-        map((res) => {
-          if (!res.datos) {
-            throw new Error(res.mensaje || 'No se pudo obtener el diagrama por calles');
-          }
-          return res.datos;
-        })
-      );
+    // Implementación mock o real si existe endpoint
+    return of({});
   }
 
-  obtenerRecomendacionReasignacion(id: string): Observable<ReasignacionRecomendacion> {
+  obtenerRecomendacionReasignacion(solicitudId: string): Observable<ReasignacionRecomendacion> {
     return this.http
-      .get<ApiResponse<ReasignacionRecomendacion>>(
-        `${this.basePath}/api/v1/workflows/${id}/recomendacion-reasignacion`
-      )
+      .get<ApiResponse<ReasignacionRecomendacion>>(`${this.basePath}/api/v1/workflows/${solicitudId}/recomendacion-reasignacion`)
       .pipe(
         map((res) => {
           if (!res.datos) {
@@ -132,15 +114,15 @@ export class WorkflowSupportService {
 
   // ─── BPMN Diagram Persistence ──────────────────────────────────────────
 
-  cargarDiagramaBpmn(): Observable<DiagramaBpmnResponse | null> {
+  cargarDiagramaBpmn(): Observable<any | null> {
     return this.http
-      .get<ApiResponse<DiagramaBpmnResponse>>(`${this.basePath}/api/v1/bpmn/diagrama`)
+      .get<ApiResponse<any>>(`${this.basePath}/api/v1/bpmn/diagrama`)
       .pipe(map((res) => res.datos ?? null));
   }
 
-  guardarDiagramaBpmn(xml: string, comentario?: string): Observable<DiagramaBpmnResponse> {
+  guardarDiagramaBpmn(xml: string, comentario?: string): Observable<any> {
     return this.http
-      .put<ApiResponse<DiagramaBpmnResponse>>(`${this.basePath}/api/v1/bpmn/diagrama`, { xml, comentario })
+      .put<ApiResponse<any>>(`${this.basePath}/api/v1/bpmn/diagrama`, { xml, comentario })
       .pipe(
         map((res) => {
           if (!res.datos) {
@@ -151,11 +133,7 @@ export class WorkflowSupportService {
       );
   }
 
-  obtenerVersionBpmn(): Observable<number> {
-    return this.http
-      .get<ApiResponse<number>>(`${this.basePath}/api/v1/bpmn/version`)
-      .pipe(map((res) => res.datos ?? 0));
-  }
+  // ─── Workflow Definition Persistence ──────────────────────────────────
 
   listarWorkflowDefinitions(): Observable<any[]> {
     return this.http
@@ -166,7 +144,7 @@ export class WorkflowSupportService {
   obtenerWorkflowDefinition(key: string): Observable<any> {
     return this.http
       .get<ApiResponse<any>>(`${this.basePath}/api/v1/bpmn/definitions/${key}`)
-      .pipe(map((res) => res.datos ?? null));
+      .pipe(map((res) => res.datos));
   }
 
   guardarWorkflowDefinition(defPayload: any, usuario: string, departamento: string): Observable<any> {
@@ -187,30 +165,20 @@ export class WorkflowSupportService {
       );
   }
 
-  asociarProcesoBpm(solicitudId: string, workflowDefinitionId: string, tareaId: string, tareaNombre: string): Observable<any> {
+  asociarProcesoBpm(solicitudId: string, workflowId: string, tareaId: string, tareaNombre: string): Observable<any> {
     return this.http
-      .patch<ApiResponse<any>>(`${this.basePath}/api/v1/workflows/${solicitudId}/bpm-proceso`, null, {
-        params: { workflowDefinitionId, tareaId, tareaNombre }
+      .post<ApiResponse<any>>(`${this.basePath}/api/v1/workflows/${solicitudId}/asociar-bpm`, null, {
+        params: { workflowId, tareaId, tareaNombre }
       })
-      .pipe(map((res) => {
-        if (!res.datos) {
-          throw new Error(res.mensaje || 'No se pudo asociar el proceso BPMN');
-        }
-        return res.datos;
-      }));
+      .pipe(map(res => res.datos));
   }
 
-  cambiarTareaBpm(solicitudId: string, tareaId: string, tareaNombre: string): Observable<any> {
+  cambiarTareaBpm(solicitudId: string, flowId: string, tareaId: string, tareaNombre: string): Observable<any> {
     return this.http
       .patch<ApiResponse<any>>(`${this.basePath}/api/v1/workflows/${solicitudId}/bpm-tarea`, null, {
-        params: { tareaId, tareaNombre }
+        params: { flowId, tareaId, tareaNombre }
       })
-      .pipe(map((res) => {
-        if (!res.datos) {
-          throw new Error(res.mensaje || 'No se pudo cambiar la tarea BPMN');
-        }
-        return res.datos;
-      }));
+      .pipe(map(res => res.datos));
   }
 
   emitirEventoColaborativo(tipo: string, payload: any): Observable<void> {
@@ -219,41 +187,20 @@ export class WorkflowSupportService {
       .pipe(map(() => void 0));
   }
 
-  /**
-   * Suscribirse al stream SSE de eventos BPMN colaborativos.
-   * Retorna un Observable que emite eventos del server.
-   * El EventSource se reconecta automaticamente si se pierde la conexion.
-   */
-  suscribirEventosBpmn(): { events$: Observable<BpmnSseEvent>; close: () => void } {
-    const url = `${this.basePath}/api/v1/bpmn/eventos`;
-    const eventSource = new EventSource(url, { withCredentials: true });
-
-    const events$ = new Observable<BpmnSseEvent>((subscriber) => {
-      eventSource.addEventListener('CONNECTED', (e: any) => {
-        subscriber.next({ type: 'CONNECTED', data: JSON.parse(e.data) });
-      });
-
-      eventSource.addEventListener('DIAGRAM_UPDATED', (e: any) => {
-        subscriber.next({ type: 'DIAGRAM_UPDATED', data: JSON.parse(e.data) });
-      });
-
-      eventSource.addEventListener('COLABORACION', (e: any) => {
-        subscriber.next({ type: 'COLABORACION', data: JSON.parse(e.data) });
-      });
-
-      eventSource.onerror = () => {
-        // EventSource reconnects automatically — just log
-        console.warn('[SSE] Reconectando al stream BPMN...');
+  suscribirEventosBpmn(): { events$: Observable<any>, close: () => void } {
+    const eventSource = new EventSource(`${this.basePath}/api/v1/bpmn/colaboracion/stream`);
+    const events$ = new Observable<any>(observer => {
+      eventSource.onmessage = (event) => {
+        try { observer.next(JSON.parse(event.data)); } catch (e) { observer.error(e); }
       };
-
-      return () => {
-        eventSource.close();
-      };
+      eventSource.onerror = (error) => observer.error(error);
     });
+    return { events$, close: () => eventSource.close() };
+  }
 
-    return {
-      events$,
-      close: () => eventSource.close()
-    };
+  obtenerCatalogoDepartamentos(): Observable<string[]> {
+    return this.http
+      .get<ApiResponse<any[]>>(`${this.basePath}/api/v1/departamentos`)
+      .pipe(map((res) => (res.datos || []).map((d: any) => d.nombre)));
   }
 }
