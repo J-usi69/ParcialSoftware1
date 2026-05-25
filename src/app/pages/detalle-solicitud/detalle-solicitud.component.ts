@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal, computed, OnDestroy } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { WorkflowDepartamentalService } from '../../api/api/workflowDepartamental.service';
 import { SolicitudResponse } from '../../api/model/solicitudResponse';
@@ -48,6 +48,7 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
   authService = inject(AuthService);
   public voiceService = inject(VoiceRecognitionService);
   private aiService = inject(AsistenteIAService);
+  private router = inject(Router);
 
   solicitud = signal<any | null>(null);
   cargando = signal(true);
@@ -57,6 +58,8 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
   // Predictive Engine State
   prediccionIA = signal<PrediccionIA | null>(null);
   loadingPredictivo = signal(false);
+  diagnosticoAutoIa = signal<{ resumen: string; riesgo: string; justificacionRiesgo: string; recomendacionAccion: string } | null>(null);
+  cargandoDiagnosticoIa = signal(false);
 
   /** Collaborative Presence: Global Signal */
   presenciaResumen = this.workflowSupportService.presenciaResumen;
@@ -100,6 +103,7 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
   // Dynamic Forms State
   formFields = signal<FormFieldDefinition[]>([]);
   formValues = signal<Record<string, any>>({});
+  tareasDisponibles = signal<Array<{ id: string, name: string, camposCount: number }>>([]);
   
   form = this.fb.group({
     comentario: ['', [Validators.required, Validators.maxLength(250)]]
@@ -178,77 +182,137 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
       next: (def: any) => {
         if (def && def.xml) {
           this.extraerCamposDeXml(def.xml, tareaId);
+          this.extraerTodasLasTareasDeXml(def.xml);
         }
       }
     });
   }
 
-  private async extraerCamposDeXml(xml: string, tareaId: string) {
+  private extraerTodasLasTareasDeXml(xml: string) {
+    if (!xml) return;
+    try {
+      const tareas: Array<{ id: string, name: string, camposCount: number }> = [];
+      const userTaskRegex = /<(bpmn[2]?:(?:userTask|task))\s+([^>]+)>/gi;
+      let match;
+      while ((match = userTaskRegex.exec(xml)) !== null) {
+        const tagContent = match[2];
+        const idMatch = tagContent.match(/id="([^"]+)"/i);
+        const nameMatch = tagContent.match(/name="([^"]+)"/i);
+        
+        if (idMatch) {
+          const id = idMatch[1];
+          const name = nameMatch ? nameMatch[1] : id;
+          
+          let camposCount = 0;
+          const formMatch = tagContent.match(/[:\s]form=(["'])(.*?)\1/i);
+          if (formMatch && formMatch[2]) {
+            try {
+              const cleanJson = formMatch[2].replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+              const parsed = JSON.parse(cleanJson);
+              if (Array.isArray(parsed)) {
+                camposCount = parsed.length;
+              }
+            } catch (e) {}
+          }
+          tareas.push({ id, name, camposCount });
+        }
+      }
+      this.tareasDisponibles.set(tareas);
+    } catch (e) {
+      console.error('Error al extraer todas las tareas del XML', e);
+    }
+  }
+
+  cambiarEtapaTicket(nuevaTareaId: string) {
+    const s = this.solicitud();
+    if (!s || !s.workflowDefinitionId) return;
+    
+    const nuevaTarea = this.tareasDisponibles().find(t => t.id === nuevaTareaId);
+    const nuevaTareaNombre = nuevaTarea ? nuevaTarea.name : nuevaTareaId;
+    
+    this.isSubmitting = true;
+    this.workflowSupportService.cambiarTareaBpm(s.id!, s.workflowDefinitionId, nuevaTareaId, nuevaTareaNombre).subscribe({
+      next: (res) => {
+        this.workflowSupportService.obtenerWorkflowDefinition(s.workflowDefinitionId!).subscribe({
+          next: (def) => {
+            if (def && def.xml) {
+              let xml = def.xml;
+              const ticketCode = s.codigoSeguimiento!;
+              
+              // Remover de todas partes
+              const tagRegexAll = /wf:solicitudes="([^"]*)"/gi;
+              xml = xml.replace(tagRegexAll, (match: string, p1: string) => {
+                const list = p1 ? p1.split(',') : [];
+                const filtered = list.filter((code: string) => code !== ticketCode);
+                return `wf:solicitudes="${filtered.join(',')}"`;
+              });
+              
+              // Vincular a la nueva
+              const tagRegex = new RegExp(`(<bpmn[2]?:(?:userTask|task)[^>]*id="${nuevaTareaId}"[^>]*)(>)`, 'i');
+              const tagMatch = xml.match(tagRegex);
+              if (tagMatch) {
+                let tagContent = tagMatch[1];
+                const solicitudesMatch = tagContent.match(/wf:solicitudes="([^"]*)"/i);
+                if (solicitudesMatch) {
+                  const currentList = solicitudesMatch[1] ? solicitudesMatch[1].split(',') : [];
+                  if (!currentList.includes(ticketCode)) {
+                    currentList.push(ticketCode);
+                  }
+                  tagContent = tagContent.replace(/wf:solicitudes="[^"]*"/i, `wf:solicitudes="${currentList.join(',')}"`);
+                } else {
+                  tagContent += ` wf:solicitudes="${ticketCode}"`;
+                }
+                xml = xml.replace(tagRegex, `${tagContent}>`);
+              }
+              
+              def.xml = xml;
+              const user = this.authService.currentUser()?.username || 'anonimo';
+              const depto = s.departamentoActual || '';
+              this.workflowSupportService.guardarWorkflowDefinition(def, user, depto).subscribe({
+                next: () => {
+                  this.isSubmitting = false;
+                  this.cargarDependencias(s.id!);
+                },
+                error: (err) => {
+                  this.isSubmitting = false;
+                  console.error('Error al guardar XML en re-enlace', err);
+                  this.cargarDependencias(s.id!);
+                }
+              });
+            } else {
+              this.isSubmitting = false;
+              this.cargarDependencias(s.id!);
+            }
+          },
+          error: (err) => {
+            this.isSubmitting = false;
+            this.cargarDependencias(s.id!);
+          }
+        });
+      },
+      error: (err) => {
+        this.isSubmitting = false;
+        console.error('Error al cambiar de etapa bpm', err);
+      }
+    });
+  }
+
+  private extraerCamposDeXml(xml: string, tareaId: string) {
     if (!xml || !tareaId) {
       this.formFields.set([]);
       return;
     }
 
     try {
-      // 1. Intentar Parser Oficial (Moddle)
-      const [{ default: BpmnModdle }] = await Promise.all([
-        import('bpmn-moddle')
-      ]);
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(xml, 'text/xml');
+      const taskNode = xmlDoc.getElementById(tareaId) || xmlDoc.querySelector(`[id="${tareaId}"]`);
       
-      // Registrar todas las posibles variantes de URI usadas en el proyecto
-      const moddle = new BpmnModdle({
-        wf: 'http://workflow.com/schema',
-        wf2: 'http://workflow.com/schema/bpmn'
-      });
-      
-      const { rootElement } = await moddle.fromXML(xml);
-      
-      const buscarEnNodo = (node: any): any => {
-        if (!node) return null;
-        if (node.id === tareaId) return node;
-        
-        // Buscar en flowElements (Tareas, Gateways, etc)
-        if (node.flowElements) {
-          for (const child of node.flowElements) {
-            const found = buscarEnNodo(child);
-            if (found) return found;
-          }
-        }
-        
-        // Buscar en rootElements (Procesos, Colaboraciones)
-        if (node.rootElements) {
-          for (const child of node.rootElements) {
-            const found = buscarEnNodo(child);
-            if (found) return found;
-          }
-        }
-
-        // Buscar en Lanes
-        if (node.laneSets) {
-          for (const ls of node.laneSets) {
-            if (ls.lanes) {
-              for (const l of ls.lanes) {
-                const found = buscarEnNodo(l);
-                if (found) return found;
-              }
-            }
-          }
-        }
-        
-        if (node.processRef) return buscarEnNodo(node.processRef);
-        return null;
-      };
-
-      const task = buscarEnNodo(rootElement);
-      
-      if (task) {
-        // Intentar obtener el atributo de varias formas posibles
-        const formAttr = task.$attrs?.['wf:form'] || 
-                         task.$attrs?.['wf2:form'] || 
-                         task['wf:form'] || 
-                         task['form'] ||
-                         task.get?.('wf:form') ||
-                         task.get?.('form');
+      if (taskNode) {
+        const formAttr = taskNode.getAttribute('wf:form') || 
+                         taskNode.getAttribute('wf2:form') || 
+                         taskNode.getAttribute('form') ||
+                         Array.from(taskNode.attributes).find(attr => attr.nodeName.endsWith(':form'))?.nodeValue;
                          
         if (formAttr) {
           try {
@@ -258,20 +322,18 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
               this.formFields.set(parsed);
               return;
             }
-          } catch (e) { 
-            console.warn('Moddle JSON parse failed, trying regex fallback...', e); 
+          } catch (e) {
+            console.warn('DOMParser JSON parse failed, trying regex fallback...', e);
           }
         }
       }
 
-      // 2. Fallback: Regex de alto espectro (No depende de namespaces ni de la estructura del objeto)
-      // Busca el ID de la tarea y luego intenta capturar el contenido de cualquier atributo que termine en ':form'
+      // Fallback: Regex de alto espectro
       const taskSectionRegex = new RegExp(`<[^>]*id=["']${tareaId}["'][^>]*>`, 'i');
       const taskMatch = xml.match(taskSectionRegex);
       
       if (taskMatch) {
         const taskTag = taskMatch[0];
-        // Busca algo como wf:form="[...] " o form="[...] "
         const formRegex = /[:\s]form=(["'])(.*?)\1/i;
         const formMatch = taskTag.match(formRegex);
         
@@ -351,23 +413,28 @@ export class DetalleSolicitudComponent implements OnInit, OnDestroy {
 
     this.isAiFilling.set(true);
     
-    const fieldsDescription = this.formFields().map(f => `- ${f.label} (ID: ${f.name}, Tipo: ${f.type})`).join('\n');
+    const fieldsDescription = this.formFields().map(f => `- ${f.label} (ID Técnico: ${f.name}, Tipo: ${f.type})`).join('\n');
 
     const prompt = `
 [CONTEXTO]
 Estoy rellenando un formulario técnico para la solicitud ${s.codigoSeguimiento}.
 Etapa: ${s.tareaActualNombre}.
 
-[CAMPOS DISPONIBLES]
+[CAMPOS DISPONIBLES EN ESTE FORMULARIO]
 ${fieldsDescription}
 
-[DICTADO DEL USUARIO]
+[DICTADO POR VOZ DEL USUARIO]
 "${text}"
 
-[INSTRUCCIÓN]
-Usa la herramienta 'rellenarFormularioTool' para mapear los datos del dictado a los campos del formulario. 
-Si el usuario no mencionó algún campo, ignóralo. 
-Responde confirmando qué campos has detectado.
+[INSTRUCCIÓN CRÍTICA]
+Debes llamar obligatoriamente a la herramienta 'rellenarFormularioTool' para mapear los datos extraídos del dictado a los campos del formulario.
+1. Utiliza exactamente el código de seguimiento "${s.codigoSeguimiento}".
+2. Para el mapa de campos:
+   - Si un campo es de Tipo 'number' (Numérico), asegúrate de convertir el valor extraído a un número real (Double/Integer).
+   - Si un campo es de Tipo 'checkbox' (Booleano), conviértelo a true/false.
+   - Si un campo es de Tipo 'date' (Fecha), formatea o extrae la fecha detectada.
+   - Si no hay datos legibles para un campo en el dictado, NO lo incluyas en el mapa.
+3. Responde de forma muy resumida y amigable confirmando qué datos técnicos pudiste procesar con éxito.
 `;
 
     this.aiService.enviarMensajeUsuario({
@@ -450,6 +517,7 @@ Responde confirmando qué campos has detectado.
 
           this.sincronizarDepartamentoSeleccionado();
           this.ejecutarAnalisisPredictivo(id);
+          this.generarDiagnosticoAutonomo();
         } else {
           this.errorCarga.set("Los datos devueltos por el servidor son inválidos o están incompletos.");
         }
@@ -475,6 +543,93 @@ Responde confirmando qué campos has detectado.
         this.loadingPredictivo.set(false);
       }
     });
+  }
+
+  generarDiagnosticoAutonomo() {
+    const s = this.solicitud();
+    if (!s) return;
+
+    this.cargandoDiagnosticoIa.set(true);
+
+    const prompt = `
+[CONTEXTO DE TRABAJO]
+Estás auditando la solicitud de workflow "${s.titulo}" con código ${s.codigoSeguimiento}.
+- Descripción original: "${s.descripcion}"
+- Prioridad actual: ${s.prioridad}
+- Etapa de BPMN en curso: ${s.tareaActualNombre || 'No iniciada'}
+- Historial de Transiciones:
+${(s.historial || []).map((h: any) => `- De ${h.estadoAnterior || 'Inicio'} a ${h.estadoNuevo} por ${h.usuarioResponsable || h.usuario || 'Sistema'} (${h.comentario || 'sin comentarios'})`).join('\n')}
+
+[INSTRUCCIÓN CRÍTICA]
+Genera un diagnóstico estratégico ultra-resumido del estado del ticket y lo que el usuario actual debería hacer.
+Debes responder ÚNICAMENTE con un objeto JSON válido con la siguiente estructura (no agregues introducciones ni explicaciones fuera del JSON):
+{
+  "resumen": "Resumen de una línea de la situación actual de esta solicitud.",
+  "riesgo": "Bajo",
+  "justificacionRiesgo": "Justificación cortísima del nivel de riesgo.",
+  "recomendacionAccion": "Acción específica recomendada (ej: Aprobar y pasar a Finanzas, Solicitar más información, o Rechazar)."
+}
+Asegúrate de que la llave riesgo sea exactamente "Bajo", "Medio" o "Alto".
+`;
+
+    this.aiService.enviarMensajeUsuario({
+      mensaje: prompt,
+      usuarioId: this.authService.currentUser()?.username || 'admin',
+      sinHerramientas: true
+    }).subscribe({
+      next: (res) => {
+        this.cargandoDiagnosticoIa.set(false);
+        if (res.datos && res.datos.respuesta) {
+          try {
+            let cleanJson = res.datos.respuesta.trim();
+            if (cleanJson.startsWith('```json')) {
+              cleanJson = cleanJson.substring(7);
+            }
+            if (cleanJson.endsWith('```')) {
+              cleanJson = cleanJson.substring(0, cleanJson.length - 3);
+            }
+            cleanJson = cleanJson.trim();
+            
+            const parsed = JSON.parse(cleanJson);
+            this.diagnosticoAutoIa.set(parsed);
+          } catch (e) {
+            console.warn('Error parseando JSON de diagnóstico IA, intentando regex fallback...', e);
+            this.diagnosticoAutoIa.set({
+              resumen: s.titulo || 'Trámite en curso',
+              riesgo: s.prioridad === 'URGENTE' ? 'Alto' : 'Medio',
+              justificacionRiesgo: 'Calculado según la prioridad.',
+              recomendacionAccion: 'Proceder a la revisión estándar de la etapa.'
+            });
+          }
+        }
+      },
+      error: (err) => {
+        this.cargandoDiagnosticoIa.set(false);
+        console.error('Error al generar diagnóstico IA autónomo', err);
+      }
+    });
+  }
+
+  aplicarAutoPilotoIa() {
+    const diag = this.diagnosticoAutoIa();
+    const rec = this.recomendacion();
+    if (!diag) return;
+
+    let decisionDraft = `[Auto-Piloto IA]: Se aconseja proceder con la acción recomendada: "${diag.recomendacionAccion}".`;
+    if (diag.resumen) {
+      decisionDraft += ` Síntesis contextuada: ${diag.resumen}`;
+    }
+    
+    this.form.patchValue({ comentario: decisionDraft.slice(0, 245) });
+
+    if (rec && rec.departamentoSugerido) {
+      this.reasignarForm.patchValue({
+        nuevoDepartamento: rec.departamentoSugerido,
+        comentario: `Reasignación inteligente recomendada por la IA debido a: ${rec.razon || 'análisis de carga de cola'}`
+      });
+    }
+
+    alert('⚡ ¡Sugerencias de la IA aplicadas con éxito al Centro de Decisiones y Reasignación! Revisa los comentarios abajo a la derecha y haz clic en "Aprobar", "Rechazar" o "Efectuar Traslado" para confirmar.');
   }
 
   cargarRecomendacion(id: string) {
@@ -850,6 +1005,24 @@ Responde confirmando qué campos has detectado.
       }
     } catch (err) {
       console.warn('Error parsing or patching diagram XML for ticket auto-assignment', err);
+    }
+  }
+
+  reiniciarEntornoDePruebas() {
+    if (confirm('¿Estás seguro de que deseas reiniciar la base de datos de pruebas? Esto eliminará todos los tickets actuales y recreará el conjunto de pruebas de compras maestro.')) {
+      this.isSubmitting = true;
+      this.workflowSupportService.resetSeed().subscribe({
+        next: () => {
+          this.isSubmitting = false;
+          alert('¡Base de datos reseteada y sembrada con éxito! Redirigiendo al dashboard...');
+          this.router.navigate(['/']);
+        },
+        error: (err) => {
+          this.isSubmitting = false;
+          console.error('Error al reiniciar base de datos', err);
+          alert('Hubo un error al reiniciar la base de datos de pruebas. Revisa la consola.');
+        }
+      });
     }
   }
 }

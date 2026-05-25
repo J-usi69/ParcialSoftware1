@@ -1,78 +1,85 @@
-import { Component, computed, inject, signal, effect, OnDestroy } from '@angular/core';
+import { Component, computed, inject, signal, OnDestroy, ViewChild, ElementRef, AfterViewChecked, effect } from '@angular/core';
 import { Router } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../auth/auth.service';
-import { WorkflowSupportService, PresenciaResumen } from '../../workflow/workflow-support.service';
-import { AiCopilotComponent } from '../ai-copilot/ai-copilot.component';
-import { SolicitudResponse } from '../../api/model/solicitudResponse';
-import { CopilotEvent } from '../ai-copilot/ai-copilot.types';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { of } from 'rxjs';
+import { AsistenteIAService } from '../../api/api/asistenteIA.service';
+import { VoiceRecognitionService } from '../../shared/services/voice-recognition.service';
+
+export interface SimpleChatMessage {
+  id: string;
+  text: string;
+  isAi: boolean;
+  time: Date;
+  kind?: 'normal' | 'error' | 'success';
+}
 
 @Component({
   selector: 'app-chat-widget',
   standalone: true,
-  imports: [AiCopilotComponent],
+  imports: [CommonModule, FormsModule, MatIconModule],
   templateUrl: './chat-widget.component.html'
 })
-export class ChatWidgetComponent implements OnDestroy {
+export class ChatWidgetComponent implements OnDestroy, AfterViewChecked {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly workflowSupportService = inject(WorkflowSupportService);
+  private readonly iaService = inject(AsistenteIAService);
+  readonly voiceService = inject(VoiceRecognitionService);
   
   readonly user = computed(() => this.authService.currentUser());
 
   isOpen = signal(false);
-  
-  // Data for the Copilot
-  private pollTick = signal(0);
+  isThinking = signal(false);
+  currentInput = signal('');
 
-  callesResource = rxResource({
-    params: () => {
-      const open = this.isOpen();
-      const tick = this.pollTick();
-      const user = this.authService.currentUser();
-      return { open, tick, user };
-    },
-    stream: (loader: any) => {
-      const request = loader.request;
-      if (!request || !request.open || !request.user) return of({} as Record<string, SolicitudResponse[]>);
-      return this.workflowSupportService.obtenerDiagramaCalles();
+  @ViewChild('chatScroll') private chatScrollEl?: ElementRef;
+  private shouldScroll = false;
+
+  readonly chatMessages = signal<SimpleChatMessage[]>([
+    {
+      id: 'init_welcome',
+      text: '¡Hola! Soy tu Asistente Técnico IA. Puedes hacerme consultas técnicas sobre los procesos, auditar métricas de SLA o dictarme acciones por voz haciendo clic en el micrófono de la barra inferior. ¿En qué te ayudo hoy?',
+      isAi: true,
+      time: new Date(),
+      kind: 'normal'
     }
-  });
-
-  presenciaResource = rxResource({
-    params: () => {
-      const open = this.isOpen();
-      const tick = this.pollTick();
-      const user = this.authService.currentUser();
-      return { open, tick, user };
-    },
-    stream: (loader: any) => {
-      const request = loader.request;
-      if (!request || !request.open || !request.user) return of(null as any);
-      return this.workflowSupportService.obtenerResumenPresencia();
-    }
-  });
-
-  callesData = computed(() => this.callesResource.value() || ({} as Record<string, SolicitudResponse[]>));
-  presencia = computed(() => this.presenciaResource.value() || null);
+  ]);
 
   constructor() {
-    effect((onCleanup) => {
-      if (this.isOpen()) {
-        const timerId = setInterval(() => {
-          this.pollTick.update(t => t + 1);
-        }, 15000);
-        onCleanup(() => clearInterval(timerId));
+    effect(() => {
+      const text = this.voiceService.transcript();
+      if (text) {
+        this.currentInput.set(text);
       }
     });
   }
 
   ngOnDestroy() {
+    if (this.voiceService.isListening()) {
+      this.voiceService.stop();
+    }
+  }
+
+  ngAfterViewChecked() {
+    if (this.shouldScroll && this.chatScrollEl) {
+      this.scrollToBottom();
+      this.shouldScroll = false;
+    }
+  }
+
+  private scrollToBottom() {
+    try {
+      const el = this.chatScrollEl?.nativeElement;
+      if (el) {
+        el.scrollTop = el.scrollHeight;
+      }
+    } catch (err) {}
   }
 
   toggleChat() {
     this.isOpen.update(v => !v);
+    this.shouldScroll = true;
   }
 
   expandirChat() {
@@ -80,17 +87,77 @@ export class ChatWidgetComponent implements OnDestroy {
     this.router.navigate(['/asistente']);
   }
 
-  onCopilotEvent(event: CopilotEvent) {
-    if (event.type === 'navigate' && event.payload) {
-      this.router.navigate(event.payload);
-      this.isOpen.set(false);
-    } else if (event.type === 'refresh') {
-      this.callesResource.reload();
-      this.presenciaResource.reload();
-    } else if (event.type === 'focus_lane' || event.type === 'focus_node') {
-      // If we are globally floating and they click focus, take them to the map
-      this.router.navigate(['/mapa-avanzado']);
-      this.isOpen.set(false);
+  toggleListening() {
+    if (this.voiceService.isListening()) {
+      this.voiceService.stop();
+    } else {
+      this.voiceService.start();
     }
+  }
+
+  enviarMensaje() {
+    const msg = this.currentInput().trim();
+    if (!msg || this.isThinking()) return;
+
+    const user = this.authService.currentUser();
+    if (!user?.username) return;
+
+    // Deactivate and clear voice dictation if running
+    if (this.voiceService.isListening()) {
+      this.voiceService.stop();
+    }
+    this.voiceService.clear();
+
+    // Add User Message
+    this.chatMessages.update(m => [...m, {
+      id: `user_${Date.now()}`,
+      text: msg,
+      isAi: false,
+      time: new Date(),
+      kind: 'normal'
+    }]);
+
+    this.currentInput.set('');
+    this.isThinking.set(true);
+    this.shouldScroll = true;
+
+    // Call Backend IA Service
+    this.iaService.enviarMensajeUsuario({
+      mensaje: msg,
+      usuarioId: user.username
+    }).subscribe({
+      next: (res: any) => {
+        this.isThinking.set(false);
+        const reply = res.datos?.respuesta || res.mensaje || 'Procesado sin respuesta.';
+        const intent = res.datos?.intencionDetectada;
+        
+        let kind: 'normal' | 'error' | 'success' = 'normal';
+        if (intent) {
+          if (intent.includes('ERROR') || intent.includes('INVALIDO')) kind = 'error';
+          else if (intent.includes('EXITO') || intent.includes('EJECUTADA')) kind = 'success';
+        }
+
+        this.chatMessages.update(m => [...m, {
+          id: `ai_${Date.now()}`,
+          text: reply,
+          isAi: true,
+          time: new Date(),
+          kind
+        }]);
+        this.shouldScroll = true;
+      },
+      error: (err: any) => {
+        this.isThinking.set(false);
+        const errorText = err?.error?.mensaje || err?.message || 'Error conectando con AI Core.';
+        this.chatMessages.update(m => [...m, {
+          id: `err_${Date.now()}`,
+          text: errorText,
+          isAi: true,
+          time: new Date(),
+          kind: 'error'
+        }]);
+        this.shouldScroll = true;
+      }
+    });
   }
 }

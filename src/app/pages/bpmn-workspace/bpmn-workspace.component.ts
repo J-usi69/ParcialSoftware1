@@ -85,7 +85,8 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
   saveMessage = signal('');
   saveComment = signal('');
   exportMenuOpen = signal(false);
-
+  mobileControlsOpen = signal(false);
+  
   sseConnected = signal(false);
   diagramVersion = signal(0);
   lastEditor = signal('');
@@ -209,6 +210,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
   // Documents mapped to the currently selected node
   selectedElementDocs = signal<Documento[]>([]);
   loadingElementDocs = signal<boolean>(false);
+  diagramUpdateCount = signal<number>(0);
 
   // ─── Drill-Down Operational Panel ──────────────────────────────────
   drillDownOpen = signal(false);
@@ -221,7 +223,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
     
     const activeKey = this.selectedWorkflowKey();
 
-    // 1. Direct BPMN process tracking match (Highest precedence)
+    // 1. Coincidencia directa de base de datos para seguimiento de procesos BPMN
     const trackedTickets = this.allTickets().filter((t: any) => 
       t.workflowDefinitionId === activeKey && 
       t.tareaActualId === el.id
@@ -230,37 +232,29 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       return trackedTickets;
     }
     
-    // 2. Try matching via the map first (Activity_Pendiente -> PENDIENTE)
+    // 2. Coincidencia por estado global si mapea a un estado maestro
     const estado = this.getEstadoFromElementId(el.id);
     if (estado) {
       return this.allTickets().filter(t => t.estado === estado);
     }
     
-    // 3. Try matching via the name (e.g. #WF-2026-467: Title)
-    if (el.name) {
-      const match = el.name.match(/#(WF-[0-9a-zA-Z-]+)/i);
-      if (match && match[1]) {
-        const code = match[1].toUpperCase();
-        const found = this.allTickets().find(t => t.codigoSeguimiento?.toUpperCase() === code);
-        return found ? [found] : [];
+    // 3. Si es un carril (Lane) o participante, mostrar todos los de ese departamento
+    if (el.type === 'bpmn:Lane' || el.type === 'bpmn:Participant') {
+      let deptName = '';
+      if (this.modeler) {
+        try {
+          const elementRegistry = this.modeler.get('elementRegistry');
+          const shape = elementRegistry.get(el.id);
+          deptName = this.getWfAttr(shape?.businessObject, 'departamento') || '';
+        } catch {}
       }
-    }
-    
-    // 4. Match via wf:solicitudes attribute of the selected element
-    if (this.modeler) {
-      try {
-        const elementRegistry = this.modeler.get('elementRegistry');
-        const shape = elementRegistry.get(el.id);
-        const linkedIdsStr = this.getWfAttr(shape?.businessObject, 'solicitudes') || '';
-        if (linkedIdsStr) {
-          const linkedIds = linkedIdsStr.split(',').map((id: string) => id.trim().toUpperCase());
-          return this.allTickets().filter(t => 
-            linkedIds.includes(t.id?.toUpperCase() || '') || 
-            linkedIds.includes(t.codigoSeguimiento?.toUpperCase() || '')
-          );
-        }
-      } catch (err) {
-        console.warn('Error reading wf:solicitudes attribute', err);
+      if (!deptName && el.name) {
+        deptName = el.name;
+      }
+      if (deptName) {
+        return this.allTickets().filter(t => 
+          t.departamentoActual?.toLowerCase() === deptName.toLowerCase()
+        );
       }
     }
     
@@ -280,30 +274,27 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
 
   obtenerTicketsAsignadosEnDiagrama(): string[] {
     if (!this.modeler) return [];
-    const assigned: string[] = [];
+    const activeKey = this.selectedWorkflowKey();
+    
+    // Obtener los IDs de las tareas presentes en el lienzo
+    const taskIdsInCanvas = new Set<string>();
     try {
       const elementRegistry = this.modeler.get('elementRegistry');
       const elements = elementRegistry.getAll();
       elements.forEach((e: any) => {
-        if ((e.type === 'bpmn:UserTask' || e.type === 'bpmn:Task') && e.businessObject) {
-          const linkedStr = this.getWfAttr(e.businessObject, 'solicitudes') || '';
-          if (linkedStr) {
-            linkedStr.split(',').forEach((val: string) => {
-              const cleaned = val.trim().toUpperCase();
-              if (cleaned) assigned.push(cleaned);
-            });
-          }
-          const name = e.businessObject.name || '';
-          const match = name.match(/#(WF-[0-9a-zA-Z-]+)/i);
-          if (match && match[1]) {
-            assigned.push(match[1].toUpperCase());
-          }
+        if ((e.type === 'bpmn:UserTask' || e.type === 'bpmn:Task') && e.id) {
+          taskIdsInCanvas.add(e.id);
         }
       });
     } catch (err) {
-      console.warn('Error scanning assigned tickets in diagram', err);
+      console.warn('Error scanning tasks in canvas:', err);
     }
-    return assigned;
+
+    // Filtrar solicitudes en base de datos que estén en estas tareas
+    return this.allTickets()
+      .filter((t: any) => t.workflowDefinitionId === activeKey && t.tareaActualId && taskIdsInCanvas.has(t.tareaActualId))
+      .map(t => t.codigoSeguimiento?.toUpperCase())
+      .filter(Boolean) as string[];
   }
 
   obtenerDepartamentoDeElementoSeleccionado(): string | null {
@@ -319,11 +310,27 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
   }
 
   obtenerDepartamentoDeElemento(elementId: string): string | null {
+    this.diagramUpdateCount(); // Forzar reactividad del template
     if (!this.modeler || !elementId) return null;
     try {
       const elementRegistry = this.modeler.get('elementRegistry');
       const shape = elementRegistry.get(elementId);
-      return this.getWfAttr(shape?.businessObject, 'departamento');
+      if (!shape) return null;
+
+      // 1. Obtener el departamento directo del atributo del nodo
+      let depto = this.getWfAttr(shape.businessObject, 'departamento');
+      if (depto) return depto;
+
+      // 2. Si no tiene, buscar en la jerarquía de padres (Lane o Participant)
+      let currentParent = shape.parent;
+      while (currentParent) {
+        if (currentParent.type === 'bpmn:Lane' || currentParent.type === 'bpmn:Participant') {
+          depto = this.getWfAttr(currentParent.businessObject, 'departamento') || currentParent.businessObject?.name;
+          if (depto) return depto;
+        }
+        currentParent = currentParent.parent;
+      }
+      return null;
     } catch {
       return null;
     }
@@ -357,68 +364,40 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
   asignarTicketATarea(ticketIdOrCode: string) {
     const el = this.selectedElement();
     if (!el || !this.modeler) return;
-    
-    this.updateLocalDiagramAssignment(ticketIdOrCode, el);
-    // Mark changes to enable the Save button
-    this.hasUnsavedChanges.set(true);
-  }
 
-  private updateLocalDiagramAssignment(ticketIdOrCode: string, el: any) {
-    try {
-      const elementRegistry = this.modeler.get('elementRegistry');
-      const modeling = this.modeler.get('modeling');
-      const shape = elementRegistry.get(el.id);
-      if (!shape || !shape.businessObject) return;
-      
-      this.ensureAttrsExist(shape.businessObject);
-      
-      // 1. Quitar de cualquier otro nodo (mantener 1 a 1)
-      const elements = elementRegistry.getAll();
-      elements.forEach((e: any) => {
-        if (e.id !== el.id && (e.type === 'bpmn:UserTask' || e.type === 'bpmn:Task') && e.businessObject) {
-          const linkedStr = this.getWfAttr(e.businessObject, 'solicitudes') || '';
-          if (linkedStr) {
-            const list = linkedStr.split(',').map((s: string) => s.trim().toUpperCase());
-            const filtered = list.filter((s: string) => s !== ticketIdOrCode.toUpperCase());
-            this.setWfAttr(e, 'solicitudes', filtered.join(','));
-          }
+    const ticket = this.allTickets().find(t => 
+      t.id === ticketIdOrCode || 
+      t.codigoSeguimiento?.toUpperCase() === ticketIdOrCode.toUpperCase()
+    );
+
+    if (ticket && ticket.id) {
+      const flowKey = this.selectedWorkflowKey();
+      this.supportService.cambiarTareaBpm(ticket.id, flowKey, el.id, el.name || el.id).subscribe({
+        next: () => {
+          this.loadLiveData(true);
+        },
+        error: (err) => {
+          alert('Error al asignar solicitud a la etapa: ' + this.extraerMensajeError(err));
         }
       });
-      
-      // 2. Añadir al nodo seleccionado
-      const currentLinked = this.getWfAttr(shape.businessObject, 'solicitudes') || '';
-      const list = currentLinked ? currentLinked.split(',').map((s: string) => s.trim().toUpperCase()) : [];
-      if (!list.includes(ticketIdOrCode.toUpperCase())) {
-        list.push(ticketIdOrCode.toUpperCase());
-        this.setWfAttr(shape, 'solicitudes', list.join(','));
-      }
-      
-      this.selectedElement.set({ ...el });
-    } catch (err) {
-      console.error('Error in local ticket assignment:', err);
     }
   }
 
   desasignarTicketDeTarea(ticketIdOrCode: string) {
-    const el = this.selectedElement();
-    if (!el || !this.modeler) return;
-    
-    try {
-      const elementRegistry = this.modeler.get('elementRegistry');
-      const modeling = this.modeler.get('modeling');
-      const shape = elementRegistry.get(el.id);
-      if (!shape || !shape.businessObject) return;
-      
-      const currentLinked = this.getWfAttr(shape.businessObject, 'solicitudes') || '';
-      if (currentLinked) {
-        const list = currentLinked.split(',').map((s: string) => s.trim().toUpperCase());
-        const filtered = list.filter((s: string) => s !== ticketIdOrCode.toUpperCase());
-        
-        this.setWfAttr(shape, 'solicitudes', filtered.join(','));
-        this.selectedElement.set({ ...el });
-      }
-    } catch (err) {
-      console.error('Error desassigning ticket', err);
+    const ticket = this.allTickets().find(t => 
+      t.id === ticketIdOrCode || 
+      t.codigoSeguimiento?.toUpperCase() === ticketIdOrCode.toUpperCase()
+    );
+
+    if (ticket && ticket.id) {
+      this.supportService.cambiarTareaBpm(ticket.id, 'sin-proceso', 'sin-asignar', 'Sin Asignar').subscribe({
+        next: () => {
+          this.loadLiveData(true);
+        },
+        error: (err) => {
+          alert('Error al desasignar la solicitud: ' + this.extraerMensajeError(err));
+        }
+      });
     }
   }
 
@@ -499,7 +478,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
     const key = this.selectedWorkflowKey();
     return this.definitions().find(d => d.key === key) || { name: 'Procurement Workflow', key: 'procurement-workflow', version: 1 };
   });
-  autosaveEnabled = signal<boolean>(false);
+  autosaveEnabled = signal<boolean>(true);
   departamentoAislado = signal<string | null>(null);
   private autosaveDebounce: any = null;
 
@@ -684,31 +663,8 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
 
     this.docService.asociarASolicitud(docId, targetSolicitudId, targetTareaId).subscribe({
       next: (docActualizado) => {
-        if (tipoVinculo === 'TAREA') {
-          try {
-            const elementRegistry = this.modeler.get('elementRegistry');
-            const modeling = this.modeler.get('modeling');
-            const shape = elementRegistry.get(el.id);
-
-            if (shape && shape.businessObject) {
-              const currentIds = this.getLinkedDocIds(el.id);
-              if (!currentIds.includes(docId)) {
-                currentIds.push(docId);
-                this.setWfAttr(shape, 'documentos', currentIds.join(','));
-                this.elementDocumentLinkages[el.id] = currentIds.join(',');
-
-                // Force template reactive recalculation
-                this.selectedElement.set({ ...el });
-              }
-            }
-          } catch (e) {
-            console.error('Error updating BPMN XML for linked doc', e);
-          }
-        }
-        
         this.cargarDocumentosDeEtapa(el.id);
         this.cargarDocumentos();
-        this.guardarDiagrama('Documento "' + docActualizado.nombre + '" vinculado.');
       },
       error: (err) => {
         alert('Error al vincular el documento: ' + this.extraerMensajeError(err));
@@ -723,31 +679,8 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
     // Desasociar en el backend poniéndole un id de etapa genérico
     this.docService.asociarASolicitud(docId, 'bpmn-central').subscribe({
       next: () => {
-        try {
-          const elementRegistry = this.modeler.get('elementRegistry');
-          const modeling = this.modeler.get('modeling');
-          const shape = elementRegistry.get(el.id);
-
-          if (shape && shape.businessObject) {
-            const currentIds = this.getLinkedDocIds(el.id);
-            const filtered = currentIds.filter(id => id !== docId);
-
-            if (filtered.length > 0) {
-              this.setWfAttr(shape, 'documentos', filtered.join(','));
-              this.elementDocumentLinkages[el.id] = filtered.join(',');
-            } else {
-              this.setWfAttr(shape, 'documentos', null);
-              delete this.elementDocumentLinkages[el.id];
-            }
-
-            this.selectedElement.set({ ...el });
-          }
-        } catch (e) {
-          console.error('Error updating BPMN XML for unlinked doc', e);
-        }
         this.cargarDocumentosDeEtapa(el.id);
         this.cargarDocumentos();
-        this.guardarDiagrama('Documento desvinculado de la tarea.');
       },
       error: (err) => {
         alert('Error al desvincular el documento: ' + this.extraerMensajeError(err));
@@ -777,25 +710,17 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       }
       this.colorearNodos();
       this.parseAllXMLAttrs();
+      this.diagramUpdateCount.update(c => c + 1);
     } catch {
       await this.modeler.importXML(WORKFLOW_BPMN_XML);
       this.colorearNodos();
+      this.diagramUpdateCount.update(c => c + 1);
     }
   }
 
-  // Parse all custom wf:documentos attributes in the diagram
+  // Parse all custom attributes in the diagram (No-op in decoupled architecture)
   private parseAllXMLAttrs() {
-    if (!this.modeler) return;
-    try {
-      const registry = this.modeler.get('elementRegistry');
-      const elements = registry.getAll();
-      for (const el of elements) {
-        const docLinks = this.getWfAttr(el.businessObject, 'documentos');
-        if (docLinks) {
-          this.elementDocumentLinkages[el.id] = docLinks;
-        }
-      }
-    } catch {}
+    // Las vinculaciones se cargan de forma dinámica desde base de datos
   }
 
   async guardarDiagrama(customComment?: string) {
@@ -820,9 +745,6 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
 
       this.supportService.guardarWorkflowDefinition(defPayload, myUser, myDept).subscribe({
         next: (saved: any) => {
-          // Después de guardar el XML, sincronizar las asignaciones de tickets al backend
-          this.syncTicketAssignmentsToBackend();
-
           this.saving.set(false);
           this.hasUnsavedChanges.set(false);
           this.diagramVersion.set(saved.version);
@@ -843,34 +765,28 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
     }
   }
 
-  private syncTicketAssignmentsToBackend() {
-    if (!this.modeler) return;
-    const flowKey = this.selectedWorkflowKey();
-    if (!flowKey) return;
-
-    try {
-      const elementRegistry = this.modeler.get('elementRegistry');
-      const allElements = elementRegistry.getAll();
-      
-      allElements.forEach((el: any) => {
-        if ((el.type === 'bpmn:UserTask' || el.type === 'bpmn:Task') && el.businessObject) {
-          const linkedStr = this.getWfAttr(el.businessObject, 'solicitudes') || '';
-          const ticketCodes = linkedStr ? linkedStr.split(',').map((s: string) => s.trim().toUpperCase()) : [];
-          
-          ticketCodes.forEach((code: string) => {
-            if (!code) return;
-            const ticket = this.allTickets().find(t => t.codigoSeguimiento?.toUpperCase() === code);
-            if (ticket && ticket.id) {
-              // Si el ticket no tiene flow o tarea vinculada correctamente, sincronizar
-              if (ticket.workflowDefinitionId !== flowKey || ticket.tareaActualId !== el.id) {
-                this.supportService.cambiarTareaBpm(ticket.id, flowKey, el.id, el.businessObject.name || el.id).subscribe();
-              }
-            }
-          });
+  reiniciarEntornoDePruebas() {
+    if (confirm('¿Estás seguro de que deseas reiniciar la base de datos de pruebas? Esto eliminará todos los tickets actuales y recreará el conjunto de pruebas maestro.')) {
+      this.saving.set(true);
+      this.saveMessage.set('Limpiando y re-sembrando base de datos...');
+      this.supportService.resetSeed().subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.saveMessage.set('Entorno restablecido');
+          setTimeout(() => this.saveMessage.set(''), 3000);
+          alert('¡Base de datos reseteada y sembrada con éxito!');
+          // Recargar todo el estado local
+          this.cargarDiagramaDesdeBackend();
+          this.cargarDepartamentos();
+          this.cargarDocumentos();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.saveMessage.set('Error en reinicio');
+          console.error(err);
+          alert('Hubo un error al reiniciar la base de datos de pruebas.');
         }
       });
-    } catch (e) {
-      console.warn('Error syncing ticket assignments', e);
     }
   }
 
@@ -980,6 +896,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         this.lastEditor.set(diagrama.editadoPor || '');
         this.colorearNodos();
         this.parseAllXMLAttrs();
+        this.diagramUpdateCount.update(c => c + 1);
         setTimeout(() => this.saveMessage.set(''), 3000);
 
         const conteo = this.conteoPorEstado(this.allTickets());
@@ -1075,32 +992,24 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         this.addOverlayToElement(elementId, metrics, estado.toLowerCase().replace('_', '-'));
       }
 
-      // 2. Procesar TODAS las demás tareas del diagrama (Vinculaciones manuales)
+      // 2. Procesar TODAS las demás tareas del diagrama (Vinculaciones manuales en base de datos)
       const allElements = registry.getAll();
+      const activeKey = this.selectedWorkflowKey();
       allElements.forEach((el: any) => {
         if ((el.type === 'bpmn:UserTask' || el.type === 'bpmn:Task') && el.businessObject) {
           // Si ya lo procesamos arriba como estado maestro, saltar
           if (Object.values(this.estadoElementoMap).includes(el.id)) return;
 
-          // Obtener tickets vinculados a este nodo específico
-          const linkedStr = this.getWfAttr(el.businessObject, 'solicitudes') || '';
-          const linkedCodes = linkedStr ? linkedStr.split(',').map((s: string) => s.trim().toUpperCase()) : [];
-          
-          // También buscar por nombre #WF-XXXX
-          const nameMatch = (el.businessObject.name || '').match(/#(WF-[0-9a-zA-Z-]+)/i);
-          if (nameMatch && nameMatch[1]) linkedCodes.push(nameMatch[1].toUpperCase());
+          // Obtener tickets vinculados a este nodo específico por base de datos
+          const ticketsEnNodo = allTickets.filter(t => 
+            t.workflowDefinitionId === activeKey && 
+            t.tareaActualId === el.id
+          );
 
-          if (linkedCodes.length > 0) {
-            const ticketsEnNodo = allTickets.filter(t => 
-              linkedCodes.includes(t.codigoSeguimiento?.toUpperCase() || '') ||
-              linkedCodes.includes(t.id?.toUpperCase() || '')
-            );
-
-            if (ticketsEnNodo.length > 0) {
-              const metrics = this.computeMetricsForTickets(ticketsEnNodo);
-              metricsMap[el.id] = metrics;
-              this.addOverlayToElement(el.id, metrics, 'custom-task');
-            }
+          if (ticketsEnNodo.length > 0) {
+            const metrics = this.computeMetricsForTickets(ticketsEnNodo);
+            metricsMap[el.id] = metrics;
+            this.addOverlayToElement(el.id, metrics, 'custom-task');
           }
         }
       });
@@ -1722,7 +1631,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       if (deptoAislado) {
         elements.forEach((e: any) => {
           if ((e.type === 'bpmn:UserTask' || e.type === 'bpmn:Task') && e.businessObject) {
-            const depto = this.getWfAttr(e.businessObject, 'departamento') || '';
+            const depto = this.obtenerDepartamentoDeElemento(e.id) || '';
             if (depto.toLowerCase() !== deptoAislado.toLowerCase()) {
               modeling.setColor([e], { fill: '#f8fafc', stroke: '#cbd5e1' });
             }
@@ -1858,13 +1767,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
   }
 
   obtenerDeptoAsignado(elementId: string): string {
-    if (!this.modeler) return '';
-    try {
-      const elementRegistry = this.modeler.get('elementRegistry');
-      const el = elementRegistry.get(elementId);
-      return this.getWfAttr(el?.businessObject, 'departamento') || '';
-    } catch {}
-    return '';
+    return this.obtenerDepartamentoDeElemento(elementId) || '';
   }
 
   asignarDepartamentoATarea(elementId: string, deptoNombre: string) {
@@ -1891,6 +1794,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
   }
 
   onDiagramChanged() {
+    this.diagramUpdateCount.update(c => c + 1);
     if (this.autosaveEnabled()) {
       if (this.autosaveDebounce) {
         clearTimeout(this.autosaveDebounce);
@@ -2018,6 +1922,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
   }
 
   obtenerTareasDeDepto(deptoNombre: string): { id: string, name: string, type: string, estado: string }[] {
+    this.diagramUpdateCount(); // Forzar suscripción reactiva en Angular
     if (!this.modeler) return [];
     try {
       const elementRegistry = this.modeler.get('elementRegistry');
@@ -2029,7 +1934,7 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
         .map((e: any) => {
           const id = e.id;
           const name = e.businessObject.name || id;
-          const assignedDepto = this.getWfAttr(e.businessObject, 'departamento') || '';
+          const assignedDepto = this.obtenerDepartamentoDeElemento(id) || '';
           const estado = this.obtenerEstadoDesdeElemento(id);
           return { id, name, type: e.type, depto: assignedDepto, estado };
         })
@@ -2186,11 +2091,38 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
 
   getWfAttr(businessObject: any, attrName: string): string | null {
     if (!businessObject) return null;
-    // Intentar obtener de varias formas (según versión de moddle y namespace)
-    return businessObject.get?.('wf:' + attrName) || 
-           businessObject['wf:' + attrName] || 
-           businessObject.$attrs?.['wf:' + attrName] || 
-           null;
+    const lowerName = attrName.toLowerCase();
+    
+    // 1. Intentar usando el método get oficial de bpmn-moddle
+    try {
+      const val = businessObject.get?.('wf:' + attrName);
+      if (val) return val;
+    } catch {}
+    try {
+      const val = businessObject.get?.(attrName);
+      if (val) return val;
+    } catch {}
+
+    // 2. Intentar acceso directo a propiedad
+    if (businessObject['wf:' + attrName]) return businessObject['wf:' + attrName];
+    if (businessObject[attrName]) return businessObject[attrName];
+
+    // 3. Buscar en el mapa $attrs de atributos no reconocidos
+    if (businessObject.$attrs) {
+      if (businessObject.$attrs['wf:' + attrName]) return businessObject.$attrs['wf:' + attrName];
+      if (businessObject.$attrs[attrName]) return businessObject.$attrs[attrName];
+      
+      const keys = Object.keys(businessObject.$attrs);
+      for (const key of keys) {
+        const parts = key.split(':');
+        const localName = parts[parts.length - 1].toLowerCase();
+        if (localName === lowerName) {
+          return businessObject.$attrs[key];
+        }
+      }
+    }
+
+    return null;
   }
 
   setWfAttr(shape: any, attrName: string, value: string | null) {
@@ -2204,6 +2136,8 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
     });
     this.isImporting = false;
     this.hasUnsavedChanges.set(true);
+    
+    this.onDiagramChanged();
   }
 
   ensureAttrsExist(businessObject: any) {

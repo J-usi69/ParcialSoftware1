@@ -786,8 +786,7 @@
         </button>
       </div>
 
-      <div class="preview-modal-body">
-        {{ pv.contenidoColaborativoSnapshot || 'Esta versión no contiene texto.' }}
+      <div class="preview-modal-body" [innerHTML]="convertirMarkdownAHtml(pv.contenidoColaborativoSnapshot || 'Esta versión no contiene texto.')">
       </div>
 
       <div class="preview-modal-actions">
@@ -803,5 +802,17 @@
       </div>
     </div>
   </div>
+  }
+
+  <!-- Real-time Collaborative Cursor Pointers Overlay -->
+  @for (peer of activePeersList(); track peer.username) {
+    @if (peer.cursor && peer.username !== authService.currentUser()?.username) {
+      <div class="collaborator-cursor" [style.left.px]="peer.cursor.x" [style.top.px]="peer.cursor.y">
+        <svg class="cursor-pointer-svg" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0 0V11L3.5 7.5L8 15L11 13.5L6.5 6L11 5.5L0 0Z" fill="#0d9488" stroke="#0f172a" stroke-width="1.5" stroke-linejoin="miter"/>
+        </svg>
+        <span class="cursor-label">{{ peer.username }}</span>
+      </div>
+    }
   }
 </div>

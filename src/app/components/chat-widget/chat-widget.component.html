@@ -2,30 +2,99 @@
 <div class="fixed bottom-[88px] right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end gap-2">
 
   @if (isOpen()) {
-    <div class="relative flex flex-col w-[calc(100vw-32px)] sm:w-[420px] h-[60vh] sm:h-[75vh] max-h-[800px] min-h-[350px] sm:min-h-[400px] border-2 border-slate-900 bg-white shadow-[4px_4px_0_0_var(--theme-border-text-color)] sm:shadow-[8px_8px_0_0_var(--theme-border-text-color)] transition-all overflow-hidden">
+    <div class="relative flex flex-col w-[calc(100vw-32px)] sm:w-[420px] h-[60vh] sm:h-[75vh] max-h-[800px] min-h-[350px] sm:min-h-[400px] border-2 border-slate-900 bg-white shadow-[4px_4px_0_0_#0f172a] sm:shadow-[8px_8px_0_0_#0f172a] transition-all overflow-hidden">
       
       <!-- Top Window Title Bar -->
       <div class="flex items-center justify-between p-2 pl-3 bg-white border-b-2 border-slate-900 shrink-0">
         <div class="flex items-center gap-2">
-          <div class="w-2 h-2 rounded-full bg-emerald-500 border border-slate-900"></div>
-          <span class="text-[10px] font-black tracking-widest text-slate-900 uppercase">SYS.LINK ACTIVE</span>
+          <div class="w-2 h-2 rounded-full bg-emerald-500 border border-slate-900 animate-pulse"></div>
+          <span class="text-[10px] font-black tracking-widest text-slate-900 uppercase">SYS.COPILOT ACTIVE</span>
         </div>
         <div class="flex items-center gap-2">
-          <button (click)="expandirChat()" class="text-[10px] uppercase font-bold text-slate-500 hover:text-slate-900 transition-colors" title="Abrir en pantalla completa">
-            [ MAX ]
+          <button (click)="expandirChat()" class="text-[9px] uppercase font-black text-slate-500 hover:text-indigo-600 transition-colors" title="Abrir asistente completo">
+            [ ASISTENTE ]
           </button>
           <button (click)="toggleChat()" class="text-slate-500 hover:text-slate-900 text-lg font-bold px-2 flex items-center justify-center leading-none">&times;</button>
         </div>
       </div>
 
-      <!-- The Core AI Copilot nested component -->
-      <div class="flex-1 min-h-0 bg-slate-50 relative flex flex-col">
-        <app-ai-copilot 
-          class="flex-1 flex flex-col overflow-hidden"
-          [callesData]="callesData()" 
-          [presencia]="presencia()"
-          (copilotEvent)="onCopilotEvent($event)">
-        </app-ai-copilot>
+      <!-- Main Direct Chat Stream -->
+      <div class="flex-1 min-h-0 bg-slate-50 relative flex flex-col p-4 overflow-y-auto gap-4" #chatScroll>
+        @for (msg of chatMessages(); track msg.id) {
+          <div class="flex flex-col max-w-[85%]" 
+               [class.self-end]="!msg.isAi" 
+               [class.self-start]="msg.isAi">
+            
+            <div class="p-3 border-2 border-slate-900 text-xs font-bold leading-relaxed"
+                 [ngClass]="{
+                   'bg-white text-slate-900 shadow-[3px_3px_0_0_#0f172a]': !msg.isAi,
+                   'bg-indigo-50 text-slate-900 shadow-[3px_3px_0_0_#7c3aed]': msg.isAi && msg.kind !== 'error' && msg.kind !== 'success',
+                   'bg-rose-50 text-rose-950 border-rose-900 shadow-[3px_3px_0_0_#ef4444]': msg.kind === 'error',
+                   'bg-emerald-50 text-emerald-950 border-emerald-900 shadow-[3px_3px_0_0_#10b981]': msg.kind === 'success'
+                 }">
+              <p class="whitespace-pre-wrap font-sans m-0">{{ msg.text }}</p>
+            </div>
+            
+            <span class="text-[8px] font-black text-slate-400 mt-1 uppercase" 
+                  [class.text-right]="!msg.isAi">
+              {{ msg.isAi ? 'COPILOT IA' : 'TÚ' }} // {{ msg.time | date:'HH:mm' }}
+            </span>
+          </div>
+        }
+
+        <!-- Thinking Loader -->
+        @if (isThinking()) {
+          <div class="flex flex-col max-w-[85%] self-start animate-pulse">
+            <div class="p-3 bg-indigo-50 border-2 border-slate-900 text-slate-950 text-xs font-bold shadow-[3px_3px_0_0_#4f46e5] flex items-center gap-2">
+              <span class="flex h-2 w-2 relative">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-indigo-600"></span>
+              </span>
+              <span>Procesando consulta...</span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Chat Bottom Input Console -->
+      <div class="p-3 border-t-2 border-slate-900 bg-white shrink-0">
+        <div class="flex gap-2">
+          <!-- Microphone Voice Button -->
+          <button 
+            (click)="toggleListening()"
+            [title]="voiceService.isListening() ? 'Detener dictado' : 'Iniciar dictado por voz'"
+            class="flex items-center justify-center border-2 border-slate-900 w-10 h-10 transition-all shrink-0 cursor-pointer"
+            [class.bg-rose-500]="voiceService.isListening()"
+            [class.border-rose-900]="voiceService.isListening()"
+            [class.text-white]="voiceService.isListening()"
+            [class.animate-pulse]="voiceService.isListening()"
+            [class.bg-white]="!voiceService.isListening()"
+            [class.text-slate-900]="!voiceService.isListening()">
+            <mat-icon fontSet="material-symbols-rounded">{{ voiceService.isListening() ? 'mic' : 'mic_none' }}</mat-icon>
+          </button>
+
+          <input 
+            type="text" 
+            [(ngModel)]="currentInput"
+            (keyup.enter)="enviarMensaje()"
+            [disabled]="isThinking()"
+            placeholder="Haz una pregunta técnica..." 
+            class="flex-1 border-2 border-slate-900 px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-600 disabled:opacity-50 placeholder:text-slate-400" />
+          
+          <button 
+            (click)="enviarMensaje()" 
+            [disabled]="isThinking() || !currentInput().trim()"
+            class="border-2 border-slate-900 bg-slate-900 text-white font-black text-[10px] px-4 py-2 hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-slate-900 active:translate-y-[1px] transition-all cursor-pointer">
+            ENVIAR
+          </button>
+        </div>
+        
+        <!-- Live Recording Hint -->
+        @if (voiceService.isListening()) {
+          <div class="text-[9px] font-black text-rose-600 uppercase tracking-widest mt-2 flex items-center gap-1 animate-pulse">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span> Escuchando voz activa... Habla ahora
+          </div>
+        }
       </div>
 
     </div>
@@ -34,7 +103,7 @@
   <!-- Floating Toggle Button -->
   <button 
     (click)="toggleChat()"
-    class="relative flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center border-2 border-slate-900 bg-slate-900 text-white shadow-[3px_3px_0_0_#7c3aed] sm:shadow-[4px_4px_0_0_#7c3aed] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_0_#7c3aed] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none group">
+    class="relative flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center border-2 border-slate-900 bg-slate-900 text-white shadow-[3px_3px_0_0_#7c3aed] sm:shadow-[4px_4px_0_0_#7c3aed] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_0_#7c3aed] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none group cursor-pointer">
     
     <!-- Neural glow behind the icon -->
     <div class="absolute inset-0 bg-[#7c3aed] blur-[8px] opacity-0 group-hover:opacity-40 transition-opacity"></div>

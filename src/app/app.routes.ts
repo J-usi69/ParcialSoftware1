@@ -60,6 +60,10 @@ export const routes: Routes = [
       {
         path: 'bpmn-workspace',
         loadComponent: () => import('./pages/bpmn-workspace/bpmn-workspace.component').then(m => m.BpmnWorkspaceComponent)
+      },
+      {
+        path: 'carpetas',
+        loadComponent: () => import('./pages/gestion-carpetas/gestion-carpetas.component').then(m => m.GestionCarpetasComponent)
       }
     ]
   },

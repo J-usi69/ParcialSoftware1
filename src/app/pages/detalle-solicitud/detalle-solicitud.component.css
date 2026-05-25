@@ -111,3 +111,13 @@ article {
 article:hover {
   transform: translateX(4px);
 }
+
+/* Perfect centering for all material icons inside this component */
+mat-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+  width: 1em !important;
+  height: 1em !important;
+}

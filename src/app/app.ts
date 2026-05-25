@@ -28,12 +28,13 @@ import { NotificationCenterComponent } from './shared/components/notification-ce
 })
 export class App implements OnDestroy {
   private static readonly FULL_BLEED_ROUTES = ['/mapa-avanzado', '/bpmn-workspace', '/documentos/editar'];
-  private static readonly CHAT_WIDGET_HIDDEN_ROUTES = ['/mapa-avanzado', '/asistente', '/bpmn-workspace', '/documentos/editar'];
+  private static readonly CHAT_WIDGET_HIDDEN_ROUTES = ['/mapa-avanzado', '/asistente', '/documentos/editar'];
   private static readonly ONLINE_WIDGET_HIDDEN_ROUTES = ['/mapa-avanzado', '/asistente', '/bpmn-workspace', '/documentos/editar'];
   private static readonly SIDEBAR_COMPACT_STORAGE_KEY = 'WF_SIDEBAR_COMPACT';
   private static readonly PRIMARY_ITEMS: SidebarRoute[] = [
     { label: 'Inicio', route: '/', icon: 'space_dashboard' },
     { label: 'Solicitudes', route: '/solicitudes', icon: 'inbox' },
+    { label: 'Carpetas', route: '/carpetas', icon: 'folder' },
     { label: 'Informes', route: '/informes', icon: 'analytics' },
     { label: 'DMS', route: '/documentos', icon: 'description' },
   ];
@@ -282,6 +283,7 @@ export class App implements OnDestroy {
     if (url.startsWith('/informes')) return 'Informes operativos';
     if (url.startsWith('/crear')) return 'Nueva solicitud';
     if (url.startsWith('/documentos')) return 'Gestión Documental (DMS)';
+    if (url.startsWith('/carpetas')) return 'Gestión de Carpetas';
     if (url.startsWith('/detalle/')) return 'Detalle de solicitud';
     if (url.startsWith('/usuarios')) return 'Gestion de usuarios';
     if (url.startsWith('/departamentos')) return 'Gestion de departamentos';

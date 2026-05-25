@@ -32,6 +32,11 @@
               "node_modules/bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css",
               "node_modules/diagram-js-minimap/assets/diagram-js-minimap.css",
               "node_modules/@foblex/flow/styles/default.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "@stomp/stompjs",
+              "@joint/core",
+              "bpmn-js"
             ]
           },
           "configurations": {
@@ -44,7 +49,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "30kB",
+                  "maximumWarning": "50kB",
                   "maximumError": "60kB"
                 }
               ],

@@ -70,8 +70,16 @@ export class WorkflowSupportService {
   }
 
   obtenerDiagramaCalles(): Observable<Record<string, SolicitudResponse[]>> {
-    // Implementación mock o real si existe endpoint
-    return of({});
+    return this.http
+      .get<ApiResponse<Record<string, SolicitudResponse[]>>>(`${this.basePath}/api/v1/workflows/diagrama/calles`)
+      .pipe(
+        map((res) => {
+          if (!res.datos) {
+            return {};
+          }
+          return res.datos;
+        })
+      );
   }
 
   obtenerRecomendacionReasignacion(solicitudId: string): Observable<ReasignacionRecomendacion> {
@@ -165,10 +173,10 @@ export class WorkflowSupportService {
       );
   }
 
-  asociarProcesoBpm(solicitudId: string, workflowId: string, tareaId: string, tareaNombre: string): Observable<any> {
+  asociarProcesoBpm(solicitudId: string, workflowDefinitionId: string, tareaId: string, tareaNombre: string): Observable<any> {
     return this.http
-      .post<ApiResponse<any>>(`${this.basePath}/api/v1/workflows/${solicitudId}/asociar-bpm`, null, {
-        params: { workflowId, tareaId, tareaNombre }
+      .patch<ApiResponse<any>>(`${this.basePath}/api/v1/workflows/${solicitudId}/bpm-proceso`, null, {
+        params: { workflowDefinitionId, tareaId, tareaNombre }
       })
       .pipe(map(res => res.datos));
   }
@@ -202,5 +210,9 @@ export class WorkflowSupportService {
     return this.http
       .get<ApiResponse<any[]>>(`${this.basePath}/api/v1/departamentos`)
       .pipe(map((res) => (res.datos || []).map((d: any) => d.nombre)));
+  }
+
+  resetSeed(): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.basePath}/api/v1/bpmn/definitions/reset-seed`, null);
   }
 }

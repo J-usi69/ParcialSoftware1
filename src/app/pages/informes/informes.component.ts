@@ -377,10 +377,10 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
       const riskClass = p.status === 'Alto' ? 'risk-alto' : p.status === 'Moderado' ? 'risk-mod' : 'risk-opt';
       return `
         <tr>
-          <td style="font-family: 'Space Mono', monospace; font-weight: 700; border: 2px solid #0f172a; padding: 10px 12px;">${p.depto}</td>
-          <td style="border: 2px solid #0f172a; padding: 10px 12px;"><span class="badge ${riskClass}">${p.status} (${p.risk}%)</span></td>
-          <td style="text-align: right; font-weight: 600; border: 2px solid #0f172a; padding: 10px 12px;">+${p.delayFactor} hrs</td>
-          <td style="text-align: right; border: 2px solid #0f172a; padding: 10px 12px;">${p.activeCount} solicitudes</td>
+          <td style="font-family: 'Space Mono', monospace; font-weight: 700; border: 2px solid #1e293b; padding: 10px 12px;">${p.depto}</td>
+          <td style="border: 2px solid #1e293b; padding: 10px 12px;"><span class="badge ${riskClass}">${p.status} (${p.risk}%)</span></td>
+          <td style="text-align: right; font-weight: 600; border: 2px solid #1e293b; padding: 10px 12px;">+${p.delayFactor} hrs</td>
+          <td style="text-align: right; border: 2px solid #1e293b; padding: 10px 12px;">${p.activeCount} solicitudes</td>
         </tr>
       `;
     }).join('');
@@ -398,11 +398,11 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
   <meta charset="UTF-8">
   <title>Reporte Analítico Predictivo - Ref: OPER-IA-${this.totales()}</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;900&family=Space+Mono:wght@400;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Space+Mono:wght@400;700&display=swap');
     
     body {
       font-family: 'Outfit', sans-serif;
-      color: #0f172a;
+      color: #1e293b;
       background: #ffffff;
       margin: 0;
       padding: 40px;
@@ -412,17 +412,19 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
     }
     
     .report-container {
-      max-width: 800px;
+      max-width: 820px;
       margin: 0 auto;
     }
     
     /* Premium Stark Corporate Header */
     .header-box {
-      border: 4px solid #0f172a;
+      border: 2px solid #1e293b;
+      border-left: 6px solid #0d9488;
       background: #f8fafc;
-      padding: 24px;
+      padding: 28px;
       margin-bottom: 30px;
-      box-shadow: 6px 6px 0 0 #0f172a;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
     }
     
     .header-eyebrow {
@@ -436,31 +438,39 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
     }
     
     .header-title {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 900;
       text-transform: uppercase;
+      color: #0f172a;
       margin: 0 0 16px 0;
       letter-spacing: -0.02em;
-      line-height: 1.1;
+      line-height: 1.2;
     }
     
+    /* Stable Column Grid via CSS Table */
     .meta-grid {
-      display: grid;
-      grid-template-cols: repeat(3, 1fr);
-      gap: 16px;
-      border-top: 2px solid #0f172a;
-      padding-top: 14px;
+      display: table;
+      width: 100%;
+      table-layout: fixed;
+      border-top: 2px solid #e2e8f0;
+      padding-top: 16px;
       font-family: 'Space Mono', monospace;
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
     }
     
+    .meta-item {
+      display: table-cell;
+      width: 33.333%;
+      vertical-align: top;
+    }
+    
     .meta-item span {
       display: block;
       color: #64748b;
       font-size: 8px;
-      margin-bottom: 2px;
+      margin-bottom: 4px;
       font-weight: 700;
     }
     
@@ -470,44 +480,56 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
-      border-bottom: 3px solid #0f172a;
-      padding-bottom: 4px;
+      color: #0f172a;
+      border-bottom: 2px solid #1e293b;
+      padding-bottom: 6px;
       margin-bottom: 16px;
-      margin-top: 32px;
+      margin-top: 36px;
       letter-spacing: 0.05em;
     }
     
-    /* Elegant Structured KPI Board */
+    /* Stable Flexbox fallback for KPIs to ensure horizontal printing */
     .kpi-grid {
-      display: grid;
-      grid-template-cols: repeat(4, 1fr);
-      gap: 12px;
+      display: table;
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: separate;
+      border-spacing: 12px 0;
+      margin-left: -12px;
+      margin-right: -12px;
       margin-bottom: 30px;
     }
     
     .kpi-card {
-      border: 2px solid #0f172a;
+      display: table-cell;
+      width: 25%;
+      border: 2px solid #1e293b;
       background: #ffffff;
-      padding: 12px;
+      padding: 16px 12px;
       text-align: center;
+      vertical-align: top;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px 0 rgba(0,0,0,0.02);
     }
     
     .kpi-card-label {
       font-family: 'Space Mono', monospace;
-      font-size: 8px;
+      font-size: 8.5px;
       font-weight: 700;
       color: #64748b;
       text-transform: uppercase;
+      margin-bottom: 6px;
     }
     
     .kpi-card-val {
-      font-size: 20px;
+      font-size: 24px;
       font-weight: 900;
+      color: #0f172a;
       margin: 4px 0;
     }
     
     .kpi-card-sub {
-      font-size: 8px;
+      font-size: 9px;
       color: #94a3b8;
       font-weight: 600;
       text-transform: uppercase;
@@ -518,24 +540,27 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
       width: 100%;
       border-collapse: collapse;
       margin-bottom: 30px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid #1e293b;
     }
     
     .kpi-table th {
-      background: #0f172a;
+      background: #1e293b;
       color: #ffffff;
       font-family: 'Space Mono', monospace;
-      font-size: 9px;
+      font-size: 9.5px;
       text-transform: uppercase;
       font-weight: 700;
       text-align: left;
-      padding: 8px 12px;
-      border: 2px solid #0f172a;
+      padding: 12px 14px;
+      border: 2px solid #1e293b;
     }
     
     .kpi-table td {
-      padding: 10px 12px;
-      border: 2px solid #0f172a;
-      font-size: 11px;
+      padding: 12px 14px;
+      border: 2px solid #e2e8f0;
+      font-size: 12px;
     }
     
     .kpi-table tr:nth-child(even) {
@@ -548,42 +573,46 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
       font-family: 'Space Mono', monospace;
       font-size: 9px;
       font-weight: 700;
-      padding: 2px 6px;
-      border: 2px solid #0f172a;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid #1e293b;
       text-transform: uppercase;
     }
     
     .badge.risk-alto {
       background: #fee2e2;
       color: #ef4444;
+      border-color: #fca5a5;
     }
     
     .badge.risk-mod {
       background: #ffedd5;
       color: #f97316;
+      border-color: #fed7aa;
     }
     
     .badge.risk-opt {
       background: #dcfce7;
       color: #16a34a;
+      border-color: #bbf7d0;
     }
     
     /* Document Body Text styles */
     .report-body {
-      font-size: 12.5px;
+      font-size: 13.5px;
       line-height: 1.7;
-      color: #1e293b;
+      color: #334155;
     }
     
     .report-body h4 {
-      font-size: 12.5px;
-      font-weight: 900;
+      font-size: 13.5px;
+      font-weight: 800;
       text-transform: uppercase;
       margin-top: 24px;
       margin-bottom: 10px;
       color: #0f172a;
       border-left: 4px solid #0d9488;
-      padding-left: 8px;
+      padding-left: 10px;
     }
     
     .report-body p {
@@ -601,21 +630,31 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
     
     /* Signature Box */
     .report-footer {
-      margin-top: 50px;
+      margin-top: 60px;
       border-top: 2px solid #e2e8f0;
-      padding-top: 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
+      padding-top: 24px;
+      display: table;
+      width: 100%;
+    }
+    
+    .footer-stamp-cell {
+      display: table-cell;
+      width: 60%;
+      vertical-align: bottom;
+    }
+    
+    .signature-cell {
+      display: table-cell;
+      width: 40%;
+      vertical-align: bottom;
     }
     
     .signature-box {
-      border: 2px solid #0f172a;
+      border: 2px solid #1e293b;
       background: #f8fafc;
-      padding: 16px;
-      width: 250px;
+      padding: 20px;
       text-align: center;
-      box-shadow: 4px 4px 0 0 #0f172a;
+      border-radius: 8px;
     }
     
     .signature-title {
@@ -624,29 +663,31 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
       font-weight: 700;
       color: #64748b;
       text-transform: uppercase;
-      margin-bottom: 35px;
+      margin-bottom: 40px;
     }
     
     .signature-line {
-      border-top: 2px solid #0f172a;
-      padding-top: 4px;
-      font-size: 10.5px;
+      border-top: 2px solid #1e293b;
+      padding-top: 6px;
+      font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
+      color: #0f172a;
     }
     
     .signature-sub {
-      font-size: 8px;
+      font-size: 8.5px;
       color: #64748b;
       font-weight: 600;
     }
     
     .footer-stamp {
       font-family: 'Space Mono', monospace;
-      font-size: 8px;
+      font-size: 8.5px;
       font-weight: 700;
       text-transform: uppercase;
       color: #94a3b8;
+      line-height: 1.5;
     }
     
     @media print {
@@ -671,7 +712,7 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
   <div class="report-container">
     <!-- Header Block -->
     <div class="header-box">
-      <p class="header-eyebrow">[STARK-WORKFLOW DIGITAL AUDIT]</p>
+      <p class="header-eyebrow">AUDITORÍA DIGITAL STARK-WORKFLOW</p>
       <h1 class="header-title">Reporte de Calibración Predictiva e Inferencia Operacional</h1>
       
       <div class="meta-grid">
@@ -696,27 +737,27 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
       
       <div class="kpi-grid">
         <!-- Total -->
-        <div class="kpi-card" style="border: 2px solid #0f172a; background: #ffffff; padding: 12px; text-align: center;">
-          <div class="kpi-card-label">[Trámites Totales]</div>
+        <div class="kpi-card">
+          <div class="kpi-card-label">Trámites Totales</div>
           <div class="kpi-card-val">${this.totales()}</div>
           <div class="kpi-card-sub">Volumen del sistema</div>
         </div>
         <!-- Cierre -->
-        <div class="kpi-card" style="border: 2px solid #0f172a; background: #ffffff; padding: 12px; text-align: center;">
-          <div class="kpi-card-label">[Tasa de Cierre]</div>
-          <div class="kpi-card-val" style="color: #16a34a; font-size: 20px; font-weight: 900; margin: 4px 0;">${this.tasaCierre()}%</div>
+        <div class="kpi-card">
+          <div class="kpi-card-label">Tasa de Cierre</div>
+          <div class="kpi-card-val" style="color: #16a34a;">${this.tasaCierre()}%</div>
           <div class="kpi-card-sub">${this.aprobadas()} aprobados</div>
         </div>
         <!-- Riesgo -->
-        <div class="kpi-card" style="border: 2px solid #0f172a; background: #ffffff; padding: 12px; text-align: center;">
-          <div class="kpi-card-label">[Tasa de Riesgo]</div>
-          <div class="kpi-card-val" style="color: #ef4444; font-size: 20px; font-weight: 900; margin: 4px 0;">${this.tasaRiesgo()}%</div>
+        <div class="kpi-card">
+          <div class="kpi-card-label">Tasa de Riesgo</div>
+          <div class="kpi-card-val" style="color: #ef4444;">${this.tasaRiesgo()}%</div>
           <div class="kpi-card-sub">${this.vencidas()} fuera de SLA</div>
         </div>
         <!-- En SLA -->
-        <div class="kpi-card" style="border: 2px solid #0f172a; background: #ffffff; padding: 12px; text-align: center;">
-          <div class="kpi-card-label">[Ciclo Óptimo]</div>
-          <div class="kpi-card-val" style="color: #0d9488; font-size: 20px; font-weight: 900; margin: 4px 0;">${this.enTiempo()}</div>
+        <div class="kpi-card">
+          <div class="kpi-card-label">Ciclo Óptimo</div>
+          <div class="kpi-card-val" style="color: #0d9488;">${this.enTiempo()}</div>
           <div class="kpi-card-sub">Trámites en tiempo</div>
         </div>
       </div>
@@ -726,17 +767,17 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
     <div class="kpi-section">
       <div class="section-title">Predicciones Neuronales de Embotellamiento (Model: TensorFlow Multilayer)</div>
       
-      <table class="kpi-table" style="width: 100%; border-collapse: collapse; margin-bottom: 30px;">
+      <table class="kpi-table">
         <thead>
           <tr>
-            <th style="background: #0f172a; color: #ffffff; font-family: 'Space Mono', monospace; font-size: 9px; text-transform: uppercase; font-weight: 700; text-align: left; padding: 8px 12px; border: 2px solid #0f172a;">Departamento Evaluado</th>
-            <th style="background: #0f172a; color: #ffffff; font-family: 'Space Mono', monospace; font-size: 9px; text-transform: uppercase; font-weight: 700; text-align: left; padding: 8px 12px; border: 2px solid #0f172a;">Índice de Riesgo</th>
-            <th style="background: #0f172a; color: #ffffff; font-family: 'Space Mono', monospace; font-size: 9px; text-transform: uppercase; font-weight: 700; text-align: right; padding: 8px 12px; border: 2px solid #0f172a;">Demora Proyectada</th>
-            <th style="background: #0f172a; color: #ffffff; font-family: 'Space Mono', monospace; font-size: 9px; text-transform: uppercase; font-weight: 700; text-align: right; padding: 8px 12px; border: 2px solid #0f172a;">Carga Activa</th>
+            <th>Departamento Evaluado</th>
+            <th>Índice de Riesgo</th>
+            <th style="text-align: right;">Demora Proyectada</th>
+            <th style="text-align: right;">Carga Activa</th>
           </tr>
         </thead>
         <tbody>
-          ${predictionsRows || '<tr><td colspan="4" style="text-align: center; color: #64748b; border: 2px solid #0f172a; padding: 10px 12px;">No se disponen de coeficientes neuronales activos. Reentrene el modelo en la consola.</td></tr>'}
+          ${predictionsRows || '<tr><td colspan="4" style="text-align: center; color: #64748b; border: 2px solid #1e293b; padding: 10px 12px;">No se disponen de coeficientes neuronales activos. Reentrene el modelo en la consola.</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -751,15 +792,19 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
 
     <!-- Signatures and Stamp Section -->
     <div class="report-footer">
-      <div class="footer-stamp">
-        Sello Digital: SEC-ALGO-OPT-CALIB-${Math.floor(100000 + Math.random() * 900000)}<br>
-        Firmado Electrónicamente con Gemini IA Core
+      <div class="footer-stamp-cell">
+        <div class="footer-stamp">
+          Sello Digital: SEC-ALGO-OPT-CALIB-${Math.floor(100000 + Math.random() * 900000)}<br>
+          Firmado Electrónicamente con Gemini IA Core
+        </div>
       </div>
       
-      <div class="signature-box">
-        <div class="signature-title">RESPONSABLE DE AUDITORÍA Y EMISIÓN</div>
-        <div class="signature-line">${emisor}</div>
-        <div class="signature-sub">${depto}</div>
+      <div class="signature-cell">
+        <div class="signature-box">
+          <div class="signature-title">RESPONSABLE DE AUDITORÍA Y EMISIÓN</div>
+          <div class="signature-line">${emisor}</div>
+          <div class="signature-sub">${depto}</div>
+        </div>
       </div>
     </div>
   </div>

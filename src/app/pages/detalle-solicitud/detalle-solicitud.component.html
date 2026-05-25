@@ -1,51 +1,54 @@
 <div class="wf-page wf-view relative flex flex-col gap-5 pb-12 wf-animate-in">
-  <!-- Volver al dashboard -->
-  <button
-    class="w-fit border-2 border-slate-900 bg-white px-4 py-2 text-xs font-black text-slate-900 shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-200 transition uppercase tracking-wider cursor-pointer"
-    [routerLink]="['/']">
-    <span class="flex items-center gap-1.5 font-mono">
-      <svg class="h-4 w-4 stroke-[3px]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-        <path d="M19 12H5M12 19l-7-7 7-7" />
-      </svg>
-      Volver al dashboard
-    </span>
-  </button>
+  <div class="flex items-center justify-between flex-wrap gap-4">
+    <!-- Volver al dashboard -->
+    <button
+      class="w-fit border-2 border-slate-900 bg-white px-4 py-2 text-xs font-black text-slate-900 shadow-[2px_2px_0_0_#0f172a] hover:bg-slate-200 transition uppercase tracking-wider cursor-pointer"
+      [routerLink]="['/']">
+      <span class="flex items-center gap-1.5 font-mono">
+        <svg class="h-4 w-4 stroke-[3px]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+        Volver al dashboard
+      </span>
+    </button>
+  </div>
 
   @if (solicitud(); as s) {
   <!-- Cabecera de solicitud (Mantener ID técnico y Estado) -->
-  <section class="relative overflow-hidden border-4 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#0f172a] sm:p-8">
-    <div class="relative z-10 flex flex-wrap items-center justify-between gap-6">
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-5">
+  <section class="relative overflow-hidden border-4 border-slate-900 bg-white p-4 sm:p-6 md:p-8 shadow-[6px_6px_0_0_#0f172a] md:shadow-[8px_8px_0_0_#0f172a]">
+    <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div class="min-w-0 w-full md:flex-1">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
           <div
-            class="hidden sm:grid h-20 w-20 place-items-center border-4 border-slate-900 bg-slate-50 text-2xl font-black text-slate-900 font-mono shadow-[4px_4px_0_0_#0f172a]">
+            class="hidden sm:grid h-20 w-20 shrink-0 place-items-center border-4 border-slate-900 bg-slate-50 text-2xl font-black text-slate-900 font-mono shadow-[4px_4px_0_0_#0f172a]">
             #{{ s.codigoSeguimiento?.slice(-2) }}
           </div>
-          <div class="min-w-0">
+          <div class="min-w-0 w-full">
             <h1
-              class="text-3xl sm:text-5xl font-black text-slate-900 uppercase font-mono tracking-tighter leading-none mb-2">
+              class="text-xl sm:text-3xl md:text-5xl font-black text-slate-900 uppercase font-mono tracking-tighter leading-snug sm:leading-none mb-3 break-words">
               {{ s.titulo }}</h1>
-            <div class="flex flex-wrap items-center gap-4">
+            <div class="flex flex-wrap items-center gap-3 sm:gap-4 mt-2">
               <span
-                class="bg-amber-400 border-2 border-slate-900 px-3 py-1 text-[11px] font-black text-slate-900 font-mono shadow-[2px_2px_0_0_#0f172a]">
+                class="bg-amber-400 border-2 border-slate-900 px-3 py-1 text-[10px] sm:text-[11px] font-black text-slate-900 font-mono shadow-[2px_2px_0_0_#0f172a]">
                 {{ s.codigoSeguimiento }}
               </span>
-              <span class="text-[10px] text-slate-400 font-black uppercase tracking-widest">Registrado: {{
-                s.fechaCreacion | date:'dd MMM yyyy' }}</span>
+              <span class="text-[10px] text-slate-400 font-black uppercase tracking-widest">
+                Registrado: {{ s.fechaCreacion | date:'dd MMM yyyy' }}
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="flex flex-col items-end gap-3">
-        <span class="font-mono text-[10px] font-black text-slate-400 uppercase tracking-widest">Estado Vital</span>
-        <div class="flex items-center gap-3 border-4 border-slate-900 bg-white px-8 py-3 shadow-[6px_6px_0_0_#0f172a]"
+      <div class="flex flex-col items-start md:items-end gap-2 w-full md:w-auto shrink-0 border-t-2 border-dashed border-slate-100 md:border-none pt-4 md:pt-0">
+        <span class="font-mono text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest">Estado Vital</span>
+        <div class="w-full md:w-auto flex items-center justify-center md:justify-start gap-3 border-4 border-slate-900 bg-white px-6 py-2.5 sm:px-8 sm:py-3 shadow-[4px_4px_0_0_#0f172a] md:shadow-[6px_6px_0_0_#0f172a]"
           [class.text-amber-600]="s.estado === 'PENDIENTE'" [class.text-blue-600]="s.estado === 'EN_REVISION'"
           [class.text-emerald-600]="s.estado === 'APROBADO'" [class.text-rose-600]="s.estado === 'RECHAZADO'">
-          <div class="h-4 w-4 border-2 border-slate-900 animate-pulse" [class.bg-amber-400]="s.estado === 'PENDIENTE'"
+          <div class="h-4 w-4 border-2 border-slate-900 animate-pulse shrink-0" [class.bg-amber-400]="s.estado === 'PENDIENTE'"
             [class.bg-blue-500]="s.estado === 'EN_REVISION'" [class.bg-emerald-500]="s.estado === 'APROBADO'"
             [class.bg-rose-500]="s.estado === 'RECHAZADO'"></div>
-          <span class="text-lg font-black uppercase font-mono tracking-tight">{{ s.estado }}</span>
+          <span class="text-base sm:text-lg font-black uppercase font-mono tracking-tight">{{ s.estado }}</span>
         </div>
       </div>
     </div>
@@ -62,7 +65,7 @@
         <div
           class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-4 border-yellow-700 pb-6">
           <div class="flex items-center gap-4">
-            <div class="p-3 bg-yellow-400 border-2 border-slate-900 shadow-[2px_2px_0_0_#0f172a]">
+            <div class="p-3 bg-yellow-400 border-2 border-slate-900 shadow-[2px_2px_0_0_#0f172a] flex items-center justify-center">
               <mat-icon fontSet="material-symbols-rounded" class="text-slate-900 !text-3xl">psychology</mat-icon>
             </div>
             <div>
@@ -75,13 +78,17 @@
           </div>
 
           <div class="flex items-center gap-4">
-            @if (voiceService.isListening() || voiceService.transcript() || isAiFilling()) {
+            @if (voiceService.isListening() || voiceService.transcript() || voiceService.getInterim() || isAiFilling())
+            {
             <div class="flex flex-col items-end text-right">
               <span class="text-[9px] font-black uppercase text-rose-600 animate-pulse">
-                {{ isAiFilling() ? 'PROCESANDO...' : 'DICTADO ACTIVO' }}
+                {{ isAiFilling() ? 'PROCESANDO CON GEMINI...' : 'DICTADO EN TIEMPO REAL' }}
               </span>
-              <p class="text-[10px] text-yellow-800 font-bold max-w-[200px] truncate italic">{{
-                voiceService.transcript() || 'Escuchando...' }}</p>
+              <p class="text-[10px] text-yellow-800 font-bold max-w-[250px] truncate italic">
+                {{ voiceService.transcript() }}
+                <span class="text-purple-600 italic font-black">{{ voiceService.getInterim() }}</span>
+                @if (!voiceService.transcript() && !voiceService.getInterim()) { Escuchando... }
+              </p>
             </div>
             }
             <button (click)="toggleVoice()"
@@ -143,13 +150,183 @@
           </button>
         </div>
         } @else {
-        <div class="py-10 text-center border-2 border-dashed border-yellow-400 bg-yellow-50/50">
-          <mat-icon fontSet="material-symbols-rounded"
-            class="text-yellow-600 !text-4xl mb-2">settings_input_component</mat-icon>
-          <p class="text-xs font-black text-yellow-800 uppercase tracking-tighter">Sin campos configurados</p>
-          <p class="text-[10px] text-yellow-700 font-bold max-w-xs mx-auto mt-2">Usa el botón "DISEÑAR IA" en el mapa
-            BPMN para añadir campos a esta etapa.</p>
+        @if (!s.workflowDefinitionId) {
+        <!-- No process definition linked widget -->
+        <div class="py-8 px-6 border-4 border-slate-900 bg-amber-50 shadow-[4px_4px_0_0_#0f172a] text-center">
+          <mat-icon fontSet="material-symbols-rounded" class="text-amber-600 !text-5xl mb-3">account_tree</mat-icon>
+          <h4 class="text-xs font-black text-slate-900 uppercase tracking-tighter">Esta solicitud no está vinculada a
+            ningún flujo BPMN</h4>
+          <p class="text-[10px] text-slate-600 font-bold max-w-md mx-auto mt-2 mb-6">
+            Para diseñar campos de IA personalizados, habilitar dictado por voz y realizar el seguimiento automatizado
+            por etapas, vincula esta solicitud a un proceso de negocio.
+          </p>
+
+          @if (workflowDefinitions().length > 0) {
+          <div class="max-w-xs mx-auto bg-white border-2 border-slate-900 p-4 shadow-[4px_4px_0_0_#0f172a] text-left">
+            <label class="block text-[9px] font-black uppercase text-slate-500 mb-2">Selecciona un Proceso BPMN:</label>
+            <div class="wf-simple-select-wrapper mb-4">
+              <select [value]="selectedWorkflowKey()" (change)="selectedWorkflowKey.set($any($event.target).value)"
+                class="wf-simple-input !border-slate-900 !bg-white !text-xs font-bold !py-2.5">
+                @for (def of workflowDefinitions(); track def.key) {
+                <option [value]="def.key">{{ def.name }}</option>
+                }
+              </select>
+              <mat-icon fontSet="material-symbols-rounded" class="wf-simple-select-icon">expand_more</mat-icon>
+            </div>
+
+            <button (click)="iniciarProcesoBpm()" [disabled]="isSubmitting"
+              class="w-full bg-green-400 border-2 border-slate-900 py-2.5 font-black text-[10px] uppercase shadow-[2px_2px_0_0_#0f172a] hover:bg-green-300 transition-all cursor-pointer flex items-center justify-center gap-2">
+              <mat-icon fontSet="material-symbols-rounded" class="!text-xs">play_arrow</mat-icon>
+              Iniciar y Vincular Flujo
+            </button>
+          </div>
+          } @else {
+          <div class="text-[10px] font-bold text-amber-800">
+            No hay procesos de negocio diseñados en el sistema. Ve al Panel de Control o al BPMN Workspace para diseñar
+            uno.
+          </div>
+          }
         </div>
+        } @else {
+        <!-- COPILOTO IA - AUDITORÍA DE PROCESO AUTÓNOMA -->
+        <div class="flex flex-col gap-6">
+
+          <!-- Title Bar -->
+          <div class="border-4 border-slate-900 bg-blue-500 p-6 shadow-[6px_6px_0_0_#0f172a] text-white">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+              <div class="flex items-center gap-3">
+                <mat-icon fontSet="material-symbols-rounded"
+                  class="text-amber-400 !text-3xl animate-pulse">neurology</mat-icon>
+                <div>
+                  <h4 class="text-sm font-black uppercase tracking-wider font-mono">Copiloto Inteligente de Procesos
+                  </h4>
+                  <p class="text-[9px] text-indigo-200 uppercase tracking-widest font-black font-mono">Auditoría en
+                    tiempo real por Gemini AI</p>
+                </div>
+              </div>
+              <span
+                class="bg-amber-400 text-slate-950 text-[8px] px-2 py-1 font-mono font-black uppercase tracking-widest border border-slate-950 shadow-[1px_1px_0_0_#0f172a]">
+                Activo y Analizando
+              </span>
+            </div>
+          </div>
+
+          <!-- Content Card / Skeleton -->
+          @if (cargandoDiagnosticoIa()) {
+          <div class="border-4 border-slate-900 bg-white p-8 shadow-[6px_6px_0_0_#0f172a] text-center font-mono">
+            <div
+              class="h-10 w-10 border-4 border-indigo-900 border-t-transparent rounded-full animate-spin mx-auto mb-4">
+            </div>
+            <p class="text-xs font-black uppercase tracking-wider text-slate-700 animate-pulse">La IA está leyendo el
+              historial y analizando relaciones...</p>
+            <span class="text-[9px] text-slate-400 font-bold uppercase block mt-1">Generando dictamen de riesgo y
+              recomendación</span>
+          </div>
+          } @else if (diagnosticoAutoIa(); as diag) {
+          <div class="border-4 border-slate-900 bg-white p-6 shadow-[8px_8px_0_0_#4f46e5] space-y-6 font-mono">
+
+            <!-- Executive Summary -->
+            <div class="border-l-4 border-indigo-500 pl-4 py-1.5">
+              <span class="text-[9px] font-black text-slate-400 uppercase tracking-wider block mb-1">Síntesis Contextual
+                de la IA</span>
+              <p class="text-xs font-black text-slate-800 leading-relaxed uppercase">
+                "{{ diag.resumen }}"
+              </p>
+            </div>
+
+            <!-- Risk Assessment & Priority suggestions -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+              <!-- Risk Badge -->
+              <div class="border-2 border-slate-900 p-4 bg-slate-50 shadow-[3px_3px_0_0_#0f172a]">
+                <span class="text-[8px] font-black text-slate-400 uppercase block mb-2">Evaluación de Riesgo</span>
+                <div class="flex items-center gap-2">
+                  <span
+                    class="border-2 border-slate-900 px-3 py-1 text-xs font-black uppercase shadow-[2px_2px_0_0_#0f172a]"
+                    [class.bg-green-400]="diag.riesgo === 'Bajo'" [class.bg-amber-400]="diag.riesgo === 'Medio'"
+                    [class.bg-rose-400]="diag.riesgo === 'Alto'">
+                    {{ diag.riesgo }}
+                  </span>
+                  <span class="text-[9px] text-slate-600 font-bold leading-tight">{{ diag.justificacionRiesgo }}</span>
+                </div>
+              </div>
+
+              <!-- Recommended Action -->
+              <div class="border-2 border-slate-900 p-4 bg-indigo-50/50 shadow-[3px_3px_0_0_#4f46e5]">
+                <span class="text-[8px] font-black text-indigo-900 uppercase block mb-1">Próximo Paso Sugerido</span>
+                <p class="text-[10px] font-black text-indigo-950 uppercase leading-snug">
+                  {{ diag.recomendacionAccion }}
+                </p>
+              </div>
+
+            </div>
+
+            <!-- 1-Click Action Button -->
+            <div class="pt-4 border-t-2 border-dashed border-slate-200">
+              <button (click)="aplicarAutoPilotoIa()"
+                class="w-full bg-amber-400 hover:bg-amber-300 border-4 border-slate-900 py-3.5 px-6 font-black text-xs uppercase tracking-wider text-slate-950 shadow-[4px_4px_0_0_#0f172a] transition-all cursor-pointer flex items-center justify-center gap-3">
+                <mat-icon fontSet="material-symbols-rounded" class="text-slate-950 animate-bounce">bolt</mat-icon>
+                Auto-Aplicar Recomendación de la IA
+              </button>
+              <p class="text-[9px] text-slate-400 text-center font-bold uppercase mt-2">
+                Rellena comentarios técnicos y prepara el re-rutamiento automáticamente basados en el historial
+              </p>
+            </div>
+
+          </div>
+          } @else {
+          <div class="border-4 border-slate-900 bg-white p-6 shadow-[6px_6px_0_0_#0f172a] text-center">
+            <button (click)="generarDiagnosticoAutonomo()"
+              class="bg-indigo-600 hover:bg-indigo-500 text-white border-2 border-slate-900 py-2.5 px-6 font-black text-xs uppercase shadow-[3px_3px_0_0_#3b82f6] transition-all cursor-pointer">
+              Analizar Solicitud con Gemini
+            </button>
+          </div>
+          }
+
+          <!-- Self-healing diagnostics panel (Keep as Developer utility) -->
+          @if (tareasDisponibles().length > 0) {
+          <details class="group border-2 border-slate-900 bg-white p-4 shadow-[3px_3px_0_0_#0f172a] text-left">
+            <summary class="flex items-center justify-between cursor-pointer list-none select-none font-mono">
+              <div class="flex items-center gap-2">
+                <mat-icon fontSet="material-symbols-rounded" class="text-slate-700 !text-sm">build</mat-icon>
+                <span class="text-[10px] font-black uppercase text-slate-800">Depurador y Enlace de Tareas (BPMN)</span>
+              </div>
+              <mat-icon fontSet="material-symbols-rounded"
+                class="text-slate-500 transition-transform group-open:rotate-180">expand_more</mat-icon>
+            </summary>
+
+            <div class="mt-4 border-t border-slate-100 pt-4 text-left font-mono">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[10px] mb-3 text-slate-500">
+                <div><strong>Flujo ID:</strong> {{ s.workflowDefinitionId || 'No asignado' }}</div>
+                <div><strong>Etapa ID:</strong> {{ s.tareaActualId || 'No asignada' }}</div>
+              </div>
+
+              <div class="flex flex-col gap-2">
+                @for (tarea of tareasDisponibles(); track tarea.id) {
+                <div class="flex items-center justify-between border border-slate-100 p-2 text-xs hover:bg-slate-50">
+                  <div class="flex flex-col">
+                    <span class="font-bold text-slate-800">{{ tarea.name }}</span>
+                    <span class="text-[9px] text-slate-400 font-mono">{{ tarea.id }}</span>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    @if (tarea.id !== s.tareaActualId) {
+                    <button (click)="cambiarEtapaTicket(tarea.id)"
+                      class="bg-yellow-400 border border-slate-900 px-3 py-1 font-black text-[9px] uppercase shadow-[1px_1px_0_0_#0f172a] hover:bg-yellow-300 transition-all cursor-pointer">
+                      Enlazar
+                    </button>
+                    } @else {
+                    <span class="text-[9px] font-black text-yellow-600 uppercase pr-2">Activo</span>
+                    }
+                  </div>
+                </div>
+                }
+              </div>
+            </div>
+          </details>
+          }
+        </div>
+        }
         }
       </section>
 

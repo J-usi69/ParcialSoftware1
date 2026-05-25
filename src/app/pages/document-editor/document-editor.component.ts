@@ -317,6 +317,10 @@ export class DocumentEditorComponent implements OnInit, OnDestroy {
       next: (doc) => {
         this.documento.set(doc);
         this.contenido = doc.contenidoColaborativo || '';
+        // If content contains raw Markdown/plain text rather than HTML, convert it
+        if (this.contenido && !/<[a-z/][\s\S]*>/i.test(this.contenido)) {
+          this.contenido = this.convertirMarkdownAHtml(this.contenido);
+        }
         this.editor.commands.setContent(this.contenido, { emitUpdate: false });
         this.recalcularPaginacion();
 
@@ -547,6 +551,11 @@ export class DocumentEditorComponent implements OnInit, OnDestroy {
     if (!this.estaBloqueadoPorMi()) return;
     if (confirm(`¿Estás seguro de que deseas reemplazar el borrador actual con el contenido de la Versión ${version.version}?`)) {
       this.contenido = version.contenidoColaborativoSnapshot || '';
+      // If content contains raw Markdown/plain text rather than HTML, convert it
+      if (this.contenido && !/<[a-z/][\s\S]*>/i.test(this.contenido)) {
+        this.contenido = this.convertirMarkdownAHtml(this.contenido);
+      }
+      this.editor.commands.setContent(this.contenido);
       this.onContentChange();
       this.previewVersion.set(null);
     }
@@ -859,95 +868,159 @@ ${finalPrompt}
     // Remove AI Marker before processing
     html = html.replace(/PROCESADO_POR_IA/g, '').trim();
 
-    // 1. Detectar y convertir tablas Markdown de tipo: | Tarea | Estado |
+    // 1. Convert bold, italics, and inline code first (inline)
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+    html = html.replace(/`(.*?)`/g, '<code>$1</code>');
+
+    // 2. Parse block elements line by line
     const lines = html.split('\n');
+    const resultBlocks: string[] = [];
+    
     let inTable = false;
-    let tableHtml = '';
-    const parsedLines: string[] = [];
+    let tableHeaders: string[] = [];
+    let tableRows: string[][] = [];
+    
+    let inList = false;
+    let listItems: string[] = [];
+    let listType: 'ul' | 'ol' = 'ul';
+
+    const flushTable = () => {
+      if (!inTable) return;
+      inTable = false;
+      let tHtml = '<table style="width: 100%; border-collapse: collapse; margin: 24px 0; border: 3px solid #0f172a; box-shadow: 6px 6px 0 0 #0f172a;">';
+      if (tableHeaders.length > 0) {
+        tHtml += '<thead><tr style="background-color: #f1f5f9; border-bottom: 3px solid #0f172a;">';
+        tableHeaders.forEach(h => {
+          tHtml += `<th style="border: 2px solid #0f172a; padding: 12px; text-align: left; font-weight: 900; font-family: monospace; font-size: 12px; text-transform: uppercase;">${h}</th>`;
+        });
+        tHtml += '</tr></thead>';
+      }
+      tHtml += '<tbody>';
+      tableRows.forEach(row => {
+        tHtml += '<tr style="border-bottom: 2px solid #0f172a;">';
+        row.forEach(cell => {
+          let cellStyle = 'border: 2px solid #0f172a; padding: 12px; font-size: 12px;';
+          let cellContent = cell;
+          
+          // Highlight status keywords
+          const lowerCell = cell.toLowerCase();
+          if (lowerCell.includes('completado') || lowerCell.includes('aprobado') || lowerCell.includes('éxito')) {
+            cellContent = `<span style="background: #dcfce7; color: #16a34a; font-weight: 900; padding: 2px 4px; border: 1px solid #16a34a;">${cell}</span>`;
+          } else if (lowerCell.includes('pendiente') || lowerCell.includes('revisión') || lowerCell.includes('proceso')) {
+            cellContent = `<span style="background: #fef9c3; color: #ca8a04; font-weight: 900; padding: 2px 4px; border: 1px solid #ca8a04;">${cell}</span>`;
+          } else if (lowerCell.includes('rechazado') || lowerCell.includes('crítico') || lowerCell.includes('error') || lowerCell.includes('vencido')) {
+            cellContent = `<span style="background: #fef2f2; color: #dc2626; font-weight: 900; padding: 2px 4px; border: 1px solid #dc2626;">${cell}</span>`;
+          }
+          tHtml += `<td style="${cellStyle}">${cellContent}</td>`;
+        });
+        tHtml += '</tr>';
+      });
+      tHtml += '</tbody></table>';
+      resultBlocks.push(tHtml);
+      tableHeaders = [];
+      tableRows = [];
+    };
+
+    const flushList = () => {
+      if (!inList) return;
+      inList = false;
+      const tag = listType;
+      let lHtml = `<${tag} style="margin-bottom: 1.25rem; padding-left: 1.5rem; list-style-type: ${tag === 'ul' ? 'disc' : 'decimal'};">`;
+      listItems.forEach(item => {
+        lHtml += `<li style="margin-bottom: 0.25rem;">${item}</li>`;
+      });
+      lHtml += `</${tag}>`;
+      resultBlocks.push(lHtml);
+      listItems = [];
+    };
 
     for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      
-      if (line.startsWith('|') && line.endsWith('|')) {
-        // Ignorar líneas de separación como |---|---|
-        if (line.includes('---') || line.includes('-:-')) {
+      const line = lines[i];
+      const trimmed = line.trim();
+
+      // Handle empty lines
+      if (trimmed === '') {
+        flushTable();
+        flushList();
+        continue;
+      }
+
+      // 1. Table parsing
+      if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+        flushList();
+        inTable = true;
+        // Ignore separator line like |---|---|
+        if (trimmed.includes('---') || trimmed.includes('-:-')) {
           continue;
         }
-        
-        const cells = line.split('|')
-          .slice(1, -1)
-          .map(c => c.trim());
-
-        if (!inTable) {
-          inTable = true;
-          tableHtml = '<table style="width: 100%; border-collapse: collapse; margin: 24px 0; border: 3px solid #0f172a; box-shadow: 6px 6px 0 0 #0f172a;"><thead><tr style="background-color: #f1f5f9; border-bottom: 3px solid #0f172a;">';
-          cells.forEach(cell => {
-            tableHtml += `<th style="border: 2px solid #0f172a; padding: 12px; text-align: left; font-weight: 900; font-family: monospace; font-size: 12px; text-transform: uppercase;">${cell}</th>`;
-          });
-          tableHtml += '</tr></thead><tbody>';
+        const cells = trimmed.split('|').slice(1, -1).map(c => c.trim());
+        if (tableHeaders.length === 0 && tableRows.length === 0) {
+          tableHeaders = cells;
         } else {
-          tableHtml += '<tr style="border-bottom: 2px solid #0f172a;">';
-          cells.forEach(cell => {
-            let cellStyle = 'border: 2px solid #0f172a; padding: 12px; font-size: 12px;';
-            let cellContent = cell;
-            
-            // Highlight status keywords
-            const lowerCell = cell.toLowerCase();
-            if (lowerCell.includes('completado') || lowerCell.includes('aprobado') || lowerCell.includes('éxito')) {
-              cellContent = `<span style="background: #dcfce7; color: #16a34a; font-weight: 900; padding: 2px 4px; border: 1px solid #16a34a;">${cell}</span>`;
-            } else if (lowerCell.includes('pendiente') || lowerCell.includes('revisión') || lowerCell.includes('proceso')) {
-              cellContent = `<span style="background: #fef9c3; color: #ca8a04; font-weight: 900; padding: 2px 4px; border: 1px solid #ca8a04;">${cell}</span>`;
-            } else if (lowerCell.includes('rechazado') || lowerCell.includes('crítico') || lowerCell.includes('error') || lowerCell.includes('vencido')) {
-              cellContent = `<span style="background: #fef2f2; color: #dc2626; font-weight: 900; padding: 2px 4px; border: 1px solid #dc2626;">${cell}</span>`;
-            }
-            
-            tableHtml += `<td style="${cellStyle}">${cellContent}</td>`;
-          });
-          tableHtml += '</tr>';
+          tableRows.push(cells);
         }
+        continue;
       } else {
-        if (inTable) {
-          inTable = false;
-          tableHtml += '</tbody></table>';
-          parsedLines.push(tableHtml);
-          tableHtml = '';
-        }
-        parsedLines.push(line);
+        flushTable();
       }
+
+      // 2. Unordered lists: - item or * item
+      const bulletMatch = line.match(/^\s*[-*+]\s+(.*?)$/);
+      if (bulletMatch) {
+        if (inList && listType !== 'ul') {
+          flushList();
+        }
+        inList = true;
+        listType = 'ul';
+        listItems.push(bulletMatch[1]);
+        continue;
+      }
+
+      // 3. Ordered lists: 1. item
+      const numMatch = line.match(/^\s*(\d+)\.\s+(.*?)$/);
+      if (numMatch) {
+        if (inList && listType !== 'ol') {
+          flushList();
+        }
+        inList = true;
+        listType = 'ol';
+        listItems.push(numMatch[2]);
+        continue;
+      }
+
+      // Not a list or table
+      flushList();
+
+      // 4. Headers
+      if (trimmed.startsWith('###')) {
+        resultBlocks.push(`<h3 style="font-weight: 800; font-size: 1.1rem; border-left: 4px solid #0f172a; padding-left: 8px; margin-top: 1.5rem; margin-bottom: 0.5rem; font-family: monospace;">${trimmed.replace(/^###\s*/, '')}</h3>`);
+        continue;
+      }
+      if (trimmed.startsWith('##')) {
+        resultBlocks.push(`<h2 style="font-weight: 900; font-size: 1.35rem; border-bottom: 2px solid #cbd5e1; padding-bottom: 4px; margin-top: 1.75rem; margin-bottom: 0.75rem; font-family: monospace;">${trimmed.replace(/^##\s*/, '')}</h2>`);
+        continue;
+      }
+      if (trimmed.startsWith('#')) {
+        resultBlocks.push(`<h1 style="font-weight: 900; font-size: 1.75rem; border-bottom: 4px solid #0f172a; padding-bottom: 8px; margin-top: 2rem; margin-bottom: 1rem; font-family: monospace;">${trimmed.replace(/^#\s*/, '')}</h1>`);
+        continue;
+      }
+
+      // 5. Blockquote
+      if (trimmed.startsWith('>')) {
+        resultBlocks.push(`<blockquote style="border-left: 6px solid #0f172a; background: #f1f5f9; padding: 12px 16px; margin: 16px 0; font-style: italic; color: #334155; box-shadow: 4px 4px 0 0 #0f172a;">${trimmed.replace(/^>\s*/, '')}</blockquote>`);
+        continue;
+      }
+
+      // 6. Regular paragraph
+      resultBlocks.push(`<p style="margin-bottom: 1rem; line-height: 1.7;">${trimmed}</p>`);
     }
-    if (inTable) {
-      tableHtml += '</tbody></table>';
-      parsedLines.push(tableHtml);
-    }
 
-    html = parsedLines.join('\n');
+    // Flush any remaining elements
+    flushTable();
+    flushList();
 
-    // 2. Bold text **texto** -> <strong>texto</strong>
-    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-
-    // 3. Italic text *texto* -> <em>texto</em>
-    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-
-    // 4. Listas desordenadas - item o * item -> <ul><li>item</li></ul>
-    html = html.replace(/^\s*[-*]\s+(.*?)$/gm, '<li>$1</li>');
-    // Wrap consecutive li items in ul
-    html = html.replace(/(?:<li>.*?<\/li>\s*)+/gs, (match) => `<ul style="margin-bottom: 1.25rem; padding-left: 1.5rem;">${match}</ul>`);
-
-    // 5. Encabezados Markdown #, ##, ###
-    html = html.replace(/^\s*###\s+(.*?)$/gm, '<h3 style="font-weight: 800; font-size: 1.1rem; border-left: 4px solid #0f172a; padding-left: 8px; margin-top: 1.5rem;">$1</h3>');
-    html = html.replace(/^\s*##\s+(.*?)$/gm, '<h2 style="font-weight: 900; font-size: 1.35rem; border-bottom: 2px solid #cbd5e1; padding-bottom: 4px; margin-top: 1.75rem;">$1</h2>');
-    html = html.replace(/^\s*#\s+(.*?)$/gm, '<h1 style="font-weight: 900; font-size: 1.75rem; border-bottom: 4px solid #0f172a; padding-bottom: 8px; margin-top: 2rem;">$1</h1>');
-
-    // 6. Blockquotes > texto
-    html = html.replace(/^\s*>\s+(.*?)$/gm, '<blockquote style="border-left: 6px solid #0f172a; background: #f1f5f9; padding: 12px 16px; margin: 16px 0; font-style: italic; color: #334155; box-shadow: 4px 4px 0 0 #0f172a;">$1</blockquote>');
-
-    // 7. Saltos de línea
-    // Double newlines to paragraphs
-    html = html.split(/\n\n+/).map(p => p.trim() ? `<p style="margin-bottom: 1.25rem;">${p}</p>` : '').join('');
-    // Single newlines to breaks (if not already inside a tag)
-    html = html.replace(/\n/g, '<br>');
-
-    return html;
+    return resultBlocks.join('\n');
   }
 
   insertHtmlAtCursor(text: string) {
