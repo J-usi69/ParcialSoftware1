@@ -33,6 +33,7 @@ export interface DocComment {
   selector: 'app-document-editor',
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatIconModule, RouterLink, TiptapEditorDirective],
+  providers: [VoiceRecognitionService],
   templateUrl: './document-editor.component.html',
   styleUrl: './document-editor.component.css'
 })

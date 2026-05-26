@@ -19,6 +19,7 @@ export interface SimpleChatMessage {
   selector: 'app-chat-widget',
   standalone: true,
   imports: [CommonModule, FormsModule, MatIconModule],
+  providers: [VoiceRecognitionService],
   templateUrl: './chat-widget.component.html'
 })
 export class ChatWidgetComponent implements OnDestroy, AfterViewChecked {

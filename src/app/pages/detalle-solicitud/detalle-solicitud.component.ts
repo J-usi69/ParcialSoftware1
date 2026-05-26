@@ -36,6 +36,7 @@ interface EventoHistorialView {
   selector: 'app-detalle-solicitud',
   standalone: true,
   imports: [RouterLink, DatePipe, NgClass, DecimalPipe, ReactiveFormsModule, MatIconModule],
+  providers: [VoiceRecognitionService],
   templateUrl: './detalle-solicitud.component.html',
   styleUrl: './detalle-solicitud.component.css'
 })
