@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -9,6 +9,7 @@ import { ReporteService, Reporte } from '../../api/api/reporte.service';
 import { ChatIARequest } from '../../api/model/chatIARequest';
 import { SolicitudResponse } from '../../api/model/solicitudResponse';
 import { AuthService } from '../../auth/auth.service';
+import { VoiceRecognitionService } from '../../shared/services/voice-recognition.service';
 
 export interface PredictionResult {
   depto: string;
@@ -22,14 +23,35 @@ export interface PredictionResult {
   selector: 'app-informes',
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule, MatIconModule],
+  providers: [VoiceRecognitionService],
   templateUrl: './informes.component.html',
   styleUrl: './informes.component.css'
 })
-export class InformesComponent implements OnInit {
+export class InformesComponent implements OnInit, OnDestroy {
   private workflowService = inject(WorkflowDepartamentalService);
   private authService = inject(AuthService);
   private aiService = inject(AsistenteIAService);
   private reportService = inject(ReporteService);
+  public readonly voiceService = inject(VoiceRecognitionService);
+
+  constructor() {
+    effect(() => {
+      const text = this.voiceService.transcript();
+      const interim = this.voiceService.getInterim();
+      if (this.voiceService.isListening()) {
+        const fullText = (text + ' ' + interim).trim();
+        if (fullText) {
+          this.aiSearchQuery.set(fullText);
+        }
+      }
+    }, { allowSignalWrites: true });
+  }
+
+  ngOnDestroy() {
+    if (this.voiceService.isListening()) {
+      this.voiceService.stop();
+    }
+  }
 
   solicitudes = signal<SolicitudResponse[]>([]);
   reportesGuardados = signal<Reporte[]>([]);
@@ -301,28 +323,51 @@ Responde SOLO en HTML profesional con clases de Tailwind si es posible. No preá
     });
   }
 
-  // Ask detailed questions to interrogate report data
+  toggleVoiceDictation() {
+    if (this.voiceService.isListening()) {
+      this.voiceService.stop();
+    } else {
+      this.voiceService.start();
+    }
+  }
+
+  // Ask detailed questions to interrogate report data - Specialized Business Consultant IA
   preguntarAlInformeIA() {
     const prompt = this.aiSearchQuery().trim();
     if (!prompt) return;
+
+    // Detener grabación si está activa
+    if (this.voiceService.isListening()) {
+      this.voiceService.stop();
+    }
 
     this.aiChatHistory.update(history => [...history, { sender: 'user', text: prompt, timestamp: new Date() }]);
     this.aiSearchQuery.set('');
     this.aiChatLoading.set(true);
 
     const user = this.authService.currentUser();
-    const statsContext = `
-El usuario pregunta sobre el informe de métricas actual: "${prompt}"
-Contexto del dashboard:
-- Totales: ${this.totales()}
-- Aprobadas: ${this.aprobadas()} (${this.tasaCierre()}%)
-- En Revisión: ${this.enRevision()}
-- Pendientes: ${this.pendientes()}
-- Rechazadas: ${this.rechazadas()}
-- Fuera de SLA: ${this.vencidas()} (${this.tasaRiesgo()}%)
-- Prioridades: Urgente ${this.urgentes()}, Alta ${this.altas()}
+    const reportTextClean = this.aiReportContent() ? this.aiReportContent()?.replace(/<[^>]*>/g, '') : 'No se ha generado el reporte ejecutivo aún.';
 
-Responde brevemente de forma profesional, clara y resolutiva en texto plano.
+    const statsContext = `
+[ROL] Eres el Consultor de Negocio y Especialista de Business Intelligence (BI) de la empresa.
+Tu especialidad es contestar preguntas sobre el informe de métricas actual, sugerir mejoras organizacionales y analizar los riesgos proyectados por TensorFlow.
+
+[CONTEXTO OPERACIONAL COMPLETO]
+- Volumen total de trámites: ${this.totales()}
+- Tasa de finalización (Cierre): ${this.tasaCierre()}% (${this.aprobadas()} resueltas, ${this.rechazadas()} rechazadas)
+- Tasa de riesgo por vencimiento de SLA: ${this.tasaRiesgo()}% (${this.vencidas()} vencidas, ${this.porVencer()} por vencer, ${this.enTiempo()} en tiempo)
+- Carga de prioridades: Urgente (${this.urgentes()}), Alta (${this.altas()}), Media (${this.medias()})
+
+[TEXTO COMPLETO DEL DOSSIER EJECUTIVO IA]
+${reportTextClean}
+
+[PREDICCIONES DEL MODELO TENSORFLOW]
+${this.tfPredictions().map(p => `- Departamento ${p.depto}: Riesgo de cuello de botella ${p.risk}% (${p.status}), Demora proyectada: +${p.delayFactor} horas, Trámites: ${p.activeCount}`).join('\n')}
+
+[PREGUNTA DE NEGOCIO DEL USUARIO]
+"${prompt}"
+
+Responde brevemente de forma sumamente profesional, ejecutiva, estratégica y resolutiva. Limita tu respuesta a un párrafo de análisis comercial y 3 puntos de acción clave recomendados. Responde en texto plano.
 `;
 
     const request: ChatIARequest = {
@@ -333,22 +378,34 @@ Responde brevemente de forma profesional, clara y resolutiva en texto plano.
     this.aiService.enviarMensajeUsuario(request).subscribe({
       next: (response) => {
         this.aiChatLoading.set(false);
-        const answer = response.datos?.respuesta || 'Lo siento, no pude procesar la consulta sobre el informe.';
+        const answer = response.datos?.respuesta || 'Lo siento, no pude procesar la consulta de negocio sobre el informe.';
         this.aiChatHistory.update(history => [...history, { sender: 'assistant', text: answer, timestamp: new Date() }]);
       },
       error: () => {
-        // Fallback simulated answer
+        // Fallback simulated business consultant answer
         setTimeout(() => {
           this.aiChatLoading.set(false);
           let answer = '';
           const low = prompt.toLowerCase();
           
-          if (low.includes('riesgo') || low.includes('sla')) {
-            answer = `La tasa de riesgo actual del ${this.tasaRiesgo()}% se atribuye principalmente a los ${this.vencidas()} expedientes vencidos en la bandeja de entrada. Se recomienda dar prioridad de revisión a estas colas antes de iniciar nuevos procesos.`;
-          } else if (low.includes('recomienda') || low.includes('hacer') || low.includes('balanceo')) {
-            answer = `Se sugiere transferir temporalmente la carga operativa del departamento con mayor índice de embotellamiento hacia áreas liberadas en base a las predicciones del modelo TensorFlow.`;
+          if (low.includes('riesgo') || low.includes('sla') || low.includes('vencid')) {
+            answer = `Análisis de SLA: Con un riesgo del ${this.tasaRiesgo()}%, los embotellamientos están afectando la entrega. 
+Acciones recomendadas:
+1. Priorizar la bandeja de expedientes vencidos (${this.vencidas()} casos) mediante reasignación automatizada.
+2. Establecer alertas inmediatas para los ${this.porVencer()} casos por vencer en las próximas 2 horas.
+3. Evaluar flexibilización de umbrales SLA en departamentos con congestión crítica.`;
+          } else if (low.includes('recomienda') || low.includes('hacer') || low.includes('balanceo') || low.includes('accion')) {
+            answer = `Diagnóstico Estratégico: Se sugiere el balanceo proactivo de cargas para mitigar los retrasos de tiempo.
+Acciones recomendadas:
+1. Desviar expedientes de prioridad media y baja hacia departamentos con estatus Óptimo.
+2. Centrar los analistas del departamento más congestionado únicamente en los ${this.urgentes()} trámites urgentes.
+3. Utilizar el motor TensorFlow para proyectar el retraso por hora y ajustar el personal en tiempo real.`;
           } else {
-            answer = `De acuerdo con la auditoría de métricas, el volumen total de ${this.totales()} solicitudes muestra un flujo estable de aprobaciones (${this.aprobadas()} completadas), aunque con un margen de mejora en la fase de revisión activa (${this.enRevision()} pendientes).`;
+            answer = `Diagnóstico de Desempeño: La tasa de cierre del ${this.tasaCierre()}% demuestra un ritmo saludable de resolución, pero la acumulación en el flujo de revisión requiere ajustes estructurales.
+Acciones recomendadas:
+1. Re-entrenar el modelo de TensorFlow tras finalizar la jornada para estabilizar coeficientes.
+2. Automatizar las solicitudes repetitivas utilizando las plantillas del gestor documental (DMS).
+3. Monitorear diariamente el indicador de ciclo óptimo (${this.enTiempo()} casos en tiempo).`;
           }
 
           this.aiChatHistory.update(history => [...history, { sender: 'assistant', text: answer, timestamp: new Date() }]);

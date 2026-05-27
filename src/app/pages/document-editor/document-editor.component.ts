@@ -1,8 +1,9 @@
-import { Component, inject, OnInit, OnDestroy, signal, computed, ViewChild, ElementRef } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, computed, ViewChild, ElementRef, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { DomSanitizer } from '@angular/platform-browser';
 import { DocumentoService, Documento, VersionDocumento } from '../../workflow/documento.service';
 import { AuthService } from '../../auth/auth.service';
 import { PresenceEngine } from '../../runtime/presence-engine.service';
@@ -48,6 +49,23 @@ export class DocumentEditorComponent implements OnInit, OnDestroy {
   private workflowApi = inject(WorkflowDepartamentalService);
   public voiceService = inject(VoiceRecognitionService);
   private aiService = inject(AsistenteIAService);
+  public sanitizer = inject(DomSanitizer);
+
+  renderedMermaidDiagrams = signal<Record<number, string>>({});
+  aiInputText = signal<string>('');
+
+  constructor() {
+    effect(() => {
+      const text = this.voiceService.transcript();
+      const interim = this.voiceService.getInterim();
+      if (this.voiceService.isListening()) {
+        const fullText = (text + ' ' + interim).trim();
+        if (fullText) {
+          this.aiInputText.set(fullText);
+        }
+      }
+    }, { allowSignalWrites: true });
+  }
 
   documento = signal<Documento | null>(null);
   associatedDocs = signal<Documento[]>([]);
@@ -753,11 +771,132 @@ h1,h2,h3{font-weight:900}blockquote{border-left:4px solid #0f172a;margin:1rem 0;
     if (this.adquiridoLock && this.id && this.id !== 'nuevo') {
       this.docService.desbloquearDocumento(this.id).subscribe();
     }
+    if (this.voiceService.isListening()) {
+      this.voiceService.stop();
+    }
+  }
+
+  buildEnrichedContext(): string {
+    const doc = this.documento();
+    const sf = this.solicitudFisica();
+    const stageWorkflows = this.workflowsEnEtapa();
+    const otherDocs = this.associatedDocs();
+    const user = this.authService.currentUser();
+
+    let text = `[ROL] Eres el Copiloto Inteligente de Redacción y Gestión Documental AI.
+Estás posicionado dentro de la consola del Editor de Documentos del Workflow Corporativo.
+Tu objetivo es dar respuestas extremadamente precisas e informadas, entendiendo exactamente el expediente de la solicitud, el flujo del proceso BPMN, sus departamentos y los KPI vinculados.
+
+[CONTEXTO DE USUARIO ACTUAL]
+- Nombre: ${user?.nombreCompleto || user?.username || 'Redactor'}
+- Departamento / Oficina: ${user?.departamento || 'No especificado'}
+- Rol en la Plataforma: ${user?.rol || 'COLABORADOR'}
+
+[EXPEDIENTE DEL DOCUMENTO ACTUAL]
+- ID del Fichero: ${doc?.id || 'Nuevo Borrador'}
+- Nombre del Documento: "${doc?.nombre || 'Borrador sin nombre'}"
+- Descripción del Fichero: "${doc?.descripcion || 'Sin descripción'}"
+- Lock de Edición Activo: ${doc?.bloqueadoPor ? `Adquirido y bloqueado para edición por @${doc.bloqueadoPor}` : 'Libre'}
+- Asignado a ID de Proceso/Etapa: "${doc?.solicitudId || 'Ninguno'}"
+- Etapa del Proceso BPMN actual en que reside el Documento: "${this.nombreEtapaBpmn()}"
+`;
+
+    if (sf) {
+      text += `\n[SOLICITUD FÍSICA VINCULADA DIRECTAMENTE AL DOCUMENTO]
+- Código de Seguimiento de Expediente: #${sf.codigoSeguimiento || sf.id?.substring(0,5)}
+- Título del Caso / Solicitud: "${sf.titulo}"
+- Descripción del Trámite: "${sf.descripcion}"
+- Estado de Aprobación: "${sf.estado}"
+- Departamento de Cola Actual: "${sf.departamentoActual}"
+- Usuario Creador Solicitante: "${sf.usuarioCreadorId}"
+- Fecha de Creación: ${sf.fechaCreacion ? new Date(sf.fechaCreacion).toLocaleString() : 'N/A'}
+- Prioridad del Trámite: "${sf.prioridad || 'MEDIA'}"
+`;
+    }
+
+    if (stageWorkflows && stageWorkflows.length > 0) {
+      text += `\n[OTRAS SOLICITUDES EN LA COLA DE LA ETAPA BPMN ACTUAL]
+${stageWorkflows.map((t, i) => `${i+1}. Caso #${t.codigoSeguimiento || t.id?.substring(0,5)}: "${t.titulo}" (Creado por: ${t.usuarioCreadorId}, Prioridad: ${t.prioridad || 'Media'}, Estado: ${t.estado})`).join('\n')}
+`;
+    }
+
+    if (otherDocs && otherDocs.length > 0) {
+      text += `\n[OTROS DOCUMENTOS ANEXOS AL EXPEDIENTE DE ESTA ETAPA/CASO]
+${otherDocs.map((d, i) => `${i+1}. "${d.nombre}" (ID: ${d.id}, Creado por: ${d.creadoPor}, Tipo: ${d.tipo})`).join('\n')}
+`;
+    }
+
+    return text;
+  }
+
+  extractMermaidDefinition(text: string): string | null {
+    if (!text) return null;
+    const match = text.match(/```mermaid\s*([\s\S]*?)```/i);
+    return match ? match[1].trim() : null;
+  }
+
+  async compileAndSaveMermaid(definition: string, msgIndex: number) {
+    try {
+      const elementId = `mermaid-render-${msgIndex}`;
+      
+      if (!(window as any).mermaid) {
+        const module = await import('https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs' as any);
+        (window as any).mermaid = module.default;
+        (window as any).mermaid.initialize({
+          startOnLoad: false,
+          theme: 'neutral',
+          securityLevel: 'loose'
+        });
+      }
+      
+      const mermaid = (window as any).mermaid;
+      const { svg } = await mermaid.render(elementId, definition);
+      
+      this.renderedMermaidDiagrams.update(diagrams => ({
+        ...diagrams,
+        [msgIndex]: svg
+      }));
+    } catch (err) {
+      console.error('Error al compilar diagrama Mermaid', err);
+    }
+  }
+
+  insertMermaidInDocument(msgIndex: number) {
+    const svg = this.renderedMermaidDiagrams()[msgIndex];
+    if (!svg) return;
+    
+    const htmlToInsert = `
+      <div class="mermaid-svg-container" style="border: 2px solid #0f172a; padding: 12px; background: #fafafa; margin: 12px 0; text-align: center; max-width: 100%; box-shadow: 3px 3px 0 0 #0f172a;">
+        ${svg}
+      </div>
+      <p></p>
+    `;
+    this.editor.commands.insertContent(htmlToInsert);
+    this.recalcularPaginacion();
+  }
+
+  downloadMermaidSvg(msgIndex: number) {
+    const svg = this.renderedMermaidDiagrams()[msgIndex];
+    if (!svg) return;
+    
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `flujo_proceso_${msgIndex}.svg`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 
   askAi(prompt: string) {
     const finalPrompt = prompt || this.voiceService.transcript();
     if (!finalPrompt.trim()) return;
+
+    if (this.voiceService.isListening()) {
+      this.voiceService.stop();
+    }
 
     // 1. Obtener contexto de selección actual
     const selection = this.editor.state.selection;
@@ -776,19 +915,27 @@ h1,h2,h3{font-weight:900}blockquote{border-left:4px solid #0f172a;margin:1rem 0;
     const truncatedDoc = docText.length > 5000 ? docText.substring(0, 5000) + '... [Truncado]' : docText;
     
     const contextualPrompt = `
-[CONTEXTO] Documento: "${this.documento()?.nombre || 'Doc'}", Etapa: "${this.nombreEtapaBpmn()}"
-[CONTENIDO]
+${this.buildEnrichedContext()}
+
+[CONTENIDO DEL DOCUMENTO ACTUAL]
 """
 ${truncatedDoc || '(Vacío)'}
 """
-${hasSelection ? `\n[SELECCIÓN]\n"""\n${selectedText}\n"""\n` : ''}
-[SOLICITUD]
+${hasSelection ? `\n[SELECCIÓN DEL CONTENIDO ACTUAL]\n"""\n${selectedText}\n"""\n` : ''}
+
+[SOLICITUD / PREGUNTA DEL USUARIO]
 ${finalPrompt}
 
-[INSTRUCCIONES]
-1. Si pides crear/insertar, responde con Markdown (tablas, negritas, #).
-2. Sin preámbulos. Ve al grano.
-3. Usa etiquetas <CONTENT>...</CONTENT> para el contenido que debe ir al documento.
+[INSTRUCCIONES CRÍTICAS DEL ASISTENTE]
+1. Si el usuario te pide crear un flujo, diagrama de flujo, o flujo de proceso, DEBES responder incorporando un bloque de código Mermaid de la siguiente forma:
+\`\`\`mermaid
+graph TD
+  ...
+\`\`\`
+Diseña el flujo representando con precisión las etapas, los departamentos corporativos (Finanzas, Legal, TI, Compras) y los responsables de manera muy intuitiva.
+2. Si el usuario te pide insertar/crear contenido textual, responde en Markdown limpio (tablas, negritas, #).
+3. Sin preámbulos. Ve directo al grano.
+4. Usa etiquetas <CONTENT>...</CONTENT> únicamente para el contenido que debe autoinserarse en el documento principal.
 `;
 
     // 5. Armar el request API oficial compatible con ChatIARequest
@@ -809,22 +956,31 @@ ${finalPrompt}
         
         // Agregar la respuesta final al chat
         this.aiMessages.update(msgs => [...msgs, { sender: 'assistant', text: aiResponse, timestamp: new Date() }]);
+        const msgIndex = this.aiMessages().length - 1;
 
-        // Auto-insertar o Reemplazar en el editor de forma inteligente
+        // Intentar extraer diagrama Mermaid y compilarlo
+        const mermaidDef = this.extractMermaidDefinition(aiResponse);
+        if (mermaidDef) {
+          this.compileAndSaveMermaid(mermaidDef, msgIndex);
+        }
+
+        // Auto-insertar o Reemplazar en el editor de forma inteligente si no es solo diagrama
         const lowPrompt = finalPrompt.toLowerCase();
         const keywordsInsert = ['inserta', 'tabla', 'crea', 'escribe', 'añade', 'agrega', 'genera'];
         const keywordsReplace = ['reemplaza', 'reescribe', 'mejora', 'corrige', 'actualiza', 'reformula'];
 
         const cleanContent = this.extractContent(aiResponse);
 
-        if (keywordsReplace.some(k => lowPrompt.includes(k))) {
-          if (hasSelection) {
-            this.insertHtmlAtCursor(cleanContent); // insertHtmlAtCursor replaces selection by default in Tiptap
-          } else {
-            this.replaceDocumentWithHtml(cleanContent);
+        if (!mermaidDef) {
+          if (keywordsReplace.some(k => lowPrompt.includes(k))) {
+            if (hasSelection) {
+              this.insertHtmlAtCursor(cleanContent); // insertHtmlAtCursor replaces selection by default in Tiptap
+            } else {
+              this.replaceDocumentWithHtml(cleanContent);
+            }
+          } else if (keywordsInsert.some(k => lowPrompt.includes(k)) || lowPrompt.length < 20) {
+            this.insertHtmlAtCursor(cleanContent);
           }
-        } else if (keywordsInsert.some(k => lowPrompt.includes(k)) || lowPrompt.length < 20) {
-          this.insertHtmlAtCursor(cleanContent);
         }
       },
       error: (err) => {

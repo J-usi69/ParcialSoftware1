@@ -306,16 +306,32 @@
             }
           </div>
 
-          <!-- Chat input box -->
+          <!-- Chat input box with voice recognition dictation -->
           <form (submit)="preguntarAlInformeIA(); $event.preventDefault()" class="flex border-2 border-slate-900 rounded-none overflow-hidden mt-auto">
-            <input
-              type="text"
-              name="searchQuery"
-              [(ngModel)]="aiSearchQuery"
-              [disabled]="aiChatLoading()"
-              placeholder="Pregunta: ¿Qué departamento causa más retrasos?"
-              class="flex-1 px-3 py-2 font-mono text-[10px] text-slate-900 placeholder-slate-400 bg-white focus:outline-none"
-            />
+            <div class="relative flex-1 flex items-center">
+              <input
+                type="text"
+                name="searchQuery"
+                [(ngModel)]="aiSearchQuery"
+                [disabled]="aiChatLoading()"
+                placeholder="{{ voiceService.isListening() ? 'Escuchando voz...' : 'Escriba o dicte su duda de negocio...' }}"
+                class="w-full pl-3 pr-10 py-2 font-mono text-[10px] text-slate-900 placeholder-slate-400 bg-white focus:outline-none"
+              />
+              <button
+                type="button"
+                (click)="toggleVoiceDictation()"
+                [disabled]="aiChatLoading()"
+                [class.text-rose-600]="voiceService.isListening()"
+                [class.animate-pulse]="voiceService.isListening()"
+                [class.text-slate-400]="!voiceService.isListening()"
+                class="absolute right-2 p-1 rounded-none hover:bg-slate-100 transition cursor-pointer flex items-center justify-center border-l border-slate-300"
+                title="Dictar pregunta con voz"
+              >
+                <mat-icon fontSet="material-symbols-rounded" class="!text-sm">
+                  {{ voiceService.isListening() ? 'mic' : 'mic_none' }}
+                </mat-icon>
+              </button>
+            </div>
             <button
               type="submit"
               [disabled]="aiChatLoading() || !aiSearchQuery().trim()"

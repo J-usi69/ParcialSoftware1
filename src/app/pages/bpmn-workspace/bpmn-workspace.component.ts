@@ -1,5 +1,5 @@
 import { Component, ElementRef, ViewChild, AfterViewInit, OnDestroy,
-  inject, signal, ViewEncapsulation, computed, OnInit
+  inject, signal, ViewEncapsulation, computed, OnInit, effect
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -20,6 +20,8 @@ import { BPMN_DEFAULT_KPIS, BPMN_ESTADO_ELEMENT_MAP, BPMN_PRIORITY_WEIGHT } from
 import { BpmnSelectionInfo, CollaboratorCursor, DrillDownTab, EstadoWorkflow, FormFieldDefinition, KpiCard, NodeMetrics } from './bpmn-workspace.models';
 import { BASE_PATH } from '../../api/variables';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { AsistenteIAService } from '../../api/api/asistenteIA.service';
+import { VoiceRecognitionService } from '../../shared/services/voice-recognition.service';
 
 // Workspace Runtime Integration
 import { WorkspaceMemory } from '../../runtime/workspace-memory.service';
@@ -34,6 +36,7 @@ import { AttentionEngine } from '../../runtime/attention-engine.service';
     CommonModule, RouterLink, MatIconModule,
     FormsModule, ReactiveFormsModule
   ],
+  providers: [VoiceRecognitionService],
   templateUrl: './bpmn-workspace.component.html',
   styleUrl: './bpmn-workspace.component.css'
 })
@@ -51,6 +54,22 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
   private readonly router = inject(Router);
   public readonly basePath = inject(BASE_PATH);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly aiService = inject(AsistenteIAService);
+  public readonly voiceService = inject(VoiceRecognitionService);
+
+  voiceProcessingStatus = signal<string>('');
+
+  constructor() {
+    effect(() => {
+      const text = this.voiceService.transcript();
+      const isListening = this.voiceService.isListening();
+      if (!isListening && text.trim().length > 0) {
+        const query = text.trim();
+        this.voiceService.clear();
+        this.procesarComandosVoz(query);
+      }
+    }, { allowSignalWrites: true });
+  }
 
   // Runtime Injections
   public readonly memory = inject(WorkspaceMemory);
@@ -636,6 +655,9 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
     this.sseSubscription?.unsubscribe();
     this.sseCloseFn?.();
     this.modeler?.destroy();
+    if (this.voiceService.isListening()) {
+      this.voiceService.stop();
+    }
   }
 
   // ─── Document Linkage helpers ──────────────────────────────────────
@@ -2153,6 +2175,201 @@ export class BpmnWorkspaceComponent implements AfterViewInit, OnDestroy, OnInit 
       } catch (err) {
         businessObject.$attrs = {};
       }
+    }
+  }
+
+  toggleVoiceDiagramming() {
+    if (this.voiceService.isListening()) {
+      this.voiceService.stop();
+    } else {
+      this.voiceService.start();
+    }
+  }
+
+  async procesarComandosVoz(transcripcion: string) {
+    if (!this.modeler) return;
+    this.voiceProcessingStatus.set('Analizando comandos por audio...');
+    
+    const prompt = `
+[ROL] Eres el motor de parsing de lenguaje natural de Workflow.
+Analiza la siguiente frase dictada por voz del usuario para generar elementos de proceso BPMN:
+"${transcripcion}"
+
+Determina qué elementos de proceso desea crear o conectar el usuario.
+Retorna UNICAMENTE un objeto JSON en texto plano (sin bloques de código markdown, sin texto adicional) con la siguiente estructura:
+{
+  "action": "CREATE_ELEMENTS",
+  "elements": [
+    {
+      "id": "task_1",
+      "type": "task" | "gateway" | "start" | "end",
+      "name": "Nombre descriptivo del elemento",
+      "departamento": "Departamento opcional",
+      "connectFrom": "id_de_otro_elemento_a_conectar_desde_el_que_viene"
+    }
+  ]
+}
+
+Ejemplos:
+- "crea un inicio, luego una tarea de validación en Finanzas y conéctala a un fin"
+{
+  "action": "CREATE_ELEMENTS",
+  "elements": [
+    { "id": "start_1", "type": "start", "name": "Inicio" },
+    { "id": "task_1", "type": "task", "name": "Validación", "departamento": "Finanzas", "connectFrom": "start_1" },
+    { "id": "end_1", "type": "end", "name": "Fin", "connectFrom": "task_1" }
+  ]
+}
+`;
+
+    const request = {
+      mensaje: prompt,
+      usuarioId: this.authService.currentUser()?.username || 'voice-agent',
+      sinHerramientas: true
+    };
+
+    this.aiService.enviarMensajeUsuario(request).subscribe({
+      next: (response: any) => {
+        try {
+          const respText = response.datos?.respuesta || '';
+          const jsonText = respText.replace(/```json/g, '').replace(/```/g, '').trim();
+          const data = JSON.parse(jsonText);
+          
+          if (data.action === 'CREATE_ELEMENTS' && Array.isArray(data.elements)) {
+            this.ejecutarCreacionDeElementosBPMN(data.elements);
+          } else {
+            this.voiceProcessingStatus.set('El comando de voz no fue reconocido.');
+            setTimeout(() => this.voiceProcessingStatus.set(''), 3000);
+          }
+        } catch (err) {
+          console.error('Error parseando JSON de voz', err);
+          this.ejecutarParsingHeuristicoLocal(transcripcion);
+        }
+      },
+      error: () => {
+        this.ejecutarParsingHeuristicoLocal(transcripcion);
+      }
+    });
+  }
+
+  ejecutarParsingHeuristicoLocal(text: string) {
+    this.voiceProcessingStatus.set('Usando interpretación local...');
+    const low = text.toLowerCase();
+    const elements: any[] = [];
+    
+    if (low.includes('inicio') || low.includes('comenzar')) {
+      elements.push({ id: 'start_1', type: 'start', name: 'Inicio' });
+    }
+    
+    const depto = low.includes('finanzas') ? 'Finanzas' : low.includes('operaciones') ? 'Operaciones' : undefined;
+    
+    if (low.includes('tarea') || low.includes('proceso')) {
+      let name = 'Nueva Tarea';
+      if (low.includes('tarea de')) {
+        const parts = low.split('tarea de');
+        if (parts[1]) name = parts[1].split('en')[0].split('luego')[0].trim();
+      } else if (low.includes('tarea')) {
+        const parts = low.split('tarea');
+        if (parts[1]) name = parts[1].split('en')[0].split('luego')[0].trim();
+      }
+      
+      const connectFrom = elements.length > 0 ? elements[elements.length - 1].id : undefined;
+      elements.push({
+        id: 'task_1',
+        type: 'task',
+        name: name.charAt(0).toUpperCase() + name.slice(1),
+        departamento: depto,
+        connectFrom
+      });
+    }
+    
+    if (low.includes('fin') || low.includes('terminar')) {
+      const connectFrom = elements.length > 0 ? elements[elements.length - 1].id : undefined;
+      elements.push({ id: 'end_1', type: 'end', name: 'Fin', connectFrom });
+    }
+    
+    if (elements.length > 0) {
+      this.ejecutarCreacionDeElementosBPMN(elements);
+    } else {
+      this.voiceProcessingStatus.set('No se reconoció ninguna orden en el audio.');
+      setTimeout(() => this.voiceProcessingStatus.set(''), 3000);
+    }
+  }
+
+  ejecutarCreacionDeElementosBPMN(elements: any[]) {
+    try {
+      this.voiceProcessingStatus.set('Graficando proceso en el lienzo...');
+      const elementFactory = this.modeler.get('elementFactory');
+      const modeling = this.modeler.get('modeling');
+      const elementRegistry = this.modeler.get('elementRegistry');
+
+      let parent = elementRegistry.get('Process_1') || elementRegistry.getAll().find((e: any) => e.type === 'bpmn:Process');
+      if (!parent) {
+        parent = this.modeler.get('canvas').getRootElement();
+      }
+
+      const createdShapes: Record<string, any> = {};
+      let lastX = 200;
+      let lastY = 200;
+
+      const existingShapes = elementRegistry.getAll().filter((e: any) => 
+        e.type === 'bpmn:UserTask' || e.type === 'bpmn:Task' || e.type === 'bpmn:StartEvent' || e.type === 'bpmn:EndEvent'
+      );
+      if (existingShapes.length > 0) {
+        const maxX = Math.max(...existingShapes.map((e: any) => e.x || 0));
+        if (maxX > 0) {
+          lastX = maxX + 180;
+        }
+      }
+
+      elements.forEach((el, idx) => {
+        let shapeType = 'bpmn:UserTask';
+        if (el.type === 'gateway') shapeType = 'bpmn:ExclusiveGateway';
+        else if (el.type === 'start') shapeType = 'bpmn:StartEvent';
+        else if (el.type === 'end') shapeType = 'bpmn:EndEvent';
+
+        const shape = elementFactory.createShape({ type: shapeType });
+        shape.businessObject.name = el.name;
+        
+        if (el.departamento) {
+          this.setWfAttr(shape, 'departamento', el.departamento);
+        }
+
+        let posX = lastX;
+        let posY = lastY;
+
+        if (el.connectFrom && createdShapes[el.connectFrom]) {
+          const source = createdShapes[el.connectFrom];
+          posX = (source.x || 200) + 180;
+          posY = source.y || 200;
+        } else if (idx > 0) {
+          posX = lastX + 180;
+        }
+
+        modeling.createShape(shape, { x: posX, y: posY }, parent);
+        createdShapes[el.id] = shape;
+
+        lastX = posX;
+        lastY = posY;
+
+        if (el.connectFrom && createdShapes[el.connectFrom]) {
+          const source = createdShapes[el.connectFrom];
+          modeling.connect(source, shape, { type: 'bpmn:SequenceFlow' });
+        }
+      });
+
+      this.colorearNodos();
+      this.parseAllXMLAttrs();
+      this.hasUnsavedChanges.set(true);
+
+      this.voiceProcessingStatus.set('¡Proceso graficado con éxito!');
+      setTimeout(() => this.voiceProcessingStatus.set(''), 3000);
+
+      this.onDiagramChanged();
+    } catch (err) {
+      console.error('Error al graficar elementos', err);
+      this.voiceProcessingStatus.set('Error al graficar proceso.');
+      setTimeout(() => this.voiceProcessingStatus.set(''), 3000);
     }
   }
 }

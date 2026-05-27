@@ -61,6 +61,25 @@
 
       @if (authService.currentUser()?.rol === 'ADMINISTRADOR' || authService.currentUser()?.rol === 'REVISOR') {
       <div class="flex items-center gap-1.5">
+        <!-- Asistente de Diagramación por Voz AI -->
+        <button
+          (click)="toggleVoiceDiagramming()"
+          [disabled]="loading()"
+          [class.animate-pulse]="voiceService.isListening()"
+          [style.background]="voiceService.isListening() ? '#fecaca' : '#fff'"
+          [style.border-color]="voiceService.isListening() ? '#ef4444' : '#0f172a'"
+          [style.color]="voiceService.isListening() ? '#b91c1c' : '#0f172a'"
+          title="Crear procesos hablando"
+          style="border: 2px solid #0f172a; padding: 4px 10px; cursor: pointer; display: flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 900; box-shadow: 2px 2px 0 0 #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"
+        >
+          <mat-icon fontSet="material-symbols-rounded" style="font-size: 14px; width: 14px; height: 14px;">
+            {{ voiceService.isListening() ? 'mic' : 'settings_voice' }}
+          </mat-icon>
+          <span class="wf-ws-btn-text">
+            {{ voiceService.isListening() ? 'Escuchando...' : 'Diagramar por Voz' }}
+          </span>
+        </button>
+
         @if (hasUnsavedChanges()) {
         <input type="text" [(ngModel)]="saveComment" placeholder="Nota de cambio..." class="wf-ws-input"
           style="width: 120px; font-size: 10px;" />
@@ -678,6 +697,24 @@
 
     </div>
   </div>
+  }
+
+  <!-- Voice dictation status toast / HUD overlay -->
+  @if (voiceService.isListening() || voiceProcessingStatus()) {
+    <div style="position: fixed; bottom: 24px; left: 24px; z-index: 10000; border: 3px solid #0f172a; background: #fff; padding: 12px 18px; box-shadow: 4px 4px 0 0 #0f172a; max-width: 320px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;" class="animate-bounce-in">
+      <div style="display: flex; align-items: center; gap: 8px; border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 6px;">
+        <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef4444;" [class.animate-pulse]="voiceService.isListening() || voiceProcessingStatus().includes('Analizando')"></span>
+        <h4 style="font-size: 10px; font-weight: 900; text-transform: uppercase; color: #0f172a; margin: 0;">Diseñador por Voz AI</h4>
+      </div>
+      <p style="font-size: 10px; font-weight: 750; color: #1e293b; margin: 0; line-height: 1.4;">
+        {{ voiceProcessingStatus() || voiceService.transcript() || 'Diga por ejemplo: "Crea una tarea de Facturación en Finanzas, luego conéctala a un Fin"' }}
+      </p>
+      @if (voiceService.getInterim()) {
+        <p style="font-size: 9px; font-weight: 500; color: #64748b; margin: 4px 0 0 0; font-style: italic;">
+          {{ voiceService.getInterim() }}
+        </p>
+      }
+    </div>
   }
 
 </div>
