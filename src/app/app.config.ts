@@ -24,7 +24,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor])),
     {
       provide: BASE_PATH,
-      useValue: "https://workflow-service-930110874838.us-central1.run.app",
+      useValue: (window as any).__env?.apiUrl || "https://workflow-service-930110874838.us-central1.run.app",
     },
     provideServiceWorker("ngsw-worker.js", {
       enabled: !isDevMode(),
